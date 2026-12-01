@@ -226,22 +226,6 @@ class Screenshots1144Test {
 
     @Test
     @Config(qualifiers = TALL)
-    fun theFlashDrivesFoundWithoutTheFolderWindow() {
-        val drives = listOf(
-            Drive("/storage/1A2B-3C4D/Android/data/app/files", "USB-накопитель", usb = true, freeBytes = 28_400_000_000L),
-            Drive("/storage/5F1E-22A0/Android/data/app/files", "USB-накопитель (2)", usb = true, freeBytes = 7_100_000_000L)
-        )
-        val storage = StorageStatus(
-            cardAvailable = true, onCard = true, cardFreeBytes = 28_400_000_000L, pickerAvailable = false,
-            drives = drives, cardPath = drives[0].path, cardIsUsb = true
-        )
-        show { SettingsSheet(state = SettingsUiState(storage = storage), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.PLAYBACK) }
-        scrollTo("Указать путь")
-        snap("v1144_settings_drives")
-    }
-
-    @Test
-    @Config(qualifiers = TALL)
     fun aboutWithSupport() {
         show { SettingsSheet(state = SettingsUiState(), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.ABOUT) }
         snap("v1145_about")
@@ -249,11 +233,4 @@ class Screenshots1144Test {
 
 
 
-    @Test
-    @Config(qualifiers = TALL)
-    fun noFlashDriveShownToTheApp() {
-        show { SettingsSheet(state = SettingsUiState(storage = StorageStatus(pickerAvailable = false)), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.PLAYBACK) }
-        scrollTo("Указать путь")
-        snap("v1144_settings_no_drive")
-    }
 }

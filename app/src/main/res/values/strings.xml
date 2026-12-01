@@ -423,7 +423,7 @@
     <string name="settings_logout_note">При выходе данные и кэш этого профиля удаляются с устройства.</string>
     <string name="settings_summary_off">выкл.</string>
     <string name="settings_summary_playback">%1$s · кроссфейд %2$s · кэш %3$s</string>
-    <string name="settings_summary_interface">Открывать: %1$s · руль %2$s · масштаб %3$s</string>
+    <string name="settings_summary_interface">Руль %1$s · тема %2$s</string>
     <string name="settings_summary_wheel_left">левый</string>
     <string name="settings_summary_wheel_right">правый</string>
     <string name="settings_summary_scale_auto">авто</string>
