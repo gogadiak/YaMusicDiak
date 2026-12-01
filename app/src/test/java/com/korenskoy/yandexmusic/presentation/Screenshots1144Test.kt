@@ -247,19 +247,7 @@ class Screenshots1144Test {
         snap("v1145_about")
     }
 
-    @Test
-    @Config(qualifiers = TALL)
-    fun supportOnAPhone() {
-        show { SettingsSheet(state = SettingsUiState(), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.SUPPORT) }
-        snap("v1145_support")
-    }
 
-    @Test
-    @Config(qualifiers = CAR)
-    fun supportOnAHeadUnit() {
-        show { SettingsSheet(state = SettingsUiState(), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.SUPPORT) }
-        snap("v1145_support_wide")
-    }
 
     @Test
     @Config(qualifiers = TALL)

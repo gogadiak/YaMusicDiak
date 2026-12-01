@@ -267,7 +267,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override val shufflePinned = shufflePinnedPref.first
     override suspend fun setShufflePinned(enabled: Boolean) = shufflePinnedPref.second(enabled)
 
-    private val censorBypassPref = bool("censor_bypass_enabled", true)
+    private val censorBypassPref = bool("censor_bypass_enabled", false)
     override val censorBypassEnabled = censorBypassPref.first
     override suspend fun setCensorBypassEnabled(enabled: Boolean) = censorBypassPref.second(enabled)
 

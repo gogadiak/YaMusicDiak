@@ -167,20 +167,20 @@ class LayoutSafetyTest {
     @Test
     fun testApplicationBrandingAndName() {
         val stringsXml = File("src/main/res/values/strings.xml").readText()
-        assertTrue("strings.xml must declare app_name as Yandex Music Lite",
-            stringsXml.contains("<string name=\"app_name\">Yandex Music Lite</string>"))
+        assertTrue("strings.xml must declare app_name as YaMusikDiak",
+            stringsXml.contains("<string name=\"app_name\">YaMusikDiak</string>"))
 
         val splashScreen = File(sourceDir, "presentation/splash/SplashScreen.kt").readText()
-        assertTrue("SplashScreen must display YANDEX MUSIC LITE",
-            splashScreen.contains("R.string.splash_yandex_music_lite") && stringsXml.contains(">YANDEX MUSIC LITE<"))
+        assertTrue("SplashScreen must display YAMUSIKDIAK",
+            splashScreen.contains("R.string.splash_yandex_music_lite") && stringsXml.contains(">YAMUSIKDIAK<"))
 
         val searchScreen = File(sourceDir, "presentation/main/SearchScreen.kt").readText()
         assertTrue("SearchScreen must show its large title (Hi-Fi redesign dropped the catalog subtitle)",
             searchScreen.contains("HiFiLargeTitle(stringResource(R.string.search_title)"))
 
         val musicService = File(sourceDir, "data/player/MusicService.kt").readText()
-        assertTrue("MusicService notification channel must be Yandex Music Lite",
-            musicService.contains("Yandex Music Lite"))
+        assertTrue("MusicService notification channel must be YaMusikDiak",
+            musicService.contains("YaMusikDiak"))
     }
 
     @Test
@@ -205,8 +205,8 @@ class LayoutSafetyTest {
     @Test
     fun testApplicationIdMatchesUserRequirement() {
         val buildGradle = File("build.gradle.kts").readText()
-        assertTrue("build.gradle.kts must set applicationId = YandexMusicLite.KorenskoyR",
-            buildGradle.contains("applicationId = \"YandexMusicLite.KorenskoyR\""))
+        assertTrue("build.gradle.kts must set applicationId = io.github.gogadiak.yamusikdiak",
+            buildGradle.contains("applicationId = \"io.github.gogadiak.yamusikdiak\""))
     }
 
     @Test

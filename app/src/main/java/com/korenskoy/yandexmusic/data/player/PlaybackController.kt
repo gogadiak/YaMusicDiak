@@ -24,7 +24,6 @@ import com.korenskoy.yandexmusic.data.local.LocalMusicRepository
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.data.reserve.ReservePolicy
 import com.korenskoy.yandexmusic.data.reserve.ReserveKeeper
-import com.korenskoy.yandexmusic.data.security.AppIntegrity
 import com.korenskoy.yandexmusic.utils.toCoverUrl
 import com.korenskoy.yandexmusic.R
 import androidx.core.net.toUri
@@ -231,7 +230,6 @@ class PlaybackController @Inject constructor(
     private fun blocked(): Boolean = plusMissing.value.also { if (it) Log.i(TAG, "No Plus: nothing plays") }
 
     init {
-        AppIntegrity.probePlayback(context)
         // No Plus: what plays stops and the queue goes; a Play from a headset, the car or a widget finds nothing
         plusMissing.onEach { if (it) stopAndClear() }.launchIn(scope)
         combine(plusMissing, playerRepository.isPlaying) { missing, playing -> missing && playing }

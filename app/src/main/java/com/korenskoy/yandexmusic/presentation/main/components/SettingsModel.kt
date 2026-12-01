@@ -20,16 +20,12 @@ import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
 enum class SettingsPage {
     ACCOUNT, PLAYBACK, INTERFACE, ABOUT,
 
-    /** «Поддержать разработчика», opened from [ABOUT]: Back leads there. */
-    SUPPORT,
-
     /** The app's own equalizer, opened from [PLAYBACK]: Back leads there. */
     EQUALIZER;
 
     /** The page a sub-page returns to; null — the root list. */
     val parent: SettingsPage?
         get() = when (this) {
-            SUPPORT -> ABOUT
             EQUALIZER -> PLAYBACK
             else -> null
         }
@@ -87,7 +83,7 @@ data class SettingsUiState(
     val themeDarkMinutes: Int = ThemePolicy.DEFAULT_DARK_MINUTES,
     val fullscreenMode: Boolean = false,
     val pauseOnHeadUnitSleep: Boolean = true,
-    val censorBypassEnabled: Boolean = true,
+    val censorBypassEnabled: Boolean = false,
     val censorBypassTrackCount: Int = 0,
     val censorBypassRefreshing: Boolean = false,
     val safeInsetLeftDp: Int = 0,

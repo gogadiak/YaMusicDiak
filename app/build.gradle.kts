@@ -27,10 +27,12 @@ val yandexSalt = if (rawSalt.isNullOrBlank()) {
     "\"$rawSalt\""
 }
 
-// Sign-in by a code on the phone (devices without WebView) needs the secret of the client the app signs in as.
-// It is never kept in the repository: local.properties or the CI secret. Without it the app explains how to enable WebView.
-val deviceSecret = (localProperties.getProperty("YANDEX_DEVICE_SECRET") ?: System.getenv("YANDEX_DEVICE_SECRET")).orEmpty()
-    .trim().removeSurrounding("\"")
+// Sign-in by a code or QR on the phone (devices without WebView) needs the secret of the client the app signs in as.
+// YaMusikDiak: the Yandex Music client's secret is public (MarshalX/yandex-music-api, yandex_music/_client/device_auth.py),
+// so it is the default here; local.properties or the CI secret can still override it.
+val deviceSecret = (localProperties.getProperty("YANDEX_DEVICE_SECRET") ?: System.getenv("YANDEX_DEVICE_SECRET"))
+    ?.trim()?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() }
+    ?: "53bc75238f0c4d08a118e51fe9203300" // gitleaks:allow (public client secret)
 
 composeCompiler {
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("app/compose-stability.conf"))
@@ -55,11 +57,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "YandexMusicLite.KorenskoyR"
+        applicationId = "io.github.gogadiak.yamusikdiak"
         minSdk = 25
         targetSdk = 36
-        versionCode = 67
-        versionName = "1.17.0"
+        versionCode = 68
+        versionName = "1.17.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

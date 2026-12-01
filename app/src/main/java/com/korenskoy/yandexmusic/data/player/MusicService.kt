@@ -143,7 +143,7 @@ class MusicService : MediaLibraryService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 PLAYBACK_CHANNEL_ID,
-                "Yandex Music Lite",
+                "YaMusikDiak",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = getString(R.string.notification_channel_description)

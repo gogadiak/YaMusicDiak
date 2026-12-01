@@ -2,19 +2,16 @@ package com.korenskoy.yandexmusic.data
 
 import android.app.Application
 import com.korenskoy.yandexmusic.data.cache.PlaybackSnapshot
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.lyrics.Lyrics
 import com.korenskoy.yandexmusic.data.lyrics.LyricsAnswer
 import com.korenskoy.yandexmusic.data.updater.GitHubUpdateManager
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,49 +24,6 @@ import org.robolectric.annotation.Config
 class Phase2ACoreFeaturesTest {
 
     private val json = Json { ignoreUnknownKeys = true }
-
-    @Test
-    fun censorBypassParsesRealListV2SchemaWithoutMp3Suffix() {
-        val sampleJson = """
-            {
-              "sources": [
-                {
-                  "tracksStorages": [
-                    {
-                      "urlTemplate": "raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/%%",
-                      "trackIds": [
-                        {"durationMs": 225492, "id": 25168291},
-                        25319594
-                      ]
-                    }
-                  ],
-                  "tracks": {
-                    "25168291": {
-                      "__fckCensor": {
-                        "lyrics": "raw.githubusercontent.com/fcensor-data/FkCensorData/refs/heads/main/lyrics/25168291.lrc?v=1"
-                      }
-                    }
-                  }
-                }
-              ]
-            }
-        """.trimIndent()
-
-        val parsed = CensorBypassRepository.parseIndex(sampleJson, json)
-        assertEquals(
-            "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/25168291",
-            parsed.audioUrls["25168291"]
-        )
-        assertEquals(
-            "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/25319594",
-            parsed.audioUrls["25319594"]
-        )
-        assertEquals(
-            "https://raw.githubusercontent.com/fcensor-data/FkCensorData/refs/heads/main/lyrics/25168291.lrc?v=1",
-            parsed.lyricsUrls["25168291"]
-        )
-        assertTrue(CensorBypassRepository.isBypassUrl(parsed.audioUrls.getValue("25168291")))
-    }
 
     @Test
     fun playbackSnapshotSerializesShuffledAndIsBackwardCompatible() {
@@ -116,23 +70,6 @@ class Phase2ACoreFeaturesTest {
         val fallback = lyrics.of("2")
         assertTrue(fallback is LyricsAnswer.Text)
         assertEquals(1, askCalled)
-    }
-
-    @Test
-    fun censorBypassToggleRespectedAtRuntime() {
-        val toggle = MutableStateFlow(true)
-        val repo = CensorBypassRepository(
-            context = null,
-            okHttpClient = null,
-            json = json,
-            enabled = toggle,
-            diskCacheFile = null,
-            lyricsCacheDir = null
-        )
-        assertNull(repo.audioUrlFor("999"))
-        assertFalse(repo.hasLyricsFor("999"))
-        toggle.value = false
-        assertFalse(repo.enabled.value)
     }
 
     @Test

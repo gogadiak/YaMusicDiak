@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Yandex Music Lite</string>
+    <string name="app_name">YaMusikDiak</string>
     <string name="account_management_upravlenie_akkauntami">Управление аккаунтами</string>
     <string name="account_management_pereklyuchenie_profiley_i_nastroyki">Переключение профилей и настройки входа</string>
     <string name="cd_zakryt">Закрыть</string>
@@ -20,7 +20,7 @@
     <string name="account_management_vyyti_so_vseh">Выйти со всех</string>
     <string name="account_management_udalit">Удалить</string>
     <string name="startup_account_picker_vyberite_profil">Выберите профиль</string>
-    <string name="startup_account_picker_vhod_v_yandex_music">Вход в Yandex Music Lite</string>
+    <string name="startup_account_picker_vhod_v_yandex_music">Вход в YaMusikDiak</string>
     <string name="startup_account_picker_dostupnye_akkaunty">ДОСТУПНЫЕ АККАУНТЫ</string>
     <string name="startup_account_picker_zapomnit_kak_profil_po">Запомнить как профиль по умолчанию</string>
     <string name="startup_account_picker_novyy">Новый</string>
@@ -39,7 +39,7 @@
     <string name="search_v_trende">В тренде</string>
     <string name="cd_oblozhka">Обложка</string>
     <string name="search_treki_artisty_albomy">Треки, артисты, альбомы</string>
-    <string name="cache_menu_yandex_music_lite">Yandex Music Lite</string>
+    <string name="cache_menu_yandex_music_lite">YaMusikDiak</string>
     <string name="download_progress_modal_zagruzka_kollektsii">Загрузка коллекции</string>
     <string name="download_progress_modal_svernut">Свернуть</string>
     <string name="download_progress_modal_otmenit">Отменить</string>
@@ -59,7 +59,7 @@
     <string name="cd_logotip_radiostantsii">Логотип радиостанции</string>
     <string name="cd_v_izbrannoe">В избранное</string>
     <string name="cd_logotip_prilozheniya">Логотип приложения</string>
-    <string name="splash_yandex_music_lite">YANDEX MUSIC LITE</string>
+    <string name="splash_yandex_music_lite">YAMUSIKDIAK</string>
     <string name="splash_lossless_audio">LOSSLESS AUDIO</string>
     <string name="update_dostupno_obnovlenie">Доступно обновление</string>
     <string name="update_chto_novogo_v_etoy">Что нового в этой версии:</string>
@@ -189,7 +189,7 @@
     <string name="crash_log_send">Отправить разработчику</string>
     <string name="crash_log_clear">Очистить</string>
     <string name="crash_log_close">Закрыть</string>
-    <string name="crash_log_subject">Yandex Music Lite %1$s — журнал сбоев</string>
+    <string name="crash_log_subject">YaMusikDiak %1$s — журнал сбоев</string>
     <string name="crash_log_privacy">Отчёт содержит только техническую информацию: версию приложения, модель телефона и место ошибки. Данные входа из него удалены. Отправка — только по вашему выбору.</string>
 
     <!-- Redesign 2.0 (Hi-Fi) -->
@@ -385,11 +385,11 @@
     <string name="update_err_apk_empty">Файл обновления пуст или не сохранился</string>
     <string name="update_err_apk_missing">Файл обновления пуст или не найден</string>
     <string name="update_err_apk_corrupt">Файл повреждён или это не пакет APK</string>
-    <string name="update_err_apk_foreign">Это не обновление Yandex Music Lite</string>
+    <string name="update_err_apk_foreign">Это не обновление YaMusikDiak</string>
     <string name="update_err_apk_older">Скачанная версия не новее установленной</string>
     <string name="update_err_apk_check">Не удалось проверить файл обновления</string>
     <string name="update_share_title">Сохранить или отправить файл обновления</string>
-    <string name="update_err_allow_install">Разрешите установку приложений для Yandex Music Lite в открывшихся настройках</string>
+    <string name="update_err_allow_install">Разрешите установку приложений для YaMusikDiak в открывшихся настройках</string>
     <string name="update_notes_default">• Улучшения стабильности и воспроизведения</string>
     <string name="update_status_checking">Проверяем обновления…</string>
     <string name="update_status_latest">Установлена последняя версия</string>
@@ -400,7 +400,7 @@
     <string name="update_file_size">Размер файла: ~%1$s МБ</string>
     <string name="update_open_installer">Открыть установщик</string>
     <string name="update_install">Установить</string>
-    <string name="notification_channel_description">Уведомления плеера Yandex Music Lite</string>
+    <string name="notification_channel_description">Уведомления плеера YaMusikDiak</string>
     <string name="account_is_default">По умолчанию</string>
     <string name="account_make_default">Сделать по умолчанию</string>
     <string name="tab_wave">Волна</string>
@@ -483,6 +483,7 @@
     <string name="settings_animations_min">Минимум</string>
     <string name="settings_animations_note">«Минимум» — для медленных магнитол: без живого фона и спектра, переходы короче. «Авто» включает его само, когда нужно.</string>
     <string name="settings_source_code">Исходный код</string>
+    <string name="settings_based_on">Основано на</string>
     <string name="settings_license">Лицензия</string>
     <string name="wave_tuning_failed">Не удалось изменить настройки волны. Проверьте подключение</string>
     <string name="wave_tune_title">Настроить волну</string>
@@ -512,7 +513,7 @@
     <string name="wave_by_track_started">Волна по треку «%1$s»: этот трек доиграет, дальше — похожие</string>
     <string name="wave_by_track_car">Волна по треку «%1$s»</string>
     <string name="action_undo">Отменить</string>
-    <string name="auth_phone_kicker">YANDEX MUSIC LITE</string>
+    <string name="auth_phone_kicker">YAMUSIKDIAK</string>
     <string name="auth_phone_title">Вход с телефона</string>
     <string name="auth_phone_why">На этом устройстве нет компонента Android System WebView, поэтому окно входа Яндекса здесь не открывается. Подтвердите вход на телефоне — это займёт минуту.</string>
     <string name="auth_phone_step1">Откройте на телефоне %1$s</string>
@@ -703,25 +704,9 @@
     <string name="settings_storage_drive_note">%1$s: свободно %2$s. Треки зашифрованы и играют только в этом приложении.</string>
     <string name="settings_storage_drive_note_app">%1$s: свободно %2$s. Треки зашифрованы и играют только в этом приложении; папка приложения на накопителе удаляется вместе с ним.</string>
     <string name="settings_storage_no_drive">Окна выбора папки на этом устройстве нет, а флешку система приложениям не показывает. Укажите путь вручную — приложение проверит, можно ли туда писать. Если нет, скачивайте в память.</string>
-    <string name="support_title">Поддержать разработчика</string>
-    <string name="support_row_hint">ЮMoney или USDT · по QR-коду</string>
-    <string name="support_intro">Приложение бесплатное и без рекламы. Если оно вам полезно, разработку можно поддержать — по желанию. Наведите камеру телефона на код или нажмите на него.</string>
-    <string name="support_yoomoney">ЮMoney</string>
-    <string name="support_yoomoney_sub">Картой, через СБП или кошельком</string>
-    <string name="support_yoomoney_hint">Страница сбора откроется в браузере</string>
-    <string name="support_yoomoney_qr_cd">QR-код сбора на ЮMoney. Нажмите, чтобы открыть страницу</string>
-    <string name="support_no_browser">Браузера на этом устройстве нет — наведите камеру телефона на код</string>
-    <string name="support_open">Открыть</string>
-    <string name="support_usdt">USDT</string>
-    <string name="support_usdt_sub">Сеть TRON (TRC20)</string>
-    <string name="support_usdt_hint">Отсканируйте код в кошельке или скопируйте адрес</string>
-    <string name="support_usdt_qr_cd">QR-код адреса USDT в сети TRON</string>
-    <string name="support_copy">Скопировать</string>
-    <string name="support_copied">Адрес скопирован</string>
-    <string name="support_usdt_network">Только сеть TRON (TRC20). Перевод в другой сети не дойдёт.</string>
-    <string name="support_disclaimer">Неофициальный клиент. Не связан с ООО «Яндекс». Все права на контент и товарные знаки принадлежат правообладателям. Поддержка разработчика носит исключительно добровольный и безвозмездный характер.</string>
+    <string name="support_disclaimer">Неофициальный клиент. Не связан с ООО «Яндекс». Все права на контент и товарные знаки принадлежат правообладателям.</string>
     <string name="plus_title">Нужна подписка Яндекс Плюс</string>
-    <string name="plus_why">Yandex Music Lite работает с музыкой по подписке Яндекс Плюс. У аккаунта %1$s подписки сейчас нет — оформите её на сайте Яндекса, и приложение откроется само.</string>
+    <string name="plus_why">YaMusikDiak работает с музыкой по подписке Яндекс Плюс. У аккаунта %1$s подписки сейчас нет — оформите её на сайте Яндекса, и приложение откроется само.</string>
     <string name="plus_buy">Оформить на plus.yandex.ru</string>
     <string name="plus_check">Проверить снова</string>
     <string name="plus_checking">Проверяем…</string>
@@ -742,7 +727,7 @@
     <string name="update_retry">Ещё раз</string>
     <string name="update_save_file">Сохранить файл</string>
     <string name="update_done_channel">Обновления приложения</string>
-    <string name="update_done_title">Yandex Music Lite обновлён до %1$s</string>
+    <string name="update_done_title">YaMusikDiak обновлён до %1$s</string>
     <string name="update_done_text">Нажмите, чтобы открыть</string>
     <string name="journal_wave_offered_heard">Волна: уже звучавшие</string>
     <string name="journal_wave_repeats">Волна: повторы</string>
@@ -856,7 +841,7 @@
     <string name="journal_why_stream_failed">поток оборвался с ошибкой сети</string>
     <string name="settings_ui_scale_implausible">Экран сообщает плотность, по которой он был бы %1$s″ — так не бывает, поэтому масштаб 100%%. Если всё мелко, выберите «Вручную».</string>
     <string name="settings_ui_scale_limited">Не больше, чем нужно, чтобы «В авто», настройки и окна помещались целиком.</string>
-    <string name="settings_storage_path_no_permission">Приложению не разрешён доступ к памяти — разрешите его в настройках Android (Приложения → Yandex Music Lite → Разрешения) и проверьте снова</string>
+    <string name="settings_storage_path_no_permission">Приложению не разрешён доступ к памяти — разрешите его в настройках Android (Приложения → YaMusikDiak → Разрешения) и проверьте снова</string>
     <string name="equalizer_done">Готово</string>
     <string name="equalizer_reset">Сбросить</string>
     <string name="journal_event_unavailable">%1$s — нет в каталоге Яндекс Музыки: %2$s</string>
@@ -924,7 +909,7 @@
     <string name="settings_wheel_voice">Голос с руля</string>
     <string name="settings_wheel_voice_sub">Назначьте кнопку «Голосовой поиск»</string>
     <string name="settings_wheel_voice_check">Проверить</string>
-    <string name="settings_wheel_voice_how">В программе для кнопок руля, которая умеет открывать приложения или отправлять команды (intent): «Открыть приложение / активити» → Yandex Music Lite → «Голосовой поиск». Штатный ассистент остаётся на своей кнопке.</string>
+    <string name="settings_wheel_voice_how">В программе для кнопок руля, которая умеет открывать приложения или отправлять команды (intent): «Открыть приложение / активити» → YaMusikDiak → «Голосовой поиск». Штатный ассистент остаётся на своей кнопке.</string>
     <string name="settings_wheel_advanced">Для опытных</string>
     <string name="settings_wheel_advanced_sub">Tasker, MacroDroid, Key Mapper, ADB</string>
     <string name="settings_wheel_advanced_how">Действие «Отправить интент», тип Activity:</string>
@@ -954,13 +939,6 @@
     <string name="settings_theme_schedule_note">Переключайтесь между режимами, основываясь на заданном вами расписании.</string>
     <string name="cd_repeat">Повтор</string>
     <string name="cd_shuffle">Перемешать</string>
-    <string name="tamper_badge">НЕОФИЦИАЛЬНАЯ ПЕРЕСБОРКА</string>
-    <string name="tamper_title">Обнаружена перепакованная копия</string>
-    <string name="tamper_body">Это приложение было изменено или пересобрано третьими лицами. Оригинальный Yandex Music Lite от автора всегда бесплатен и публикуется только на официальном GitHub.</string>
-    <string name="tamper_cta">Открыть официальный GitHub</string>
-    <string name="tamper_qr_hint">Наведите камеру телефона, чтобы открыть оригинал</string>
-    <string name="tamper_no_browser">Не удалось открыть браузер — отсканируйте QR или скопируйте ссылку</string>
-    <string name="tamper_copied">Ссылка скопирована</string>
     <string name="original_version_badge">Оригинал</string>
     <string name="settings_original_versions">Оригинальные версии треков</string>
     <string name="settings_original_versions_desc">Подменять цензурированные треки и тексты на оригиналы · база обновляется автоматически</string>

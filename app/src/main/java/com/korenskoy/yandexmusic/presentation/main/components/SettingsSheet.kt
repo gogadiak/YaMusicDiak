@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Refresh
 import com.korenskoy.yandexmusic.domain.repository.SettingsRepository
 import com.korenskoy.yandexmusic.presentation.hifi.GlassPillButton
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiFilterPill
-import com.korenskoy.yandexmusic.data.security.AppIntegrity
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
 import com.korenskoy.yandexmusic.domain.model.ThemePolicy
 import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
@@ -26,7 +23,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Usb
 import com.korenskoy.yandexmusic.data.download.RemovableDrives
 import com.korenskoy.yandexmusic.utils.currentWindowSizeDp
@@ -163,8 +159,9 @@ import com.korenskoy.yandexmusic.presentation.hifi.hifiGrain
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private const val SOURCE_URL = "https://github.com/KorenskoyR/YandexMusicLite"
-private const val LICENSE_URL = "https://github.com/KorenskoyR/YandexMusicLite/blob/main/LICENSE"
+private const val SOURCE_URL = "https://github.com/gogadiak/YaMusicDiak"
+private const val UPSTREAM_URL = "https://github.com/KorenskoyR/YandexMusicLite"
+private const val LICENSE_URL = "https://github.com/gogadiak/YaMusicDiak/blob/main/LICENSE"
 
 /**
  * Settings: a short root list (the account card and three sections), and one page per section. On a
@@ -184,7 +181,6 @@ fun SettingsSheet(
     val lite = LocalHiFiLite.current
     val palette = HiFi.palette
     val context = LocalContext.current
-    LaunchedEffect(Unit) { AppIntegrity.probeUi(context) }
     val scope = rememberCoroutineScope()
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     LaunchedEffect(visible.currentState, visible.targetState) {
@@ -393,7 +389,6 @@ private val SettingsPage.titleRes: Int
         SettingsPage.PLAYBACK -> R.string.settings_section_playback
         SettingsPage.INTERFACE -> R.string.settings_section_interface
         SettingsPage.ABOUT -> R.string.settings_group_about
-        SettingsPage.SUPPORT -> R.string.support_title
         SettingsPage.EQUALIZER -> R.string.settings_equalizer
     }
 
@@ -403,7 +398,6 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.PLAYBACK -> Icons.Rounded.PlayArrow
         SettingsPage.INTERFACE -> Icons.Rounded.Dashboard
         SettingsPage.ABOUT -> Icons.Rounded.Info
-        SettingsPage.SUPPORT -> Icons.Rounded.FavoriteBorder
         SettingsPage.EQUALIZER -> Icons.Rounded.Equalizer
     }
 
@@ -528,8 +522,7 @@ private fun ColumnScope.SettingsPageContent(page: SettingsPage, state: SettingsU
         SettingsPage.ACCOUNT -> AccountPage(state, actions)
         SettingsPage.PLAYBACK -> PlaybackPage(state, actions, onEqualizer = { onOpen(SettingsPage.EQUALIZER) })
         SettingsPage.INTERFACE -> InterfacePage(state, actions)
-        SettingsPage.ABOUT -> AboutPage(state, actions, onSupport = { onOpen(SettingsPage.SUPPORT) })
-        SettingsPage.SUPPORT -> SupportPage()
+        SettingsPage.ABOUT -> AboutPage(state, actions)
         SettingsPage.EQUALIZER -> EqualizerPage(
             state.appEqualizer.copy(systemAvailable = state.equalizerAvailable, systemName = state.equalizerApp),
             actions.equalizer
@@ -612,25 +605,6 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
     SettingsGroup(stringResource(R.string.settings_g_content)) {
         SwitchRow(Icons.Rounded.Explicit, stringResource(R.string.settings_explicit), stringResource(R.string.settings_explicit_hint), state.skipExplicit, actions.onSkipExplicitChange)
         SwitchRow(Icons.Rounded.AutoAwesome, stringResource(R.string.settings_skip_ai), stringResource(R.string.settings_skip_ai_hint), state.skipAi, actions.onSkipAiChange)
-        SwitchRow(Icons.Rounded.CheckCircle, stringResource(R.string.settings_original_versions), stringResource(R.string.settings_original_versions_desc), state.censorBypassEnabled, actions.onCensorBypassChange)
-        if (state.censorBypassEnabled) {
-            SettingsRow(
-                icon = Icons.Rounded.Refresh,
-                title = stringResource(R.string.settings_original_versions_refresh),
-                subtitle = when {
-                    state.censorBypassRefreshing -> "..."
-                    state.censorBypassTrackCount > 0 -> com.korenskoy.yandexmusic.utils.russianQuantityString(
-                        state.censorBypassTrackCount,
-                        R.string.tracks_count_one,
-                        R.string.tracks_count_few,
-                        R.string.tracks_count_many
-                    )
-                    else -> null
-                },
-                chevron = false,
-                onClick = if (state.censorBypassRefreshing) null else actions.onRefreshCensorBypass
-            )
-        }
     }
     SettingsNote(stringResource(R.string.settings_skip_ai_note))
     SettingsNote(stringResource(R.string.settings_wave_tuning_note))
@@ -1035,9 +1009,8 @@ private fun ScheduleTimeRow(label: String, minutes: Int, onPick: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.AboutPage(state: SettingsUiState, actions: SettingsActions, onSupport: () -> Unit = {}) {
+private fun ColumnScope.AboutPage(state: SettingsUiState, actions: SettingsActions) {
     val uri = LocalUriHandler.current
-    SupportEntryRow(onSupport)
     SettingsGroup(stringResource(R.string.settings_g_version)) {
         SettingsRow(
             icon = Icons.Rounded.Info,
@@ -1094,7 +1067,9 @@ private fun ColumnScope.AboutPage(state: SettingsUiState, actions: SettingsActio
         )
     }
     SettingsGroup(stringResource(R.string.settings_g_project)) {
-        SettingsRow(icon = Icons.Rounded.Code, title = stringResource(R.string.settings_source_code), subtitle = "github.com/KorenskoyR/YandexMusicLite", onClick = { runCatching { uri.openUri(SOURCE_URL) } })
+        SettingsRow(icon = Icons.Rounded.Code, title = stringResource(R.string.settings_source_code), subtitle = "github.com/gogadiak/YaMusicDiak", onClick = { runCatching { uri.openUri(SOURCE_URL) } })
+        // GPL-3.0: the fork names the work it is based on
+        SettingsRow(icon = Icons.Rounded.Code, title = stringResource(R.string.settings_based_on), subtitle = "Yandex Music Lite · github.com/KorenskoyR/YandexMusicLite", onClick = { runCatching { uri.openUri(UPSTREAM_URL) } })
         SettingsRow(icon = Icons.Rounded.Description, title = stringResource(R.string.settings_license), value = "GPL-3.0", onClick = { runCatching { uri.openUri(LICENSE_URL) } })
     }
     SupportDisclaimer(Modifier.padding(top = 18.dp))

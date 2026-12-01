@@ -155,7 +155,7 @@ interface SettingsRepository {
     suspend fun setShufflePinned(enabled: Boolean) {}
 
     /** Play uncensored original versions of tracks when available (default on). */
-    val censorBypassEnabled: Flow<Boolean> get() = flowOf(true)
+    val censorBypassEnabled: Flow<Boolean> get() = flowOf(false)
     suspend fun setCensorBypassEnabled(enabled: Boolean) {}
 
     /** Manual extra screen safe-zone insets in dp (compensates OEM panels like Li Auto QUICK_BAR). */

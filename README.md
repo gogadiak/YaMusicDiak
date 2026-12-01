@@ -1,3 +1,17 @@
+# YaMusikDiak
+
+Личная сборка плеера [Yandex Music Lite](https://github.com/KorenskoyR/YandexMusicLite) (автор KorenskoyR, лицензия GPL-3.0).
+
+Отличия от оригинала:
+- своё имя пакета (`io.github.gogadiak.yamusikdiak`) и постоянный ключ подписи;
+- обновления только из релизов этого репозитория и только с тем же ключом;
+- вход по QR и коду с телефона (ya.ru/device) включён;
+- убраны «оригиналы без цензуры» (загрузка треков и текстов из стороннего репозитория), проверка на «перепакованную копию», донаты и ссылки на Telegram автора.
+
+Сборка: каждый push в `main` запускает тесты, собирает подписанный APK и выкладывает его в [Releases](https://github.com/gogadiak/YaMusicDiak/releases/latest).
+
+---
+
 # 🎵 Yandex Music Lite
 
 <div align="center">
