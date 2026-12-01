@@ -47,14 +47,12 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.HomeScreen
 import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
 import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
 import com.korenskoy.yandexmusic.presentation.main.components.DockScrim
 import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
 import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneSheet
-import com.korenskoy.yandexmusic.presentation.main.waveShelfOf
 import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.coroutines.Dispatchers
@@ -142,16 +140,6 @@ class Screenshots112Test {
     // --- The wave page ---
 
     @Composable
-    private fun Wave(tuning: WaveTuning = tuned, seedTrack: TrackDetailsDto? = null, contentBottom: androidx.compose.ui.unit.Dp = 100.dp) {
-        HomeScreen(
-            waveTrack = tracks[0], isPlaying = true, isLoading = false, isLiked = true, progress = { 70_000L },
-            shelf = waveShelfOf(true, shelfTracks, emptyList()), shimmer = false,
-            onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {},
-            contentBottom = contentBottom, tuning = tuning, trackWaveSeed = seedTrack
-        )
-    }
-
-    @Composable
     private fun Docked(page: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             page()
@@ -165,68 +153,6 @@ class Screenshots112Test {
     }
 
     @Test
-    fun waveDefaultTuning() {
-        show { Wave(tuning = WaveTuning()) }
-        snap("v112_wave_default")
-    }
-
-    @Test
-    fun waveTuned() {
-        show { Wave() }
-        snap("v112_wave_tuned")
-    }
-
-    @Test
-    fun waveByTrackWeakLink() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) { Wave(seedTrack = longSeed) } }
-        snap("v112_wave_by_track_weak")
-    }
-
-    @Test
-    @Config(qualifiers = SMALL_PHONE)
-    fun waveTunedSmallPhone() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) { Wave() } }
-        snap("v112_small_wave_tuned")
-    }
-
-    @Test
-    @Config(qualifiers = SMALL_PHONE)
-    fun waveByTrackSmallPhone() {
-        show { Wave(seedTrack = longSeed) }
-        snap("v112_small_wave_by_track")
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitWaveTuned() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) { Docked { Wave(contentBottom = DockClearance) } } }
-        snap("v112_head_wave_tuned")
-    }
-
-    @Test
-    @Config(qualifiers = OLD_HEAD_UNIT)
-    fun oldHeadUnitWaveByTrack() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) { Docked { Wave(seedTrack = longSeed, contentBottom = DockClearance) } } }
-        snap("v112_head_old_wave_by_track")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE_ON_SIDE)
-    fun phoneOnItsSideWaveByTrack() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) { Docked { Wave(seedTrack = longSeed, contentBottom = DockClearance) } } }
-        snap("v112_phone_side_wave_by_track")
-    }
-
-    @Test
-    @Config(qualifiers = GEELY)
-    fun geelyWave() {
-        show { Wave() }
-        snap("v112_geely_wave")
-    }
-
-    // --- "Настроить волну" ---
-
-    @Test
     fun waveTuneSheet() {
         show { WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
         snapScreen("v112_wave_tune_sheet")
@@ -237,13 +163,6 @@ class Screenshots112Test {
     fun waveTuneSheetSmallPhone() {
         show { WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
         snapScreen("v112_small_wave_tune_sheet")
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun waveTuneSheetHeadUnit() {
-        show { Docked { Wave(contentBottom = DockClearance) }; WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
-        snapScreen("v112_head_wave_tune_sheet")
     }
 
     @Test

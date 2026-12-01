@@ -19,7 +19,6 @@ import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
-import com.korenskoy.yandexmusic.presentation.main.SearchScreen
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -76,53 +75,4 @@ class TopChartTest {
         assertEquals(2, chart?.tracks?.get(1)?.chart?.position)
     }
 
-    @Test
-    fun searchPlacesTopChartStrictlyBetweenWeeklyHitsAndInTrend() {
-        val sample = (1..4).map { idx ->
-            TrackDetailsDto(
-                id = JsonPrimitive("id_$idx"),
-                title = "Трек $idx",
-                artists = listOf(ArtistDto(name = "Исполнитель $idx")),
-                durationMs = 200_000L
-            )
-        }
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            YandexMusicTheme(darkTheme = true) {
-                CompositionLocalProvider(LocalArtworkTint provides ArtworkTint(Color(0xFF3F6FC4), Color(0xFF1B2A6B))) {
-                    Box(Modifier.fillMaxSize()) {
-                        HiFiBackdrop()
-                        SearchScreen(
-                            query = "",
-                            onQueryChange = {},
-                            results = emptyList(),
-                            weeklyHits = sample,
-                            topChart = sample,
-                            trendTracks = sample,
-                            isSearching = false,
-                            currentTrackId = null,
-                            isPlaying = false,
-                            likedTrackIds = emptySet(),
-                            onTrackClick = { _, _ -> },
-                            onToggleLike = {}
-                        )
-                    }
-                }
-            }
-        }
-        repeat(15) {
-            compose.mainClock.advanceTimeBy(80)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
-
-        val hitsNode = compose.onNodeWithText("Хиты недели", ignoreCase = true).assertIsDisplayed().fetchSemanticsNode()
-        val chartNode = compose.onNodeWithText("Топ-чарт", ignoreCase = true).assertIsDisplayed().fetchSemanticsNode()
-        val trendNode = compose.onNodeWithText("В тренде", ignoreCase = true).fetchSemanticsNode()
-
-        assertTrue("Weekly Hits must be above Top Chart", hitsNode.boundsInRoot.top < chartNode.boundsInRoot.top)
-        assertTrue("Top Chart must be above In Trend", chartNode.boundsInRoot.top < trendNode.boundsInRoot.top)
-        // Check scrollable rank badges exist in Top Chart
-        compose.onNodeWithText("#1").assertIsDisplayed()
-        compose.onRoot().assertExists()
-    }
 }

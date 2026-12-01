@@ -13,7 +13,6 @@ import coil3.PlatformContext
 import coil3.ImageLoader
 import android.app.Application
 import androidx.work.Configuration
-import com.korenskoy.yandexmusic.widget.NowPlayingWidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -26,9 +25,6 @@ class YandexMusicApp : Application(), Configuration.Provider, SingletonImageLoad
      */
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
-
-    @Inject
-    lateinit var widgetUpdater: NowPlayingWidgetUpdater
 
     @Inject
     lateinit var bluetoothAutoplay: BluetoothAutoplay
@@ -67,7 +63,6 @@ class YandexMusicApp : Application(), Configuration.Provider, SingletonImageLoad
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().detectActivityLeaks().penaltyLog().build())
         }
         super.onCreate()
-        widgetUpdater.start()
         bluetoothAutoplay.start()
         deviceWake.start()
     }

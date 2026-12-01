@@ -1,10 +1,10 @@
 package com.korenskoy.yandexmusic.presentation.main
 
+import com.korenskoy.yandexmusic.presentation.car.CarSearch
+
 import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
-import com.korenskoy.yandexmusic.presentation.local.LocalMusicUi
 import com.korenskoy.yandexmusic.data.player.VoicePhrase
-import com.korenskoy.yandexmusic.presentation.voice.rememberVoiceInput
 import androidx.compose.runtime.LaunchedEffect
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
@@ -27,12 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
-import com.korenskoy.yandexmusic.domain.model.RadioCategory
 import com.korenskoy.yandexmusic.presentation.account.AccountViewModel
 import com.korenskoy.yandexmusic.presentation.car.CarScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogViewModel
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogViewModel
-import com.korenskoy.yandexmusic.presentation.radio.RadioScreen
 import com.korenskoy.yandexmusic.presentation.radio.RadioViewModel
 import com.korenskoy.yandexmusic.presentation.update.UpdateViewModel
 
@@ -70,246 +68,6 @@ fun waveContentBottom(waveActive: Boolean, isLandscape: Boolean, miniShown: Bool
 private val WAVE_ALONE_BOTTOM = 100.dp
 
 @Composable
-internal fun HomeTab(
-    viewModel: MainViewModel,
-    now: NowPlaying,
-    progress: () -> Long,
-    isLandscape: Boolean,
-    contentBottom: Dp,
-    onOpenPlayer: (() -> Unit)?,
-    /** The mini-player shows over this page (the "Мини-плеер на «Моей волне»" setting). */
-    miniShown: Boolean = false
-) {
-    val queue by viewModel.currentPlaylist.collectAsStateWithLifecycle()
-    val wavePreview by viewModel.wavePreview.collectAsStateWithLifecycle()
-    val isFetchingWave by viewModel.isFetchingMoreQueue.collectAsStateWithLifecycle()
-    val skipAi by viewModel.skipAi.collectAsStateWithLifecycle()
-    val aiMarks by viewModel.aiMarks.collectAsStateWithLifecycle()
-    val upcoming = remember(queue, now.trackId, skipAi, aiMarks) { upcomingOf(queue, now.trackId, passOver = { skipAi && it.idString in aiMarks }) }
-    val preview = remember(wavePreview, skipAi, aiMarks) { if (skipAi) wavePreview.filterNot { it.idString in aiMarks } else wavePreview }
-    val shelf = remember(now.waveActive, upcoming, preview) { waveShelfOf(now.waveActive, upcoming, preview) }
-    val waveActive = now.waveActive
-    val tuning by viewModel.waveTuning.collectAsStateWithLifecycle()
-    val seed by viewModel.waveSeed.collectAsStateWithLifecycle()
-    var tuneOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    if (tuneOpen) {
-        WaveTuneSheet(tuning, onChange = viewModel::setWaveTuning, onDismiss = { tuneOpen = false })
-    }
-    HomeScreen(
-        waveTrack = if (waveActive) now.track else null,
-        isPlaying = now.isPlaying,
-        isLoading = now.isBuffering && now.source == PlaylistSource.VIBE,
-        isLiked = now.trackId?.let { it in now.likedTrackIds } == true,
-        progress = progress,
-        shelf = shelf,
-        shimmer = isFetchingWave || now.isBuffering,
-        // Like Yandex Music: the knob controls the wave; from any other context it starts the wave
-        onPlayPause = { viewModel.waveKnob(waveActive) },
-        onLike = { now.track?.let { viewModel.toggleLike(it) } },
-        onDislike = { now.track?.let { viewModel.dislikeTrack(it) } },
-        onOpenPlayer = onOpenPlayer,
-        onShelfClick = {
-            if (waveActive) viewModel.playTrack(it.idString, queue, PlaylistSource.VIBE)
-            else viewModel.playWaveFrom(it.idString)
-        },
-        contentBottom = waveContentBottom(waveActive, isLandscape, miniShown, contentBottom),
-        tuning = tuning,
-        trackWaveSeed = seed?.takeIf { waveActive },
-        onTune = { tuneOpen = true },
-        onBackToMyWave = viewModel::returnToMyWave
-    )
-}
-
-@Composable
-internal fun SearchTab(
-    viewModel: MainViewModel,
-    searchVm: SearchViewModel,
-    catalogVm: CatalogViewModel,
-    now: NowPlaying
-) {
-    val query by searchVm.query.collectAsStateWithLifecycle()
-    val results by searchVm.results.collectAsStateWithLifecycle()
-    val isSearching by searchVm.isSearching.collectAsStateWithLifecycle()
-    val found by searchVm.found.collectAsStateWithLifecycle()
-    val history by searchVm.history.collectAsStateWithLifecycle()
-    val weeklyHits by searchVm.weeklyHits.collectAsStateWithLifecycle()
-    val topChart by searchVm.topChart.collectAsStateWithLifecycle()
-    val trendTracks by searchVm.trendTracks.collectAsStateWithLifecycle()
-    // What was said goes into the field without "включи" and the like, and the search runs at once
-    val voice = rememberVoiceInput { phrase ->
-        searchVm.onQueryChange(VoicePhrase.query(phrase))
-        searchVm.rememberQuery()
-    }
-    SearchScreen(
-        query = query,
-        onQueryChange = { searchVm.onQueryChange(it) },
-        results = results,
-        weeklyHits = weeklyHits,
-        topChart = topChart,
-        trendTracks = trendTracks,
-        isSearching = isSearching,
-        currentTrackId = now.trackId,
-        isPlaying = now.isPlaying,
-        likedTrackIds = now.likedTrackIds,
-        onTrackClick = { id, playlist ->
-            searchVm.rememberQuery()
-            viewModel.playTrack(id, playlist, PlaylistSource.SEARCH)
-        },
-        onToggleLike = { track -> viewModel.toggleLike(track) },
-        onLoadMoreHits = { searchVm.loadMoreHits() },
-        onLoadMoreTrends = { searchVm.loadMoreTrends() },
-        hasActiveTrack = now.hasTrack,
-        artists = found.artists,
-        albums = found.albums,
-        history = history,
-        onArtistClick = { artist ->
-            val id = artist.idString ?: return@SearchScreen
-            searchVm.rememberQuery()
-            catalogVm.openArtist(id, artist.name.orEmpty())
-        },
-        onAlbumClick = { album ->
-            val id = album.idString ?: return@SearchScreen
-            searchVm.rememberQuery()
-            catalogVm.openAlbum(id, album.title.orEmpty())
-        },
-        onRemoveFromHistory = { searchVm.removeFromHistory(it) },
-        onClearHistory = { searchVm.clearHistory() },
-        onSubmit = { searchVm.rememberQuery() },
-        onVoice = voice
-    )
-}
-
-@Composable
-internal fun LibraryTab(
-    viewModel: MainViewModel,
-    accountVm: AccountViewModel,
-    playlistsVm: PlaylistsViewModel,
-    updateVm: UpdateViewModel,
-    crashVm: CrashLogViewModel,
-    now: NowPlaying,
-    onOpenAccounts: () -> Unit,
-    onOpenCrashLog: () -> Unit,
-    onAddAccount: () -> Unit,
-    onOpenAlbum: (id: String, title: String) -> Unit = { _, _ -> },
-    settingsVm: SettingsViewModel = hiltViewModel()
-) {
-    val tracks by viewModel.tracks.collectAsStateWithLifecycle()
-    val downloadedTracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
-    val offlineCollections by viewModel.offlineCollections.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-    val loadFailed by viewModel.libraryLoadFailed.collectAsStateWithLifecycle()
-    val downloadState by viewModel.downloadAllState.collectAsStateWithLifecycle()
-    val downloadedTrackIds by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
-    val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
-    val userPlaylists by playlistsVm.playlists.collectAsStateWithLifecycle()
-    val savedPlaylists by playlistsVm.saved.collectAsStateWithLifecycle()
-    val likedAlbums by viewModel.likedAlbums.collectAsStateWithLifecycle()
-    val localLibrary by viewModel.localLibrary.collectAsStateWithLifecycle()
-    val localSeen by viewModel.localSeen.collectAsStateWithLifecycle()
-    val localMusic = remember(localLibrary, localSeen) {
-        LocalMusicUi(
-            library = localLibrary,
-            seen = localSeen,
-            toTrack = viewModel::localTrack,
-            onPlay = viewModel::playLocal,
-            onPlayAll = viewModel::playLocalAll,
-            onAccessChanged = viewModel::onLocalAccessChanged,
-            onAddFolder = viewModel::addLocalFolder,
-            onRemoveFolder = viewModel::removeLocalFolder,
-            pickerStart = viewModel::localPickerStart,
-            onOpened = viewModel::markLocalSeen
-        )
-    }
-    val openedPlaylist by playlistsVm.opened.collectAsStateWithLifecycle()
-    val openedKey = openedPlaylist?.playlist?.let(OfflineCollection::keyOf)
-    val openedOffline by remember(openedKey) {
-        openedPlaylist?.playlist?.let(playlistsVm::offlineState) ?: kotlinx.coroutines.flow.flowOf(OfflineState.None)
-    }.collectAsStateWithLifecycle(OfflineState.None)
-
-    // Changes made in the official app show up when the library opens
-    LaunchedEffect(Unit) {
-        if (viewModel.tracks.value.isEmpty()) viewModel.loadLikedTracks() else viewModel.onLibraryShown()
-    }
-
-    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenAccounts, onOpenCrashLog, onAddAccount, settingsVm)
-
-    LibraryScreen(
-        tracks = tracks,
-        isLoading = isLoading,
-        loadFailed = loadFailed,
-        downloadState = downloadState,
-        currentTrackId = now.trackId,
-        isPlaying = now.isPlaying,
-        likedTrackIds = now.likedTrackIds,
-        downloadedTrackIds = downloadedTrackIds,
-        downloadProgress = downloadProgress,
-        onTrackClick = { id -> viewModel.playTrack(id, tracks, PlaylistSource.LIBRARY) },
-        onPlayAllClick = { viewModel.playAllLikedTracks() },
-        onShuffleClick = { viewModel.shuffleLikedTracks() },
-        onDownloadAllClick = { viewModel.downloadAllLikedTracks() },
-        onCancelDownload = { viewModel.cancelDownloadAll() },
-        settings = settings,
-        settingsActions = settingsActions,
-        onToggleLike = { track -> viewModel.toggleLike(track) },
-        onRefresh = { viewModel.loadLikedTracks() },
-        hasActiveTrack = now.hasTrack,
-        playlists = userPlaylists,
-        openedPlaylist = openedPlaylist,
-        onOpenPlaylist = { playlistsVm.open(it) },
-        onClosePlaylist = { playlistsVm.close() },
-        onPlayPlaylist = { playlistsVm.play(it) },
-        onPlaylistTrackClick = { playlistsVm.playTrack(it) },
-        onCreatePlaylist = { playlistsVm.create(it) },
-        onRenamePlaylist = { playlist, title -> playlistsVm.rename(playlist, title) },
-        onDeletePlaylist = { playlistsVm.delete(it) },
-        onReorderPlaylist = { playlist, shown, new -> playlistsVm.reorder(playlist, shown, new) },
-        onSetPlaylistPublic = { playlist, public -> playlistsVm.setPublic(playlist, public) },
-        openedOffline = openedOffline,
-        onDownloadPlaylist = { playlistsVm.downloadOpened() },
-        onRemovePlaylistDownload = { playlistsVm.removeOpenedFromDevice() },
-        downloadedTracks = downloadedTracks,
-        offlineCollections = offlineCollections,
-        onDownloadedTrackClick = { id -> viewModel.playTrack(id, downloadedTracks, PlaylistSource.LIBRARY) },
-        onOpenCollection = { kept ->
-            if (kept.isAlbum) onOpenAlbum(kept.itemId, kept.title)
-            else (userPlaylists + savedPlaylists).firstOrNull { OfflineCollection.keyOf(it) == kept.key }?.let { playlistsVm.open(it) }
-        },
-        savedPlaylists = savedPlaylists,
-        albums = likedAlbums,
-        onOpenAlbum = { album -> album.idString?.let { onOpenAlbum(it, album.title.orEmpty()) } },
-        onSectionShown = { viewModel.onLibraryShown() },
-        localMusic = localMusic
-    )
-}
-
-@Composable
-internal fun RadioTab(viewModel: MainViewModel, radioVm: RadioViewModel, now: NowPlaying) {
-    val stations by radioVm.stations.collectAsStateWithLifecycle()
-    val favoriteStationIds by radioVm.favoriteStationIds.collectAsStateWithLifecycle()
-    var selectedCategory by rememberSaveable { mutableStateOf(RadioCategory.ALL) }
-    val filtered = remember(stations, favoriteStationIds, selectedCategory) {
-        stations.filter {
-            selectedCategory == RadioCategory.ALL ||
-                (selectedCategory == RadioCategory.FAVORITES && it.id in favoriteStationIds) ||
-                it.category == selectedCategory
-        }
-    }
-    RadioScreen(
-        stations = filtered,
-        allStations = stations,
-        selectedCategory = selectedCategory,
-        onCategorySelect = { selectedCategory = it },
-        currentStationId = now.track?.takeIf { it.isRadio }?.idString?.removePrefix("radio_"),
-        isPlaying = now.isPlaying,
-        favoriteStationIds = favoriteStationIds,
-        onStationClick = { radioVm.play(it) },
-        onToggleFavorite = { radioVm.toggleFavorite(it) },
-        onPlayPause = { viewModel.radioKnob() },
-        hasActiveTrack = now.hasTrack
-    )
-}
-
-@Composable
 internal fun CarTab(
     viewModel: MainViewModel,
     radioVm: RadioViewModel,
@@ -320,16 +78,17 @@ internal fun CarTab(
     accountVm: AccountViewModel,
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
-    onOpenAccounts: () -> Unit,
     onOpenCrashLog: () -> Unit,
     onAddAccount: () -> Unit,
     playlistsVm: PlaylistsViewModel,
+    searchVm: SearchViewModel,
+    catalogVm: CatalogViewModel,
     onShare: ((TrackDetailsDto) -> Unit)? = null,
     settingsVm: SettingsViewModel = hiltViewModel()
 ) {
-    // The same settings as on "Моя музыка"; closing them returns here, the music goes on
+    // The settings; closing them returns here, the music goes on
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenAccounts, onOpenCrashLog, onAddAccount, settingsVm)
+    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenCrashLog, onAddAccount, settingsVm)
     if (showSettings) {
         SettingsSheet(
             state = settings,
@@ -347,7 +106,6 @@ internal fun CarTab(
     val skipExplicit by viewModel.skipExplicit.collectAsStateWithLifecycle()
     val skipAi by viewModel.skipAi.collectAsStateWithLifecycle()
     val aiMarks by viewModel.aiMarks.collectAsStateWithLifecycle()
-    val deviceMusic by viewModel.carDeviceMusic.collectAsStateWithLifecycle()
     val shuffled by viewModel.shuffled.collectAsStateWithLifecycle()
     val repeatMode by viewModel.repeatMode.collectAsStateWithLifecycle()
     val stations by radioVm.stations.collectAsStateWithLifecycle()
@@ -362,8 +120,36 @@ internal fun CarTab(
     val carPlaylists = remember(ownPlaylists, quickAdd) {
         CarPlaylists(ownPlaylists, quickAdd, onOpen = playlistsVm::quickAddOpened, onAdd = playlistsVm::quickAdd, onCreate = playlistsVm::quickCreate)
     }
-    // Said in the car, played at once: no list to pick from while driving
-    val voice = rememberVoiceInput { phrase -> viewModel.playByVoice(phrase) }
+    // «Поиск»: as you type; a track plays with the others found after it, an artist his popular tracks, an album whole
+    val query by searchVm.query.collectAsStateWithLifecycle()
+    val searching by searchVm.isSearching.collectAsStateWithLifecycle()
+    val found by searchVm.found.collectAsStateWithLifecycle()
+    val foundTracks by searchVm.results.collectAsStateWithLifecycle()
+    val carSearch = remember(query, searching, found, foundTracks, now.likedTrackIds) {
+        CarSearch(
+            query = query,
+            searching = searching,
+            tracks = foundTracks,
+            artists = found.artists,
+            albums = found.albums,
+            likedTrackIds = now.likedTrackIds,
+            onQuery = searchVm::onQueryChange,
+            onSubmit = searchVm::rememberQuery,
+            onPlayTrack = { track, list ->
+                searchVm.rememberQuery()
+                viewModel.playTrack(track.idString, list, PlaylistSource.SEARCH)
+            },
+            onPlayArtist = { artist ->
+                searchVm.rememberQuery()
+                artist.idString?.let(catalogVm::playArtist)
+            },
+            onPlayAlbum = { album ->
+                searchVm.rememberQuery()
+                album.idString?.let(catalogVm::playAlbum)
+            },
+            onToggleLike = { viewModel.toggleLike(it) }
+        )
+    }
     val track = now.track
     // What will really play next, by the player's own rule (explicit passed over, a playlist goes on from its start)
     val upcoming = remember(queue, now.trackId, now.source, skipExplicit, skipAi, aiMarks, track?.isRadio) {
@@ -415,9 +201,7 @@ internal fun CarTab(
         // A station's heart is its place among the favourites, not a like
         isLiked = if (onAir != null) onAir in favouriteStations else now.trackId?.let { it in now.likedTrackIds } == true,
         onOpenSettings = { showSettings = true },
-        deviceMusic = deviceMusic,
-        onPlayDevice = { key -> viewModel.playDevice(key) },
-        onVoiceSearch = voice,
+        search = carSearch,
         onShareClick = onShare
     )
 }
@@ -432,7 +216,6 @@ internal fun settingsHost(
     accountVm: AccountViewModel,
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
-    onOpenAccounts: () -> Unit,
     onOpenCrashLog: () -> Unit,
     onAddAccount: () -> Unit,
     settingsVm: SettingsViewModel
@@ -454,7 +237,7 @@ internal fun settingsHost(
     )
     val settingsActions = remember(settingsVm, accountVm, updateVm, viewModel) {
         SettingsActions(
-            onAccountManagement = onOpenAccounts,
+            onAccountManagement = { },
             onAddAccount = onAddAccount,
             onLogout = { accountVm.logoutCurrentAccount() },
             onCheckForUpdates = { updateVm.checkForUpdates(silent = false) },

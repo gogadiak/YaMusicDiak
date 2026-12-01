@@ -6,7 +6,6 @@ import com.korenskoy.yandexmusic.domain.model.RadioStation
 import com.korenskoy.yandexmusic.presentation.car.CarSource
 import com.korenskoy.yandexmusic.presentation.car.carSourceOf
 import com.korenskoy.yandexmusic.presentation.hifi.TimelineMath
-import com.korenskoy.yandexmusic.presentation.main.waveShelfOf
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiLitePolicy
 import com.korenskoy.yandexmusic.presentation.hifi.RingMode
@@ -252,35 +251,4 @@ class HiFiLogicTest {
 
     private fun track(id: String) = TrackDetailsDto(id = kotlinx.serialization.json.JsonPrimitive(id), title = "T$id")
 
-    @Test
-    fun playingWaveShowsWhatComesNext() {
-        val state = waveShelfOf(waveActive = true, upcoming = listOf(track("2"), track("3")), preview = listOf(track("9")))
-        assertNull("the playing track is shown above, not a start track", state.startsWith)
-        assertEquals(listOf("2", "3"), state.shelf.map { it.idString })
-        assertFalse(state.loading)
-    }
-
-    @Test
-    fun playingWaveAtTheEndOfItsBatchKeepsTheShelfAsPlaceholders() {
-        val state = waveShelfOf(waveActive = true, upcoming = emptyList(), preview = listOf(track("9")))
-        assertTrue(state.loading)
-    }
-
-    @Test
-    fun idleWavePreviewsWhereItStarts() {
-        val state = waveShelfOf(waveActive = false, upcoming = listOf(track("x")), preview = listOf(track("1"), track("2"), track("3")))
-        assertEquals("1", state.startsWith?.idString)
-        assertEquals("the start track is not repeated on the shelf", listOf("2", "3"), state.shelf.map { it.idString })
-        assertFalse(state.loading)
-    }
-
-    @Test
-    fun idleWaveWithoutAQueueYetShowsPlaceholders() {
-        val empty = waveShelfOf(waveActive = false, upcoming = emptyList(), preview = emptyList())
-        assertNull(empty.startsWith)
-        assertTrue(empty.loading)
-        val single = waveShelfOf(waveActive = false, upcoming = emptyList(), preview = listOf(track("1")))
-        assertEquals("1", single.startsWith?.idString)
-        assertTrue(single.loading)
-    }
 }

@@ -45,9 +45,7 @@ import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.LibraryScreen
 import com.korenskoy.yandexmusic.presentation.main.OpenedPlaylist
-import com.korenskoy.yandexmusic.presentation.main.PlaylistScreen
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -305,52 +303,6 @@ class Screenshots113Test {
 
     private val roadTracks = (1..7).map { track("$it", "Песня номер $it", "Кино") }
 
-    @Composable
-    private fun Playlist(offline: OfflineState, downloaded: Set<String>) = PlaylistScreen(
-        opened = OpenedPlaylist(playlists[0], roadTracks, isLoading = false),
-        currentTrackId = null, isPlaying = false, likedTrackIds = setOf("1", "3"), downloadedTrackIds = downloaded,
-        contentBottom = 0.dp, onBack = {}, onPlay = {}, onTrackClick = {}, onToggleLike = {}, onRetry = {},
-        onRename = {}, onDelete = {}, offline = offline
-    )
-
-    @Test
-    fun playlistNotKept() {
-        show { Playlist(OfflineState.None, emptySet()) }
-        snap("v113_playlist_none")
-    }
-
-    @Test
-    fun playlistDownloading() {
-        show { Playlist(OfflineState.Downloading(3, 7, "4"), setOf("1", "2", "3")) }
-        snap("v113_playlist_downloading")
-    }
-
-    @Test
-    fun playlistKept() {
-        show { Playlist(OfflineState.Done(7, 7, 61_000_000L), roadTracks.map { it.idString }.toSet()) }
-        snap("v113_playlist_done")
-    }
-
-    @Test
-    fun playlistKeptPartly() {
-        show { Playlist(OfflineState.Done(5, 7, 43_000_000L), setOf("1", "2", "3", "4", "5")) }
-        snap("v113_playlist_partly")
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitPlaylistDownloading() {
-        show { Playlist(OfflineState.Downloading(3, 7, "4"), setOf("1", "2", "3")) }
-        snap("v113_head_playlist_downloading")
-    }
-
-    @Test
-    @Config(qualifiers = SMALL_PHONE)
-    fun smallPhonePlaylistKept() {
-        show { Playlist(OfflineState.Done(7, 7, 61_000_000L), roadTracks.map { it.idString }.toSet()) }
-        snap("v113_small_playlist_done")
-    }
-
     private val album = AlbumDto(
         id = JsonPrimitive(2), title = "Группа крови", year = 1988, trackCount = 3,
         artists = listOf(ArtistDto(id = JsonPrimitive(7), name = "Кино")), volumes = listOf(tracks)
@@ -381,27 +333,6 @@ class Screenshots113Test {
         }
         snap("v113_head_album_none")
     }
-
-    @Test
-    fun downloadedWithKeptPlaylists() {
-        val kept = listOf(
-            OfflineCollection("playlist:me:1003", "В дорогу", null, roadTracks),
-            OfflineCollection("album:2", "Группа крови", null, tracks)
-        )
-        val ids = (roadTracks + tracks).map { it.idString }.toSet()
-        show {
-            LibraryScreen(
-                tracks = tracks, isLoading = false, currentTrackId = null, isPlaying = false, likedTrackIds = setOf("1", "2", "3"),
-                downloadedTrackIds = ids, downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-                onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {}, playlists = playlists,
-                downloadedTracks = (tracks + roadTracks).distinctBy { it.idString }, offlineCollections = kept,
-                initialSection = "DOWNLOADED"
-            )
-        }
-        snap("v113_downloaded")
-    }
-
-    // --- Where to keep downloads: memory, SD card, flash drive ---
 
     private val settingsState = SettingsUiState(
         accountName = "Тестовый Аккаунт", hasPlus = true, defaultAccountName = null, crashReports = 0,

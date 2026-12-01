@@ -30,7 +30,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLyrics
 import com.korenskoy.yandexmusic.presentation.hifi.LyricsUi
-import com.korenskoy.yandexmusic.presentation.main.components.MiniPlayer
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -157,7 +156,7 @@ class Screenshots1143Test {
             onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
             onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 82_000L }, durationMs = 215_000,
             upcoming = tracks.drop(1), source = source, initialLyricsOpen = lyricsOpen, shuffled = shuffled,
-            onOpenSettings = {}, onVoiceSearch = {}, waveTuning = WaveTuning()
+            onOpenSettings = {}, waveTuning = WaveTuning()
         )
     }
 
@@ -229,7 +228,7 @@ class Screenshots1143Test {
             currentTrack = station, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
             onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
             onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = !portrait, source = PlaylistSource.RADIO,
-            isLiked = true, radio = radio, initialStationsOpen = open, onOpenSettings = {}, onVoiceSearch = {}
+            isLiked = true, radio = radio, initialStationsOpen = open, onOpenSettings = {}
         )
     }
 
@@ -259,19 +258,6 @@ class Screenshots1143Test {
     fun theCarStationsStanding() {
         carRadio(open = true, portrait = true)
         snap("v1144_car_stations_standing")
-    }
-
-    @Test
-    fun theMiniPlayerWithBack() {
-        show {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                MiniPlayer(
-                    track = tracks[0], isPlaying = true, progress = { 61_000L }, onPlayPauseClick = {}, onNextClick = {},
-                    onClick = {}, onDismiss = {}, onPrevClick = {}
-                )
-            }
-        }
-        snap("v1143_mini_player")
     }
 
     @Test

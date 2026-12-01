@@ -17,7 +17,6 @@ import com.korenskoy.yandexmusic.data.player.PlaybackJournal
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
-import com.korenskoy.yandexmusic.presentation.main.components.PlaybackJournalDialog
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -116,12 +115,6 @@ class Screenshots1141Test {
             PlaybackJournal.Event(at + 900_000, PlaybackJournal.Kind.STEADY)
         )
     )
-
-    @Test
-    fun theJournal() {
-        show { PlaybackJournalDialog(journal, onShare = {}, onClear = {}, onDismiss = {}) }
-        snapScreen("v1141_journal")
-    }
 
     @Test
     fun theJournalInAbout() {

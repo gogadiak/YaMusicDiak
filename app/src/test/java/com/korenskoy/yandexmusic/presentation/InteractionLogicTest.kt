@@ -8,7 +8,6 @@ import com.korenskoy.yandexmusic.presentation.update.UpdatePolicy
 import com.korenskoy.yandexmusic.utils.CoverSize
 import com.korenskoy.yandexmusic.utils.toCoverUrl
 import com.korenskoy.yandexmusic.presentation.hifi.LoadState
-import com.korenskoy.yandexmusic.presentation.main.components.MiniGesture
 import com.korenskoy.yandexmusic.presentation.main.upcomingOf
 import com.korenskoy.yandexmusic.presentation.player.PlayerGesture
 import kotlinx.serialization.json.JsonPrimitive
@@ -42,25 +41,6 @@ class InteractionLogicTest {
     }
 
     // --- Mini-player drag -----------------------------------------------------------------------------
-
-    @Test
-    fun miniPlayerDragDecidesByItsFirstMovement() {
-        assertEquals(MiniGesture.Axis.HORIZONTAL, MiniGesture.axisOf(12f, -3f))
-        assertEquals(MiniGesture.Axis.VERTICAL, MiniGesture.axisOf(2f, -9f))
-        assertEquals(MiniGesture.Axis.NONE, MiniGesture.axisOf(0f, 0f))
-    }
-
-    @Test
-    fun miniPlayerOpensUpwardsAndDismissesSideways() {
-        val d = 3f // density
-        assertEquals(MiniGesture.Outcome.DISMISS, MiniGesture.outcome(MiniGesture.Axis.HORIZONTAL, -101f * d, 0f, d))
-        assertEquals(MiniGesture.Outcome.NONE, MiniGesture.outcome(MiniGesture.Axis.HORIZONTAL, 60f * d, 0f, d))
-        assertEquals(MiniGesture.Outcome.OPEN, MiniGesture.outcome(MiniGesture.Axis.VERTICAL, 0f, -40f * d, d))
-        assertEquals("pulled down: nothing", MiniGesture.Outcome.NONE, MiniGesture.outcome(MiniGesture.Axis.VERTICAL, 0f, 10f * d, d))
-        assertEquals("a sideways offset never opens", MiniGesture.Outcome.NONE, MiniGesture.outcome(MiniGesture.Axis.HORIZONTAL, 0f, -90f * d, d))
-    }
-
-    // --- Queue ----------------------------------------------------------------------------------------
 
     @Test
     fun movingInTheQueue() {

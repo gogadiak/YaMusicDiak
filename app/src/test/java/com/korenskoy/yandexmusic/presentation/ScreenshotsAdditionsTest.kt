@@ -24,7 +24,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.SearchScreen
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
 import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
@@ -107,7 +106,7 @@ class ScreenshotsAdditionsTest {
                 onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, steeringWheelOnLeft = wheelOnLeft,
                 progress = { 82_000L }, durationMs = 286_000, upcoming = if (track.isRadio) emptyList() else next,
                 source = if (track.isRadio) PlaylistSource.RADIO else PlaylistSource.VIBE,
-                initialTuneOpen = tuneOpen, onOpenSettings = {}, onVoiceSearch = if (voice) ({}) else null
+                initialTuneOpen = tuneOpen, onOpenSettings = {}
             )
         }
 
@@ -156,20 +155,6 @@ class ScreenshotsAdditionsTest {
     }
 
     // --- The microphone on the search page ---
-
-    @Test
-    fun searchWithTheMicrophone() {
-        show {
-            SearchScreen(
-                query = "", onQueryChange = {}, results = emptyList(), weeklyHits = next, trendTracks = next,
-                isSearching = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(),
-                onTrackClick = { _, _ -> }, onToggleLike = {}, history = listOf("кино", "земфира"), onVoice = {}
-            )
-        }
-        snapScreen("v1141_search_voice")
-    }
-
-    // --- One track on the device ---
 
     @Composable
     private fun Player(offline: TrackOfflineState) = FullScreenPlayer(

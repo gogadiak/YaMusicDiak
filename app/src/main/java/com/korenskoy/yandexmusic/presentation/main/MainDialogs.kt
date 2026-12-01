@@ -13,9 +13,7 @@ import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.updater.UpdateCheckResult
-import com.korenskoy.yandexmusic.presentation.account.AccountManagementDialog
 import com.korenskoy.yandexmusic.presentation.account.AccountViewModel
-import com.korenskoy.yandexmusic.presentation.account.StartupAccountPickerDialog
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogViewModel
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogDialog
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogViewModel
@@ -125,49 +123,6 @@ internal fun UpdateHost(updateVm: UpdateViewModel) {
 }
 
 /** Account management (from Settings) and the profile picker shown at start when there are several accounts. */
-@Composable
-internal fun AccountHost(
-    accountVm: AccountViewModel,
-    showManagement: Boolean,
-    onCloseManagement: () -> Unit,
-    startupPickerHandled: Boolean,
-    onStartupPickerHandled: () -> Unit,
-    onAddAccount: () -> Unit
-) {
-    val accounts by accountVm.allAccounts.collectAsStateWithLifecycle()
-    val active by accountVm.activeAccount.collectAsStateWithLifecycle()
-    val defaultUid by accountVm.defaultAccountUid.collectAsStateWithLifecycle()
-    if (showManagement) {
-        AccountManagementDialog(
-            accounts = accounts,
-            activeAccount = active,
-            defaultAccountUid = defaultUid,
-            onSetDefaultAccount = { accountVm.setDefaultAccount(it) },
-            onSwitchAccount = { accountVm.switchAccount(it) },
-            onRemoveAccount = { accountVm.removeAccount(it) },
-            onAddNewAccount = onAddAccount,
-            onLogoutCurrent = { accountVm.logoutCurrentAccount() },
-            onLogoutAll = { accountVm.logoutAllAccounts() },
-            onDismiss = onCloseManagement
-        )
-    }
-    if (!startupPickerHandled && accounts.size > 1 && defaultUid == null) {
-        StartupAccountPickerDialog(
-            accounts = accounts,
-            activeAccount = active,
-            onSelectAccount = { uid, rememberAsDefault ->
-                accountVm.switchAccount(uid)
-                if (rememberAsDefault) accountVm.setDefaultAccount(uid)
-                onStartupPickerHandled()
-            },
-            onAddNewAccount = {
-                onStartupPickerHandled()
-                onAddAccount()
-            }
-        )
-    }
-}
-
 @Composable
 internal fun CrashLogHost(crashVm: CrashLogViewModel, onDismiss: () -> Unit) {
     val reports by crashVm.reports.collectAsStateWithLifecycle()

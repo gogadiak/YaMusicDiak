@@ -149,7 +149,7 @@ class Screenshots1144Test {
             currentTrack = tracks[0], isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
             onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
             onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = landscape, progress = { 82_000L }, durationMs = 215_000,
-            upcoming = tracks.drop(1), source = PlaylistSource.VIBE, onOpenSettings = {}, onVoiceSearch = {}, waveTuning = WaveTuning(),
+            upcoming = tracks.drop(1), source = PlaylistSource.VIBE, onOpenSettings = {}, waveTuning = WaveTuning(),
             playlists = playlists, initialPlaylistsOpen = playlistsOpen, layout = layout
         )
     }

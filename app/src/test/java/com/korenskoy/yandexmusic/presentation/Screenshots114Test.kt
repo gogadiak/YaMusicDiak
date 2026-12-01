@@ -33,7 +33,6 @@ import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageState
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
-import com.korenskoy.yandexmusic.presentation.main.LibraryScreen
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -127,46 +126,6 @@ class Screenshots114Test {
         UserPlaylistDto(uid = JsonPrimitive(3), kind = JsonPrimitive(1010), title = "Рок 2000-х", trackCount = 80, revision = 1),
         UserPlaylistDto(uid = JsonPrimitive(4), kind = JsonPrimitive(1001), title = "Лучшее за месяц", trackCount = 1, revision = 9)
     )
-
-    @Composable
-    private fun Library(section: String?, kept: List<OfflineCollection> = emptyList()) = LibraryScreen(
-        tracks = tracks, isLoading = false, currentTrackId = null, isPlaying = false, likedTrackIds = setOf("1", "2"), downloadedTrackIds = emptySet(),
-        downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-        onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {},
-        playlists = mine, savedPlaylists = saved, albums = albums, offlineCollections = kept,
-        initialSection = section
-    )
-
-    @Test
-    fun libraryHasAlbums() {
-        show { Library(null) }
-        snap("v114_library")
-    }
-
-    @Test
-    fun playlistsMineAndSaved() {
-        show { Library("PLAYLISTS", kept = listOf(OfflineCollection(OfflineCollection.keyOf(saved[1]), "Рок 2000-х", null, emptyList()))) }
-        snap("v114_playlists_saved")
-    }
-
-    @Test
-    fun albumsInTheCollection() {
-        show { Library("ALBUMS", kept = listOf(OfflineCollection(OfflineCollection.albumKey("2"), "Группа крови", null, emptyList()))) }
-        snap("v114_albums")
-    }
-
-    @Test
-    fun noAlbumsYet() {
-        show {
-            LibraryScreen(
-                tracks = tracks, isLoading = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(), downloadedTrackIds = emptySet(),
-                downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-                onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {},
-                initialSection = "ALBUMS"
-            )
-        }
-        snap("v114_albums_empty")
-    }
 
     @Test
     fun albumInTheCollectionHasARedHeart() {

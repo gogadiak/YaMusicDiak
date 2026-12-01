@@ -429,17 +429,16 @@ private fun playbackSummary(state: SettingsUiState): String {
 
 @Composable
 private fun interfaceSummary(state: SettingsUiState): String {
-    val open = stringResource(
-        when (state.startPage) {
-            StartPage.LAST -> R.string.settings_open_last
-            StartPage.WAVE -> R.string.settings_open_wave
-            StartPage.CAR -> R.string.settings_open_car
+    val wheel = stringResource(if (state.steeringWheelOnLeft) R.string.settings_summary_wheel_left else R.string.settings_summary_wheel_right)
+    val theme = stringResource(
+        when (state.themeMode) {
+            com.korenskoy.yandexmusic.domain.model.AppThemeMode.LIGHT -> R.string.settings_theme_light
+            com.korenskoy.yandexmusic.domain.model.AppThemeMode.DARK -> R.string.settings_theme_dark
+            com.korenskoy.yandexmusic.domain.model.AppThemeMode.AUTO -> R.string.settings_theme_auto
+            else -> R.string.settings_theme_schedule
         }
     )
-    val wheel = stringResource(if (state.steeringWheelOnLeft) R.string.settings_summary_wheel_left else R.string.settings_summary_wheel_right)
-    val scale = if (state.uiScaleAuto) stringResource(R.string.settings_summary_scale_auto)
-    else stringResource(R.string.settings_summary_scale_percent, (state.uiScaleManual * 100).roundToInt())
-    return stringResource(R.string.settings_summary_interface, open.unbroken(), wheel.unbroken(), scale.unbroken())
+    return stringResource(R.string.settings_summary_interface, wheel.unbroken(), theme.lowercase().unbroken())
 }
 
 /** A value such as "100 МБ" never breaks across two lines. */
@@ -546,14 +545,8 @@ private fun SubPageHeader(page: SettingsPage, onBack: () -> Unit) {
 @Composable
 private fun ColumnScope.AccountPage(state: SettingsUiState, actions: SettingsActions) {
     SettingsGroup(stringResource(R.string.settings_g_profile)) {
-        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = actions.onAccountManagement)
-        SettingsRow(
-            icon = Icons.Rounded.Star,
-            title = stringResource(R.string.settings_startup_profile),
-            value = state.defaultAccountName ?: stringResource(R.string.settings_startup_ask),
-            onClick = actions.onAccountManagement
-        )
-        SettingsRow(icon = Icons.AutoMirrored.Rounded.Login, title = stringResource(R.string.settings_add_account), onClick = actions.onAddAccount)
+        // YaMusikDiak: one account — no switching, no second profile
+        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = null)
     }
     SettingsGroup(null) {
         SettingsRow(icon = Icons.AutoMirrored.Rounded.Logout, title = stringResource(R.string.settings_logout), danger = true, chevron = false, onClick = actions.onLogout)
@@ -612,12 +605,7 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
         val palette = HiFi.palette
         SwitchRow(Icons.Rounded.Timeline, stringResource(R.string.settings_smooth), stringResource(R.string.settings_smooth_hint), state.smoothPlayback, actions.onSmoothPlaybackChange)
         RoadReserveRows(state.reserveMb, actions.onReserveChange, state.reserveUsedBytes, actions.onClearReserve)
-        // Only where a card or a flash drive can take it (the downloads' drive, with a key to encrypt)
-        val driveReserveEligible = state.storage.cardAvailable || state.storage.place == Place.USB || state.reserveOnDrive
-        val hasAnyDrive = state.storage.cardAvailable || state.storage.usbAvailable
-        if (state.reserveMb > 0 && driveReserveEligible) {
-            ReservePlaceRow(state.reserveOnDrive, state.storage.cardIsUsb || state.storage.place == Place.USB, hasAnyDrive, actions.onReservePlaceChange)
-        }
+        // YaMusikDiak: the cache lives in the head unit's own memory, never on a card or a flash drive
         // Nothing to play from while the link is uneven: said where the choice is made
         if (state.smoothPlayback && state.reserveMb == 0) {
             Text(
@@ -644,24 +632,7 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
             subtitle = stringResource(R.string.settings_upgrade_downloads_hint),
             onClick = actions.onUpgradeDownloads
         )
-        StoragePlaceRow(state.storage, actions)
-        val storage = state.storage
-        // Several drives the app can write to by itself: which one (shown while the downloads are on one)
-        if (storage.place == Place.CARD && storage.drives.size > 1 && storage.moving == null) {
-            RadioListRow(
-                icon = Icons.Rounded.Usb,
-                title = stringResource(R.string.settings_storage_drives),
-                options = storage.drives.map { drive ->
-                    drive.label to stringResource(R.string.settings_storage_drive_sub, RemovableDrives.volumeRoot(drive.path), formatSize(drive.freeBytes))
-                },
-                selectedIndex = storage.drives.indexOfFirst { it.path == storage.cardPath },
-                onSelect = { actions.onDriveChosen(storage.drives[it].path) }
-            )
-        }
-        // Manual drive path entry is always accessible when no move is in progress (some OEM pickers hide USB drives)
-        if (storage.moving == null) {
-            StoragePathRow(storage.pathCheck, noDrive = storage.drives.isEmpty() && !storage.onCard, onCheck = actions.onCheckPath)
-        }
+        // YaMusikDiak: downloads stay in the head unit's own memory (no card, no flash drive)
         SettingsRow(
             icon = Icons.Rounded.Storage,
             title = stringResource(R.string.settings_storage),
@@ -679,38 +650,8 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
 
 @Composable
 private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsActions) {
-    SettingsGroup(stringResource(R.string.settings_g_start)) {
-        RadioListRow(
-            icon = Icons.Rounded.Home,
-            title = stringResource(R.string.settings_open_page),
-            options = listOf(
-                stringResource(R.string.settings_open_last) to stringResource(R.string.settings_open_last_hint),
-                stringResource(R.string.settings_open_wave) to null,
-                stringResource(R.string.settings_open_car) to stringResource(R.string.settings_open_car_hint)
-            ),
-            selectedIndex = state.startPage.ordinal,
-            onSelect = { actions.onStartPageChange(StartPage.entries[it]) }
-        )
-    }
-    SettingsGroup(stringResource(R.string.settings_g_player)) {
-        SegmentedRow(Icons.Rounded.Waves, stringResource(R.string.settings_mini_on_wave)) {
-            HiFiSegmented(
-                options = listOf(
-                    stringResource(R.string.settings_mini_always),
-                    stringResource(R.string.settings_mini_portrait),
-                    stringResource(R.string.settings_mini_landscape)
-                ),
-                selectedIndex = state.miniOnWave.ordinal,
-                onSelect = { actions.onMiniOnWaveChange(MiniOnWave.entries[it]) },
-                fontSize = 13.sp
-            )
-            Spacer(Modifier.heightIn(min = 10.dp))
-            SettingsHint(stringResource(R.string.settings_mini_on_wave_hint))
-        }
-        SwitchRow(Icons.Rounded.MusicNote, stringResource(R.string.settings_expand_player), stringResource(R.string.settings_expand_player_hint), state.expandPlayerOnPlay, actions.onExpandPlayerChange)
-        SwitchRow(Icons.Rounded.SwipeLeft, stringResource(R.string.settings_swipe_close), stringResource(R.string.settings_swipe_close_hint), state.swipeToCloseMiniPlayer, actions.onSwipeToCloseChange)
-    }
-    SettingsGroup(stringResource(R.string.settings_group_car)) {
+    // YaMusikDiak: one screen — nothing to open on, no mini-player or full player to set up
+    SettingsGroup(stringResource(R.string.settings_group_screen)) {
         SegmentedRow(Icons.Rounded.DirectionsCar, stringResource(R.string.settings_steering)) {
             HiFiSegmented(
                 options = listOf(stringResource(R.string.settings_steering_left_short), stringResource(R.string.settings_steering_right_short)),
@@ -754,8 +695,6 @@ private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsA
             }
         }
     }
-    // Beside the car: the microphone of "В авто" is where it is asked for most
-    VoiceSearchGroup()
     SettingsGroup(stringResource(R.string.settings_g_look)) {
         SwitchRow(
             Icons.Rounded.Fullscreen,
@@ -765,7 +704,6 @@ private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsA
             actions.onFullscreenModeChange
         )
         ThemeAppearanceRow(state, actions)
-        UiScaleRow(state.uiScaleAuto, actions.onUiScaleAutoChange, state.uiScaleManual, actions.onUiScaleManualChange)
         SafeZoneRow(state, actions)
         SegmentedRow(Icons.Rounded.Animation, stringResource(R.string.settings_animations)) {
             HiFiSegmented(
@@ -1026,44 +964,12 @@ private fun ColumnScope.AboutPage(state: SettingsUiState, actions: SettingsActio
             onChange = actions.onAutoCheckUpdatesChange
         )
     }
-    var journalOpen by remember { mutableStateOf(false) }
     SettingsGroup(stringResource(R.string.settings_g_help)) {
         SettingsRow(
             icon = Icons.Rounded.WarningAmber,
             title = stringResource(R.string.crash_log_title),
             value = if (state.crashReports == 0) stringResource(R.string.crash_log_none) else state.crashReports.toString(),
             onClick = actions.onOpenCrashLog
-        )
-        SettingsRow(
-            icon = Icons.Rounded.Timeline,
-            title = stringResource(R.string.journal_title),
-            value = state.journal.summary.stops.let { if (it == 0) stringResource(R.string.journal_none) else stringResource(R.string.journal_stops_row, it) },
-            onClick = { journalOpen = true }
-        )
-    }
-    if (journalOpen) {
-        val context = LocalContext.current
-        // Asked again on coming back from the system's screen: the hint goes once it is allowed
-        var restricted by remember { mutableStateOf(BackgroundWork.restricted(context)) }
-        LifecycleResumeEffect(Unit) {
-            restricted = BackgroundWork.restricted(context)
-            onPauseOrDispose { }
-        }
-        PlaybackJournalDialog(
-            state.journal,
-            onShare = actions.onShareJournal,
-            onClear = actions.onClearJournal,
-            onDismiss = { journalOpen = false },
-            backgroundRestricted = restricted,
-            onAllowBackground = {
-                runCatching { context.startActivity(BackgroundWork.settingsIntent(context)) }
-                    .recoverCatching { context.startActivity(BackgroundWork.appDetailsIntent(context)) }
-                    .onFailure { Log.w("SettingsSheet", "No settings screen for background work", it) }
-            },
-            makerName = remember { android.os.Build.MANUFACTURER.replaceFirstChar { it.titlecase() }.takeIf { BackgroundWork.makerScreens().isNotEmpty() } },
-            onOpenMakerScreen = {
-                if (!BackgroundWork.openMakerScreen(context)) runCatching { context.startActivity(BackgroundWork.appDetailsIntent(context)) }
-            }
         )
     }
     SettingsGroup(stringResource(R.string.settings_g_project)) {

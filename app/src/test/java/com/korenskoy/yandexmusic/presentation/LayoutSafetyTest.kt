@@ -18,21 +18,6 @@ class LayoutSafetyTest {
     private val sourceDir = File("src/main/java/com/korenskoy/yandexmusic")
 
     @Test
-    fun testPortraitBottomOverlayIsCoordinatedColumn() {
-        val mainScreen = File(sourceDir, "presentation/main/MainScreen.kt").readText()
-        // Ensure MiniPlayer and FloatingGlassBottomBar are placed inside a Column in portrait mode
-        assertTrue("MainScreen portrait overlay must use Column to stack MiniPlayer and FloatingGlassBottomBar",
-            mainScreen.contains("Column(") && mainScreen.contains("FloatingGlassBottomBar("))
-    }
-
-    @Test
-    fun testLandscapeMiniPlayerSharesTheDockWithTheTabs() {
-        val mainScreen = File(sourceDir, "presentation/main/MainScreen.kt").readText()
-        assertTrue("In landscape the tabs and the mini-player must be one row along the bottom",
-            mainScreen.contains("FloatingGlassDock(") && mainScreen.contains("player = mini"))
-    }
-
-    @Test
     fun testTracksResponseDeserializationNumericIds() {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
         val sampleJson = """
@@ -165,25 +150,6 @@ class LayoutSafetyTest {
     }
 
     @Test
-    fun testApplicationBrandingAndName() {
-        val stringsXml = File("src/main/res/values/strings.xml").readText()
-        assertTrue("strings.xml must declare app_name as YaMusikDiak",
-            stringsXml.contains("<string name=\"app_name\">YaMusikDiak</string>"))
-
-        val splashScreen = File(sourceDir, "presentation/splash/SplashScreen.kt").readText()
-        assertTrue("SplashScreen must display YAMUSIKDIAK",
-            splashScreen.contains("R.string.splash_yandex_music_lite") && stringsXml.contains(">YAMUSIKDIAK<"))
-
-        val searchScreen = File(sourceDir, "presentation/main/SearchScreen.kt").readText()
-        assertTrue("SearchScreen must show its large title (Hi-Fi redesign dropped the catalog subtitle)",
-            searchScreen.contains("HiFiLargeTitle(stringResource(R.string.search_title)"))
-
-        val musicService = File(sourceDir, "data/player/MusicService.kt").readText()
-        assertTrue("MusicService notification channel must be YaMusikDiak",
-            musicService.contains("YaMusikDiak"))
-    }
-
-    @Test
     fun testPlaybackWakeLockAndErrorHandling() {
         val playerRepo = File(sourceDir, "data/repository/PlayerRepositoryImpl.kt").readText()
         assertTrue("PlayerRepositoryImpl must use PlaybackWakeLockHelper",
@@ -306,27 +272,6 @@ class LayoutSafetyTest {
     }
 
     @Test
-    fun testMultiAccountArchitectureComponentsExist() {
-        val authRepoFile = File(sourceDir, "data/repository/AuthRepositoryImpl.kt").readText()
-        assertTrue("AuthRepositoryImpl must implement switchAccount", authRepoFile.contains("fun switchAccount("))
-        assertTrue("AuthRepositoryImpl must implement removeAccount", authRepoFile.contains("fun removeAccount("))
-        assertTrue("AuthRepositoryImpl must implement clearAllAccounts", authRepoFile.contains("fun clearAllAccounts()"))
-
-        val cacheManagerFile = File(sourceDir, "data/cache/PlaylistCacheManager.kt").readText()
-        // Per-account isolation itself is checked on a device by PlaylistCacheInstrumentedTest.accountsAreIsolated
-        assertTrue("PlaylistCacheManager must key lists by the account folder", cacheManagerFile.contains("sanitizeUserFolder(userFolder)"))
-        assertTrue("PlaylistCacheManager must contain clearUserCache", cacheManagerFile.contains("fun clearUserCache("))
-
-        val dialogFile = File(sourceDir, "presentation/account/AccountManagementDialog.kt").readText()
-        assertTrue("AccountManagementDialog must declare AccountManagementDialog composable",
-            dialogFile.contains("fun AccountManagementDialog("))
-        assertTrue("AccountManagementDialog must support switching accounts",
-            dialogFile.contains("onSwitchAccount"))
-        assertTrue("AccountManagementDialog must support removing accounts",
-            dialogFile.contains("onRemoveAccount"))
-    }
-
-    @Test
     fun testCleanChangelogRemovesTechnicalNoise() {
         val rawGitHubChangelog = """
             ## What's Changed
@@ -342,27 +287,6 @@ class LayoutSafetyTest {
         org.junit.Assert.assertFalse("Cleaned changelog must not contain PR links", cleaned.contains("by @"))
         org.junit.Assert.assertFalse("Cleaned changelog must not contain raw github url", cleaned.contains("https://github.com"))
         assertTrue("Cleaned changelog must format items with clean bullet points", cleaned.contains("• feat: added multi-account switching"))
-    }
-
-    @Test
-    fun testDefaultAccountAndStartupPickerArchitecture() {
-        val authRepoImpl = File(sourceDir, "data/repository/AuthRepositoryImpl.kt").readText()
-        assertTrue("AuthRepositoryImpl must contain KEY_DEFAULT_ACCOUNT_UID",
-            authRepoImpl.contains("KEY_DEFAULT_ACCOUNT_UID"))
-        assertTrue("AuthRepositoryImpl must implement defaultAccountUid StateFlow",
-            authRepoImpl.contains("defaultAccountUid: StateFlow<String?>"))
-        assertTrue("AuthRepositoryImpl must implement setDefaultAccountUid",
-            authRepoImpl.contains("fun setDefaultAccountUid("))
-
-        val startupDialogFile = File(sourceDir, "presentation/account/StartupAccountPickerDialog.kt").readText()
-        assertTrue("StartupAccountPickerDialog must declare composable",
-            startupDialogFile.contains("fun StartupAccountPickerDialog("))
-        assertTrue("StartupAccountPickerDialog must have rememberAsDefault option",
-            startupDialogFile.contains("rememberAsDefault"))
-
-        val dialogsFile = File(sourceDir, "presentation/main/MainDialogs.kt").readText()
-        assertTrue("The startup picker shows only for several accounts without a default one",
-            dialogsFile.contains("!startupPickerHandled && accounts.size > 1 && defaultUid == null"))
     }
 
     @Test
@@ -529,9 +453,9 @@ class LayoutSafetyTest {
         assertTrue("PlaybackController must handle skip and track-end events",
             controller.contains("playerRepository.skipNextEvent") && controller.contains("playerRepository.trackEndedEvent"))
 
-        val mainScreen = File(sourceDir, "presentation/main/MainScreen.kt").readText()
-        assertTrue("MainScreen must use togglePlayPause",
-            mainScreen.contains("viewModel.togglePlayPause()"))
+        val carTab = File(sourceDir, "presentation/main/MainTabs.kt").readText()
+        assertTrue("The car screen must use togglePlayPause",
+            carTab.contains("viewModel.togglePlayPause()"))
     }
 
     @Test

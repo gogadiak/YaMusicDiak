@@ -47,14 +47,12 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.HomeScreen
 import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
 import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
 import com.korenskoy.yandexmusic.presentation.main.components.DockScrim
 import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
 import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneSheet
-import com.korenskoy.yandexmusic.presentation.main.waveShelfOf
 import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.coroutines.Dispatchers
@@ -138,7 +136,7 @@ class Screenshots115Test {
                 onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
                 onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
                 progress = { 82_000L }, durationMs = 286_000, upcoming = next, source = PlaylistSource.VIBE,
-                onOpenSettings = {}, onVoiceSearch = {}
+                onOpenSettings = {}
             )
         }
 
@@ -190,20 +188,6 @@ class Screenshots115Test {
         // 1760×720 that says density 2, the interface at 150 %: the whole design in the window, nothing squeezed
         show { Car() }
         snap("v115_car_monjaro_150")
-    }
-
-    @Composable
-    private fun Wave() = com.korenskoy.yandexmusic.presentation.main.HomeScreen(
-        waveTrack = longExplicit, isPlaying = true, isLoading = false, isLiked = true, progress = { 70_000L },
-        shelf = com.korenskoy.yandexmusic.presentation.main.waveShelfOf(true, next, emptyList()), shimmer = false,
-        onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = null, onShelfClick = {}
-    )
-
-    @Test
-    @Config(qualifiers = "w560dp-h640dp-port-mdpi")
-    fun theWaveInASplitWindow() {
-        show { Wave() }
-        snap("v115_wave_split")
     }
 
     @Test

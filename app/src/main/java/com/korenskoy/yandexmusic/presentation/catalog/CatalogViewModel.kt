@@ -137,6 +137,26 @@ class CatalogViewModel @Inject constructor(
         playbackController.playTrack(start, queue, PlaylistSource.SEARCH)
     }
 
+    /** YaMusikDiak's search: an artist found plays his popular tracks at once, without opening his page. */
+    fun playArtist(id: String) = playLoaded("artist $id") { repository.artist(id).popularTracks }
+
+    /** YaMusikDiak's search: an album found plays from its first track. */
+    fun playAlbum(id: String) = playLoaded("album $id") { repository.album(id).tracks }
+
+    private fun playLoaded(what: String, tracks: suspend () -> List<TrackDetailsDto>) {
+        viewModelScope.launch {
+            try {
+                val list = tracks()
+                if (list.isEmpty()) _messages.tryEmit(R.string.catalog_load_failed) else play(list)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CatalogViewModel", "Playing $what failed", e)
+                _messages.tryEmit(R.string.catalog_load_failed)
+            }
+        }
+    }
+
     private fun load(page: CatalogPage) {
         viewModelScope.launch {
             try {

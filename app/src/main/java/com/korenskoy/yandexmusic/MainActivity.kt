@@ -74,7 +74,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFi
 import com.korenskoy.yandexmusic.presentation.main.MainScreen
 import com.korenskoy.yandexmusic.presentation.main.MainViewModel
 import com.korenskoy.yandexmusic.presentation.splash.SplashScreen
-import com.korenskoy.yandexmusic.presentation.voice.VoiceInput
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import com.korenskoy.yandexmusic.utils.DisplayScale
 import dagger.hilt.android.AndroidEntryPoint
@@ -99,21 +98,6 @@ class MainActivity : ComponentActivity() {
 
     /** Incremented on each "open the player" request (notification tap); MainScreen reacts to changes. */
     private var openPlayerSignal by mutableIntStateOf(0)
-
-    /** The steering wheel's voice button asked to listen (YandexMusicLite.KorenskoyR.START_VOICE). */
-    private var voiceSignal by mutableIntStateOf(0)
-
-    /** A widget asked for «Моя волна» (each new value starts it once). */
-    private var waveSignal by mutableIntStateOf(0)
-
-    /** A widget asked for a page: its route, with a count so the same page asked again opens again. */
-    private var tabSignal by mutableStateOf<Pair<Int, String>?>(null)
-
-    private fun takeWidgetAsks(intent: Intent?) {
-        if (intent == null) return
-        if (intent.getBooleanExtra(EXTRA_START_WAVE, false)) waveSignal++
-        intent.getStringExtra(EXTRA_OPEN_TAB)?.let { tabSignal = ((tabSignal?.first ?: 0) + 1) to it }
-    }
 
     /**
      * This opening of the app: new when the activity is created afresh (from the launcher, after Back, after the
@@ -212,8 +196,6 @@ class MainActivity : ComponentActivity() {
         restored = savedInstanceState != null
         if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true && savedInstanceState == null) openPlayerSignal++
         if (savedInstanceState == null) intent?.let { playFromSearch(it) }
-        if (savedInstanceState == null && intent?.action == ACTION_START_VOICE) voiceSignal++
-        if (savedInstanceState == null) takeWidgetAsks(intent)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -237,8 +219,9 @@ class MainActivity : ComponentActivity() {
     private fun AppRoot() {
         // Scale the whole UI for screens whose reported density is wrong (dense car head units):
         // the app cannot change the system density, so it overrides its own instead.
-        val uiScaleAuto by settingsRepository.uiScaleAuto.collectAsStateWithLifecycle(initialValue = SettingsRepository.DEFAULT_UI_SCALE_AUTO)
-        val uiScaleManual by settingsRepository.uiScaleManual.collectAsStateWithLifecycle(initialValue = SettingsRepository.DEFAULT_UI_SCALE)
+        // YaMusikDiak: the one screen («В авто») picks its size itself; there is no manual scale any more
+        val uiScaleAuto = true
+        val uiScaleManual = SettingsRepository.DEFAULT_UI_SCALE
         val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle(initialValue = AppThemeMode.DARK)
         val scheduleType by settingsRepository.themeScheduleType.collectAsStateWithLifecycle(initialValue = ThemeScheduleType.CUSTOM)
         val lightMinutes by settingsRepository.themeLightMinutes.collectAsStateWithLifecycle(initialValue = ThemePolicy.DEFAULT_LIGHT_MINUTES)
@@ -329,7 +312,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box(Modifier.fillMaxSize().extraSafeInsetsPadding()) {
                         // Skip the splash when the app is re-entered with a session already on screen
-                        AppNavigation(skipSplash = restored, openPlayerSignal = openPlayerSignal, voiceSignal = voiceSignal, launch = launch, waveSignal = waveSignal, tabSignal = tabSignal)
+                        AppNavigation(skipSplash = restored, openPlayerSignal = openPlayerSignal, launch = launch)
                     }
                 }
             }
@@ -350,44 +333,6 @@ class MainActivity : ComponentActivity() {
         refreshMetricsIfChanged()
         val needsRehide = Build.VERSION.SDK_INT < Build.VERSION_CODES.R && latestFullscreenMode && !isInMultiWindowMode
         applySystemUi(latestDarkTheme, latestFullscreenMode, force = needsRehide)
-    }
-
-    private val wheelVoiceTimeout = android.os.Handler(android.os.Looper.getMainLooper())
-
-    /**
-     * The steering wheel asked to listen and the system's voice window is the way: it is opened from here, so that
-     * with no words heard it is closed after [WHEEL_VOICE_TIMEOUT_MS] instead of waiting on the screen of a moving
-     * car (the window offers "try again" and stays). What is heard plays, as from the microphone button.
-     */
-    fun listenFromWheel() {
-        try {
-            @Suppress("DEPRECATION")
-            startActivityForResult(VoiceInput.intent(getString(R.string.voice_prompt)), REQUEST_WHEEL_VOICE)
-        } catch (e: android.content.ActivityNotFoundException) {
-            android.util.Log.w("MainActivity", "No voice window after all", e)
-            return
-        }
-        wheelVoiceTimeout.removeCallbacksAndMessages(null)
-        wheelVoiceTimeout.postDelayed({ finishActivity(REQUEST_WHEEL_VOICE) }, WHEEL_VOICE_TIMEOUT_MS)
-    }
-
-    @Deprecated("The steering wheel's voice window needs its own request code to be closed")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_WHEEL_VOICE) return
-        wheelVoiceTimeout.removeCallbacksAndMessages(null)
-        if (resultCode != RESULT_OK) return
-        val phrase = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() } ?: return
-        mainViewModel.playByVoice(phrase)
-    }
-
-    /** The same model as the screens' (the activity's own store). */
-    private val mainViewModel: MainViewModel by lazy { androidx.lifecycle.ViewModelProvider(this)[MainViewModel::class.java] }
-
-    override fun onDestroy() {
-        wheelVoiceTimeout.removeCallbacksAndMessages(null)
-        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -417,8 +362,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayerSignal++
-        if (intent.action == ACTION_START_VOICE) voiceSignal++
-        takeWidgetAsks(intent)
         playFromSearch(intent)
     }
 
@@ -450,20 +393,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_PLAYER = "open_player"
 
-        /** From a widget with nothing playing: the app opens and «Моя волна» starts. */
-        const val EXTRA_START_WAVE = "start_wave"
-
-        /** From a widget: the app opens on this page (a [com.korenskoy.yandexmusic.presentation.main.components.MainTab]'s route). */
-        const val EXTRA_OPEN_TAB = "open_tab"
         private const val KEY_LAUNCH = "launch"
-
-        /** Listen for a track by voice now: the steering wheel's button through the head unit or a key-mapping app. */
-        const val ACTION_START_VOICE = "YandexMusicLite.KorenskoyR.START_VOICE"
-
-        private const val REQUEST_WHEEL_VOICE = 7401
-
-        /** The voice window listens about 5 s and answers within a few more: no answer by then — nothing was said. */
-        private const val WHEEL_VOICE_TIMEOUT_MS = 15_000L
 
         private fun currentMinuteOfDay(): Int {
             val cal = Calendar.getInstance()
@@ -476,10 +406,7 @@ class MainActivity : ComponentActivity() {
 fun AppNavigation(
     skipSplash: Boolean = false,
     openPlayerSignal: Int = 0,
-    voiceSignal: Int = 0,
-    launch: Long = 0L,
-    waveSignal: Int = 0,
-    tabSignal: Pair<Int, String>? = null
+    launch: Long = 0L
 ) {
     val navController = rememberNavController()
     val mainViewModel: MainViewModel = hiltViewModel()
@@ -540,10 +467,7 @@ fun AppNavigation(
                 MainScreen(
                     viewModel = mainViewModel,
                     openPlayerSignal = openPlayerSignal,
-                    voiceSignal = voiceSignal,
                     launch = launch,
-                    waveSignal = waveSignal,
-                    tabSignal = tabSignal,
                     onNavigateToAuth = {
                         navController.navigate("auth")
                     }

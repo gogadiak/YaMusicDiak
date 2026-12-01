@@ -20,9 +20,6 @@ import com.korenskoy.yandexmusic.data.local.LocalMusicRepository
 import com.korenskoy.yandexmusic.data.local.LocalRules
 import com.korenskoy.yandexmusic.data.local.LocalSource
 import com.korenskoy.yandexmusic.data.local.LocalTrack
-import com.korenskoy.yandexmusic.presentation.car.CAR_DEVICE_FOLDERS
-import com.korenskoy.yandexmusic.presentation.car.CarDeviceFolder
-import com.korenskoy.yandexmusic.presentation.car.CarDeviceMusic
 import android.net.Uri
 import com.korenskoy.yandexmusic.R
 import androidx.annotation.StringRes
@@ -151,22 +148,6 @@ class MainViewModel @Inject constructor(
     /** "Музыка с устройства": the phone's, the SD card's and the flash drives' own music. */
     val localLibrary: StateFlow<LocalMusicRepository.Library> = localMusic.library
     val localSeen: StateFlow<Boolean> = localMusic.seen
-
-    /** "Скачанные" in the car: with music on the device the tile opens a choice of what to play. */
-    val carDeviceMusic: StateFlow<CarDeviceMusic?> = combine(localMusic.library, downloadedTracks) { library, downloaded ->
-        if (library.tracks.isEmpty()) {
-            null
-        } else {
-            CarDeviceMusic(
-                downloadedCount = downloaded.size,
-                deviceCount = library.tracks.size,
-                sources = LocalSource.entries.filter { s -> library.tracks.any { it.source == s } },
-                folders = LocalRules.carFolders(library.tracks, CAR_DEVICE_FOLDERS)
-                    .takeIf { it.size > 1 }.orEmpty()
-                    .map { CarDeviceFolder(it.key, it.name, it.tracks.size, it.source) }
-            )
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun localTrack(track: LocalTrack): TrackDetailsDto = localMusic.toDto(track)
 

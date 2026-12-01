@@ -5,7 +5,6 @@ import com.korenskoy.yandexmusic.domain.model.WaveDiversity
 import com.korenskoy.yandexmusic.domain.model.WaveLanguage
 import com.korenskoy.yandexmusic.domain.model.WaveMood
 import com.korenskoy.yandexmusic.domain.model.WaveTuning
-import com.korenskoy.yandexmusic.presentation.main.components.MiniGesture
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -107,13 +106,6 @@ class NewPlaybackRulesTest {
         assertEquals("track:42", WaveQueue.trackStation("42"))
         assertEquals("radio-user-onyourwave", WaveQueue.feedbackFrom(WaveQueue.MY_WAVE))
         assertEquals("radio-track-42", WaveQueue.feedbackFrom("track:42"))
-    }
-
-    @Test
-    fun aLockedSidewaysDragNeitherDismissesNorOpens() {
-        assertEquals(MiniGesture.Outcome.NONE, MiniGesture.outcome(MiniGesture.Axis.LOCKED, 900f, 0f, 2f))
-        assertEquals(MiniGesture.Outcome.DISMISS, MiniGesture.outcome(MiniGesture.Axis.HORIZONTAL, 900f, 0f, 2f))
-        assertTrue(abs(Loudness.TARGET_LUFS + 14) < 1e-9)
     }
 
     @Test

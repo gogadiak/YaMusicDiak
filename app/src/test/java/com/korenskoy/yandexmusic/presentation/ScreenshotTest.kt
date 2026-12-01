@@ -43,18 +43,12 @@ import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageState
-import com.korenskoy.yandexmusic.presentation.main.SearchScreen
-import com.korenskoy.yandexmusic.presentation.main.LibraryScreen
 import com.korenskoy.yandexmusic.presentation.main.OpenedPlaylist
-import com.korenskoy.yandexmusic.presentation.main.PlaylistScreen
-import com.korenskoy.yandexmusic.presentation.main.HomeScreen
-import com.korenskoy.yandexmusic.presentation.main.waveShelfOf
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassBottomBar
 import com.korenskoy.yandexmusic.presentation.main.components.LocalTrackMenu
-import com.korenskoy.yandexmusic.presentation.main.components.MiniPlayer
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
 import com.korenskoy.yandexmusic.presentation.main.components.TrackItem
 import com.korenskoy.yandexmusic.presentation.main.components.TrackMenuLauncher
@@ -175,81 +169,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun libraryWithPlaylists() {
-        show {
-            LibraryScreen(
-                tracks = tracks, isLoading = false, currentTrackId = "1", isPlaying = true, likedTrackIds = setOf("1", "2", "3"), downloadedTrackIds = setOf("2"),
-                downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-                onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {},
-                playlists = playlists
-            )
-        }
-        snap("library")
-    }
-
-    @Test
-    fun wavePlaying() {
-        show {
-            HomeScreen(
-                waveTrack = tracks[0], isPlaying = true, isLoading = false, isLiked = true, progress = { 70_000L },
-                shelf = waveShelfOf(true, tracks.drop(1), emptyList()), shimmer = false,
-                onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {}
-            )
-        }
-        snap("wave_playing")
-    }
-
-    @Test
-    fun wavePaused() {
-        show {
-            HomeScreen(
-                waveTrack = tracks[0], isPlaying = false, isLoading = false, isLiked = false, progress = { 70_000L },
-                shelf = waveShelfOf(true, tracks.drop(1), emptyList()), shimmer = false,
-                onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {}
-            )
-        }
-        snap("wave_paused")
-    }
-
-    @Test
-    fun waveIdle() {
-        show {
-            HomeScreen(
-                waveTrack = null, isPlaying = false, isLoading = false, isLiked = false, progress = { 0L },
-                shelf = waveShelfOf(false, emptyList(), tracks), shimmer = false,
-                onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {}
-            )
-        }
-        snap("wave_idle")
-    }
-
-    /** First launch: nothing saved yet — the shelf keeps its place with placeholders. */
-    @Test
-    fun waveLoading() {
-        show {
-            HomeScreen(
-                waveTrack = null, isPlaying = false, isLoading = true, isLiked = false, progress = { 0L },
-                shelf = waveShelfOf(false, emptyList(), emptyList()), shimmer = false,
-                onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {}
-            )
-        }
-        snap("wave_loading")
-    }
-
-    @Test
-    fun openedPlaylist() {
-        show {
-            PlaylistScreen(
-                opened = OpenedPlaylist(playlists[0], tracks, isLoading = false),
-                currentTrackId = null, isPlaying = false, likedTrackIds = setOf("1"), downloadedTrackIds = emptySet(),
-                contentBottom = 0.dp, onBack = {}, onPlay = {}, onTrackClick = {}, onToggleLike = {}, onRetry = {},
-                onRename = {}, onDelete = {}
-            )
-        }
-        snap("playlist")
-    }
-
-    @Test
     fun trackMenu() {
         show {
             TrackContextMenu(
@@ -271,19 +190,6 @@ class ScreenshotTest {
             )
         }
         snapScreen("playlist_picker")
-    }
-
-    @Test
-    fun accountsDialog() {
-        val me = com.korenskoy.yandexmusic.domain.model.UserAccount(uid = "1", login = "me", displayName = "Тестовый Аккаунт", token = "t")
-        val other = com.korenskoy.yandexmusic.domain.model.UserAccount(uid = "2", login = "car", displayName = "Машина", token = "t")
-        show {
-            com.korenskoy.yandexmusic.presentation.account.AccountManagementDialog(
-                accounts = listOf(me, other), activeAccount = me, defaultAccountUid = "1",
-                onSwitchAccount = {}, onRemoveAccount = {}, onAddNewAccount = {}, onLogoutCurrent = {}, onLogoutAll = {}, onDismiss = {}
-            )
-        }
-        snapScreen("dialog_accounts")
     }
 
     @Test
@@ -367,20 +273,6 @@ class ScreenshotTest {
     @Config(qualifiers = PHONE_ON_SIDE)
     fun settingsPhoneOnItsSide() = settings("phone_side_settings", com.korenskoy.yandexmusic.presentation.main.components.SettingsPage.PLAYBACK)
 
-    @Test
-    fun miniPlayerAndBottomBar() {
-        show {
-            Column(Modifier.padding(top = 24.dp)) {
-                MiniPlayer(
-                    track = tracks[0], isPlaying = true, progress = { 60_000L },
-                    onPlayPauseClick = {}, onNextClick = {}, onClick = {}, onDismiss = {}
-                )
-                FloatingGlassBottomBar(currentRoute = "library", onNavigate = {})
-            }
-        }
-        snap("mini_player_bottom_bar")
-    }
-
     @Composable
     private fun Player(
         track: TrackDetailsDto = tracks[0],
@@ -460,33 +352,6 @@ class ScreenshotTest {
         }
     }
 
-    @Test
-    fun searchScrolled() {
-        show {
-            SearchScreen(
-                query = "", onQueryChange = {}, results = emptyList(), weeklyHits = tracks, trendTracks = tracks,
-                isSearching = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(),
-                onTrackClick = { _, _ -> }, onToggleLike = {}, history = listOf("кино")
-            )
-        }
-        scrollBy(500f)
-        snap("search_scrolled")
-    }
-
-    @Test
-    fun libraryScrolled() {
-        show {
-            LibraryScreen(
-                tracks = tracks, isLoading = false, currentTrackId = "1", isPlaying = true, likedTrackIds = setOf("1", "2", "3"), downloadedTrackIds = setOf("2"),
-                downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-                onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {},
-                playlists = playlists
-            )
-        }
-        scrollBy(500f)
-        snap("library_scrolled")
-    }
-
     /** Down in the list: the station on air and its knob in the header, the genres pinned under it. */
     @Test
     fun radioScrolled() {
@@ -500,20 +365,6 @@ class ScreenshotTest {
         }
         scrollBy(1100f)
         snap("radio_scrolled")
-    }
-
-    @Test
-    fun waveWeakLink() {
-        show {
-            CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) {
-                HomeScreen(
-                    waveTrack = tracks[0], isPlaying = true, isLoading = false, isLiked = true, progress = { 70_000L },
-                    shelf = waveShelfOf(true, tracks.drop(1), emptyList()), shimmer = false,
-                    onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {}
-                )
-            }
-        }
-        snap("wave_weak_link")
     }
 
     @Test
@@ -535,147 +386,6 @@ class ScreenshotTest {
     )
 
     private val longList = (1..12).map { track("$it", "Песня номер $it", "Кино") }
-
-    /** A page on a side, as the app lays it out: tabs and mini-player along the bottom. */
-    @Composable
-    private fun Docked(route: String, mini: Boolean = true, page: @Composable () -> Unit) {
-        Box(Modifier.fillMaxSize()) {
-            page()
-            DockScrim(Modifier.align(Alignment.BottomCenter))
-            FloatingGlassDock(
-                currentRoute = route,
-                onNavigate = {},
-                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = DockBottomGap),
-                player = {
-                    if (mini) MiniPlayer(
-                        track = tracks[0], isPlaying = true, progress = { 60_000L },
-                        onPlayPauseClick = {}, onNextClick = {}, onClick = {}, onDismiss = {}
-                    )
-                }
-            )
-        }
-    }
-
-    private fun dockedArtist(name: String) {
-        show {
-            Docked("library") {
-                CatalogPageScreen(
-                    state = CatalogPageState(
-                        CatalogPage.Artist("7", "Кино"),
-                        artist = ArtistBriefDto(ArtistDto(id = JsonPrimitive(7), name = "Кино"), longList, listOf(album)),
-                        isLoading = false
-                    ),
-                    currentTrackId = "1", isPlaying = true, likedTrackIds = setOf("1"), contentBottom = DockClearance, actions = catalogActions
-                )
-            }
-        }
-        snap(name)
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitArtist() = dockedArtist("head_artist")
-
-    @Test
-    @Config(qualifiers = OLD_HEAD_UNIT)
-    fun oldHeadUnitArtist() = dockedArtist("head_old_artist")
-
-    @Test
-    @Config(qualifiers = PHONE_ON_SIDE)
-    fun phoneOnItsSideArtist() = dockedArtist("phone_side_artist")
-
-    private fun dockedPlaylist(name: String, opened: OpenedPlaylist) {
-        show {
-            Docked("library") {
-                PlaylistScreen(
-                    opened = opened,
-                    currentTrackId = null, isPlaying = false, likedTrackIds = setOf("1"), downloadedTrackIds = emptySet(),
-                    contentBottom = DockClearance, onBack = {}, onPlay = {}, onTrackClick = {}, onToggleLike = {}, onRetry = {},
-                    onRename = {}, onDelete = {}
-                )
-            }
-        }
-        snap(name)
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitPlaylist() = dockedPlaylist("head_playlist", OpenedPlaylist(playlists[0], longList, isLoading = false))
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitPlaylistFailed() = dockedPlaylist(
-        "head_playlist_failed",
-        OpenedPlaylist(playlists[0], isLoading = false, failed = true, failReason = "HTTP 400 playlistIdBindingError")
-    )
-
-    private fun dockedWave(name: String) {
-        show {
-            Docked("home", mini = false) {
-                HomeScreen(
-                    waveTrack = tracks[0], isPlaying = true, isLoading = false, isLiked = true, progress = { 70_000L },
-                    shelf = waveShelfOf(true, tracks.drop(1), emptyList()), shimmer = false,
-                    onPlayPause = {}, onLike = {}, onDislike = {}, onOpenPlayer = {}, onShelfClick = {},
-                    contentBottom = DockClearance
-                )
-            }
-        }
-        snap(name)
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitWave() = dockedWave("head_wave")
-
-    @Test
-    @Config(qualifiers = PHONE_ON_SIDE)
-    fun phoneOnItsSideWave() = dockedWave("phone_side_wave")
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitLibrary() {
-        show {
-            Docked("library") {
-                LibraryScreen(
-                    tracks = longList, isLoading = false, currentTrackId = "1", isPlaying = true, likedTrackIds = setOf("1"), downloadedTrackIds = emptySet(),
-                    downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-                    onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {}
-                )
-            }
-        }
-        snap("head_library")
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitSearch() {
-        show {
-            Docked("search") {
-                SearchScreen(
-                    query = "", onQueryChange = {}, results = emptyList(), weeklyHits = longList, trendTracks = longList,
-                    isSearching = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(),
-                    onTrackClick = { _, _ -> }, onToggleLike = {}, history = listOf("кино")
-                )
-            }
-        }
-        snap("head_search")
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun headUnitRadio() {
-        val stations = RadioRepository(ApplicationProvider.getApplicationContext()).getBuiltinStations()
-        show {
-            Docked("radio") {
-                RadioScreen(
-                    stations = stations, allStations = stations, selectedCategory = RadioCategory.ALL,
-                    onCategorySelect = {}, currentStationId = stations.first().id, isPlaying = true,
-                    favoriteStationIds = setOf(stations[1].id, stations[2].id), onStationClick = {}, onToggleFavorite = {}, onPlayPause = {}
-                )
-            }
-        }
-        snap("head_radio")
-    }
 
     @Test
     fun artistPage() {
@@ -701,45 +411,6 @@ class ScreenshotTest {
             )
         }
         snap("album")
-    }
-
-    @Test
-    fun searchWithArtistsAndAlbums() {
-        show {
-            SearchScreen(
-                query = "кино", onQueryChange = {}, results = tracks, weeklyHits = emptyList(), trendTracks = emptyList(),
-                isSearching = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(),
-                onTrackClick = { _, _ -> }, onToggleLike = {},
-                artists = listOf(ArtistDto(id = JsonPrimitive(7), name = "Кино"), ArtistDto(id = JsonPrimitive(8), name = "Кино и немцы")),
-                albums = listOf(album)
-            )
-        }
-        snap("search_results")
-    }
-
-    @Test
-    fun searchHistory() {
-        show {
-            SearchScreen(
-                query = "", onQueryChange = {}, results = emptyList(), weeklyHits = tracks, trendTracks = tracks,
-                isSearching = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(),
-                onTrackClick = { _, _ -> }, onToggleLike = {}, history = listOf("кино", "ария", "radio record")
-            )
-        }
-        snap("search_history")
-    }
-
-    @Test
-    fun searchRecentPanelOpen() {
-        show {
-            SearchScreen(
-                query = "", onQueryChange = {}, results = emptyList(), weeklyHits = tracks, trendTracks = tracks,
-                isSearching = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(),
-                onTrackClick = { _, _ -> }, onToggleLike = {}, history = listOf("кино", "ария", "radio record"),
-                initiallyShowHistory = true
-            )
-        }
-        snap("search_recent_open")
     }
 
     private val catalogActions = CatalogActions({}, {}, { _, _ -> }, { _, _ -> }, { _, _, _ -> }, {})

@@ -8,7 +8,6 @@ import com.korenskoy.yandexmusic.data.player.SessionButtons
 import com.korenskoy.yandexmusic.data.player.VoicePhrase
 import com.korenskoy.yandexmusic.presentation.car.CarSource
 import com.korenskoy.yandexmusic.presentation.car.carSourceOf
-import com.korenskoy.yandexmusic.presentation.local.durationText
 import com.korenskoy.yandexmusic.presentation.player.playerSourceLabelRes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -160,22 +159,6 @@ class LocalMusicLogicTest {
     }
 
     // --- Playing ---
-
-    @Test
-    fun theDevicesMusicIsNotTheServices() {
-        val repo = repository(listOf(track(7, "Кукушка", "Кино")))
-        val dto = repo.toDto(track(7, "Кукушка", "Кино"))
-        assertTrue(dto.isLocal)
-        assertEquals("content://media/external/audio/media/7", dto.localUri)
-        assertNull("no artist page to open", dto.artists.single().idString)
-        assertEquals("no like or dislike in the notification", emptyList<SessionButtons.Kind>(), SessionButtons.kindsFor(dto, liked = false))
-        assertEquals("the car lights «Скачанные»", CarSource.DOWNLOADED, carSourceOf(PlaylistSource.DEVICE, isRadio = false))
-        assertEquals(com.korenskoy.yandexmusic.R.string.local_title, playerSourceLabelRes(PlaylistSource.DEVICE, isRadio = false))
-        // A playlist of the device's music loops like any other
-        assertEquals(com.korenskoy.yandexmusic.data.player.NextAction.PlayIndex(0), PlaybackQueue.nextAction(3, 2, PlaylistSource.DEVICE))
-        assertEquals("4:12", durationText(252_000))
-        assertEquals("1:02:05", durationText(3_725_000))
-    }
 
     @Test
     fun theListIsReadWithAccessOnlyAndFollowsTheDevice() = runBlocking {

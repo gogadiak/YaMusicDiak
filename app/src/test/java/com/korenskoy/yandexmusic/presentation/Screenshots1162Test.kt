@@ -40,7 +40,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLyrics
 import com.korenskoy.yandexmusic.presentation.hifi.LyricsUi
 import com.korenskoy.yandexmusic.presentation.main.QuickAdd
-import com.korenskoy.yandexmusic.presentation.main.SearchScreen
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -146,17 +145,6 @@ class Screenshots1162Test {
         }
     }
 
-    private fun renderSearch(darkTheme: Boolean) {
-        show(darkTheme = darkTheme) {
-            SearchScreen(
-                query = "", onQueryChange = {}, results = emptyList(),
-                weeklyHits = tracks, topChart = tracks, trendTracks = tracks,
-                isSearching = false, currentTrackId = "1", isPlaying = true, likedTrackIds = emptySet(),
-                onTrackClick = { _, _ -> }, onToggleLike = {}
-            )
-        }
-    }
-
     private fun renderSettings(darkTheme: Boolean) {
         val state = SettingsUiState(
             themeMode = AppThemeMode.SCHEDULE,
@@ -188,9 +176,6 @@ class Screenshots1162Test {
 
     @Test fun playerRepeatNight() { renderPlayer(darkTheme = true, repeatMode = RepeatMode.ONE, shuffled = true); snap("player_repeat_night") }
     @Test fun playerRepeatDay() { renderPlayer(darkTheme = false, repeatMode = RepeatMode.ALL, shuffled = false); snap("player_repeat_day") }
-
-    @Test fun searchTopChartNight() { renderSearch(darkTheme = true); snap("search_topchart_night") }
-    @Test fun searchTopChartDay() { renderSearch(darkTheme = false); snap("search_topchart_day") }
 
     @Test fun settingsScheduleNight() { renderSettings(darkTheme = true); snap("settings_schedule_night") }
     @Test fun settingsScheduleDay() { renderSettings(darkTheme = false); snap("settings_schedule_day") }

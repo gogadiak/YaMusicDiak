@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
-import com.korenskoy.yandexmusic.presentation.main.components.DockScrim
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
@@ -30,10 +29,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.utils.CoverSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -84,45 +79,26 @@ import com.korenskoy.yandexmusic.presentation.hifi.LocalHiFiLite
 import com.korenskoy.yandexmusic.presentation.hifi.TintMath
 import com.korenskoy.yandexmusic.presentation.hifi.rememberArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.rememberHiFiLite
-import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassBottomBar
-import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
-import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
-import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
 import com.korenskoy.yandexmusic.presentation.main.components.LocalTrackMenu
-import com.korenskoy.yandexmusic.presentation.main.components.MainTab
-import com.korenskoy.yandexmusic.presentation.main.components.MiniPlayer
 import com.korenskoy.yandexmusic.presentation.main.components.TrackMenuLauncher
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
-import com.korenskoy.yandexmusic.presentation.player.QualityDetailsDialog
-import com.korenskoy.yandexmusic.presentation.player.playerSourceLabelRes
 import com.korenskoy.yandexmusic.presentation.radio.RadioViewModel
 import com.korenskoy.yandexmusic.presentation.update.UpdateViewModel
-import com.korenskoy.yandexmusic.data.player.PlaybackController
 import com.korenskoy.yandexmusic.utils.LocalStreamQuality
 import com.korenskoy.yandexmusic.utils.toCoverUrl
 import kotlinx.coroutines.flow.merge
 
-private const val PLAYER_COVER_KEY = "player_cover"
-
 /**
- * The app's frame: the tab content, the floating mini-player and tab bar, the full-screen player and
- * the dialogs. Only what all of them share is collected here (the playing track, play state, likes);
- * every tab collects its own state, so a change on one tab does not recompose the others.
+ * YaMusikDiak: the app's one screen — «В авто» — with what lies over it: an artist's or album's page opened from a
+ * track, the messages, and the dialogs. Only what all of them share is collected here (the playing track, play
+ * state, likes).
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
     onNavigateToAuth: () -> Unit = {},
-    openPlayerSignal: Int = 0,
+    @Suppress("UNUSED_PARAMETER") openPlayerSignal: Int = 0,
     /** This opening of the app (MainActivity): the music on launch is started once for it. */
     launch: Long = 0L,
-    /** A widget asked for «Моя волна»: each new value starts it once. */
-    waveSignal: Int = 0,
-    /** A widget asked for a page (route, with a count). */
-    tabSignal: Pair<Int, String>? = null,
-    /** The steering wheel's voice button: each new value listens once, whatever tab is open. */
-    voiceSignal: Int = 0,
     accountVm: AccountViewModel = hiltViewModel(),
     searchVm: SearchViewModel = hiltViewModel(),
     playlistsVm: PlaylistsViewModel = hiltViewModel(),
@@ -136,7 +112,6 @@ fun MainScreen(
     val isBuffering by viewModel.isBuffering.collectAsStateWithLifecycle()
     val currentSource by viewModel.currentSource.collectAsStateWithLifecycle()
     val likedTrackIds by viewModel.likedTrackIds.collectAsStateWithLifecycle()
-    val favoriteStationIds by radioVm.favoriteStationIds.collectAsStateWithLifecycle()
     val streamQuality by viewModel.streamQuality.collectAsStateWithLifecycle()
     val linkState by viewModel.linkState.collectAsStateWithLifecycle()
     val catalogStack by catalogVm.stack.collectAsStateWithLifecycle()
@@ -154,60 +129,9 @@ fun MainScreen(
     }
 
     val now = NowPlaying(currentTrack, isPlaying, isBuffering, currentSource, likedTrackIds)
-
-    // The tab chosen in this session; before any choice, the one the settings open on
-    var chosenTab by rememberSaveable { mutableStateOf<MainTab?>(null) }
-    val startTab by viewModel.startTab.collectAsStateWithLifecycle()
-    val currentTab = chosenTab ?: startTab ?: MainTab.HOME
-    val tabKnown = chosenTab != null || startTab != null
-    val currentTabState = androidx.compose.runtime.rememberUpdatedState(currentTab)
-    LaunchedEffect(currentTab, tabKnown) { if (tabKnown) viewModel.rememberTab(currentTab) }
     LaunchedEffect(launch) { viewModel.applyStartMusic(launch) }
-    // From a widget: the wave starts (as its knob does: the player may open), a page opens
-    LaunchedEffect(waveSignal) { if (waveSignal > 0) viewModel.waveKnob(waveActive = false) }
-    LaunchedEffect(tabSignal) { tabSignal?.second?.let { route -> MainTab.entries.firstOrNull { it.route == route }?.let { chosenTab = it } } }
-    val swipeToClose by viewModel.swipeToCloseMiniPlayer.collectAsStateWithLifecycle()
     val animationMode by viewModel.animationMode.collectAsStateWithLifecycle()
-    var isPlayerExpanded by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(openPlayerSignal) {
-        if (openPlayerSignal == 0) return@LaunchedEffect
-        // Opened from the notification, the widget or the assistant before the session is back (the app was closed):
-        // the player opens as soon as there is a track, instead of the request being dropped
-        val track = kotlinx.coroutines.withTimeoutOrNull(OPEN_PLAYER_WAIT_MS) { viewModel.currentTrack.first { it != null } }
-        if (track != null) isPlayerExpanded = true
-    }
-    // The steering wheel's voice button: the same listening as the car's microphone, what is heard plays. Only once
-    // the screen is in front (the voice window cannot open over another app); no words — the window closes, and the
-    // microphone is let go either way
-    val wheelVoice = com.korenskoy.yandexmusic.presentation.voice.rememberVoiceInput(closeWhenUnheard = true) { phrase -> viewModel.playByVoice(phrase) }
-    val wheelRoute = com.korenskoy.yandexmusic.presentation.voice.rememberVoiceRoute()
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    val activity = androidx.activity.compose.LocalActivity.current
-    LaunchedEffect(voiceSignal) {
-        if (voiceSignal == 0) return@LaunchedEffect
-        lifecycle.currentStateFlow.first { it.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
-        // The system's window from the activity (closed when nothing is said); the app's own window closes itself
-        val main = activity as? com.korenskoy.yandexmusic.MainActivity
-        if (wheelRoute == com.korenskoy.yandexmusic.presentation.voice.VoiceRoute.SYSTEM_WINDOW && main != null) main.listenFromWheel()
-        else wheelVoice?.invoke()
-    }
-    // "Open the player when the music starts": only for music the user started, never in the car. Each start once,
-    // and only a fresh one: a start made before this screen listened still counts, a previous opening's does not
-    var handledStart by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        viewModel.musicStarts.collect { start ->
-            if (start == null || start.id <= handledStart) return@collect
-            handledStart = start.id
-            val fresh = com.korenskoy.yandexmusic.data.player.PlayRequests.isFresh(start, android.os.SystemClock.elapsedRealtime())
-            if (fresh && currentTabState.value != MainTab.CAR && viewModel.expandsOnPlay()) isPlayerExpanded = true
-        }
-    }
-    // Nothing to show: a stale "expanded" would open an empty player with the next track
-    LaunchedEffect(currentTrack == null) { if (currentTrack == null) isPlayerExpanded = false }
-    var showAccountDialog by remember { mutableStateOf(false) }
     var showCrashLog by remember { mutableStateOf(false) }
-    var startupPickerHandled by rememberSaveable { mutableStateOf(false) }
-    var qualityDetails by remember { mutableStateOf<PlaybackController.QualityDetails?>(null) }
     var shareTrack by remember { mutableStateOf<TrackDetailsDto?>(null) }
     var trackMenu by remember { mutableStateOf<TrackMenuRequest?>(null) }
     val trackMenuLauncher = remember {
@@ -226,8 +150,6 @@ fun MainScreen(
             onToggleAlbumLike = { catalogVm.toggleAlbumLike(it) }
         )
     }
-    // Another tab: the catalog pages belong to where they were opened
-    LaunchedEffect(currentTab) { catalogVm.closeAll() }
     PrefetchCovers(viewModel, currentTrack)
 
     val isLandscape = com.korenskoy.yandexmusic.utils.isLandscapeWindow()
@@ -248,43 +170,26 @@ fun MainScreen(
     }
     val coverForTint = if (currentTrack?.isRadio == true) null else currentTrack?.coverUri.toCoverUrl(CoverSize.Small)
     val appTint = rememberArtworkTint(coverForTint, stationTint)
-    val tabStates = rememberSaveableStateHolder()
-    val windowSizeDp = com.korenskoy.yandexmusic.utils.currentWindowSizeDp()
-    val singleRowDock = isLandscape && windowSizeDp.widthDp >= 580
-    val contentBottom = if (singleRowDock) DockClearance else if (currentTrack != null) 168.dp else 100.dp
-    // A notch, a three-button bar or a car's own panel can sit on either side, standing or lying: the pages keep
-    // clear of all of them, their backgrounds run edge to edge
     val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-    // On the wave page the mini-player shows in the orientations chosen in the settings; elsewhere the page
-    // already shows the playing wave. Where it shows, the page's own "Плеер ›" is not needed
-    val miniOnWave by viewModel.miniOnWave.collectAsStateWithLifecycle()
-    val showMini = currentTrack != null && currentTab != MainTab.CAR &&
-        !(currentTab == MainTab.HOME && now.waveActive && !miniOnWave.shows(isLandscape))
     val snackbar = remember { SnackbarHostState() }
-    val openPlayer = { isPlayerExpanded = true }
     val aiMarks by viewModel.aiMarks.collectAsStateWithLifecycle()
     val aiMarksUi = remember(aiMarks) { com.korenskoy.yandexmusic.presentation.hifi.AiMarksUi(aiMarks, viewModel::wantAiMark, viewModel::unwantAiMark) }
+    // Back on the one screen: the app goes to the background and the music plays on
+    val activity = androidx.activity.compose.LocalActivity.current
 
-    // From a playing track to its artist's or album's page (the player, the wave): the player closes, the page opens;
-    // a track of several artists asks which one first
+    // From a playing track to its artist's or album's page: the page opens over the car; a track of several
+    // artists asks which one first
     var artistChoice by remember { mutableStateOf<TrackDetailsDto?>(null) }
-    val openArtist = { id: String, name: String ->
-        isPlayerExpanded = false
-        catalogVm.openArtist(id, name)
-    }
     val trackLinks = remember(catalogVm) {
         com.korenskoy.yandexmusic.presentation.hifi.TrackLinks(
             onArtist = { track ->
                 val withPages = track.artists.filter { it.idString != null }
-                if (withPages.size == 1) openArtist(withPages[0].idString!!, withPages[0].name.orEmpty()) else artistChoice = track
+                if (withPages.size == 1) catalogVm.openArtist(withPages[0].idString!!, withPages[0].name.orEmpty()) else artistChoice = track
             },
             onAlbum = { track ->
                 val album = track.albums.firstOrNull()
                 val id = (album?.id as? kotlinx.serialization.json.JsonPrimitive)?.content
-                if (album != null && id != null) {
-                    isPlayerExpanded = false
-                    catalogVm.openAlbum(id, album.title.orEmpty())
-                }
+                if (album != null && id != null) catalogVm.openAlbum(id, album.title.orEmpty())
             }
         )
     }
@@ -293,7 +198,7 @@ fun MainScreen(
             track,
             onPick = { id, name ->
                 artistChoice = null
-                openArtist(id, name)
+                catalogVm.openArtist(id, name)
             },
             onDismiss = { artistChoice = null }
         )
@@ -309,46 +214,21 @@ fun MainScreen(
         LocalHiFiLite provides lite,
         LocalArtworkTint provides appTint
     ) {
-        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-            val sharedScope = this
-            Box(modifier = Modifier.fillMaxSize()) {
-                // One living background under every tab: it does not blink when tabs change
-                AnimatedVisibility(
-                    visible = currentTab != MainTab.CAR,
-                    enter = fadeIn(HiFiMotion.standard()),
-                    exit = fadeOut(HiFiMotion.quick())
-                ) {
-                    HiFiBackdrop(coverUrl = coverForTint)
-                }
-                // Nothing until the start tab is known: no other tab flashes on the way
-                if (tabKnown) AnimatedContent(
-                    targetState = currentTab,
-                    transitionSpec = {
-                        (fadeIn(HiFiMotion.standard()) + slideInVertically(HiFiMotion.standard()) { it / 100 }) togetherWith
-                            fadeOut(HiFiMotion.quick())
-                    },
-                    label = "tabs",
-                    modifier = Modifier.fillMaxSize()
-                ) { tab ->
-                    tabStates.SaveableStateProvider(tab.route) {
-                        // An artist or album page covers the tab until Back (or another tab) closes it. Pages
-                        // slide in from the right as they open and back out to the right on Back.
-                        // Over «В авто» too: the artist or the album opened from it shows, Back returns to the car
-                        val depth = catalogStack.size
-                        AnimatedContent(
-                            targetState = depth to catalogStack.lastOrNull()?.takeIf { depth > 0 },
-                            contentKey = { (_, page) -> page?.page },
-                            transitionSpec = { catalogTransition(forward = targetState.first > initialState.first, lite = lite) },
-                            label = "catalog_page",
-                            modifier = Modifier.fillMaxSize()
-                        ) { (_, catalogTop) ->
-                        val pageModifier = if (tab != MainTab.CAR || catalogTop != null) {
-                            Modifier.fillMaxSize().windowInsetsPadding(sideInsets)
-                        } else {
-                            Modifier.fillMaxSize()
-                        }
-                        Box(modifier = pageModifier) {
-                        if (catalogTop != null) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // An artist or album page covers the car until Back closes it. Pages slide in from the right as they
+            // open and back out to the right on Back
+            val depth = catalogStack.size
+            AnimatedContent(
+                targetState = depth to catalogStack.lastOrNull()?.takeIf { depth > 0 },
+                contentKey = { (_, page) -> page?.page },
+                transitionSpec = { catalogTransition(forward = targetState.first > initialState.first, lite = lite) },
+                label = "catalog_page",
+                modifier = Modifier.fillMaxSize()
+            ) { (_, catalogTop) ->
+                if (catalogTop != null) {
+                    Box(Modifier.fillMaxSize()) {
+                        HiFiBackdrop(coverUrl = coverForTint)
+                        Box(Modifier.fillMaxSize().windowInsetsPadding(sideInsets)) {
                             val albumId = (catalogTop.page as? CatalogPage.Album)?.id
                             val albumOffline by remember(albumId) {
                                 albumId?.let(catalogVm::offlineState) ?: kotlinx.coroutines.flow.flowOf(OfflineState.None)
@@ -359,190 +239,73 @@ fun MainScreen(
                                 currentTrackId = now.trackId,
                                 isPlaying = isPlaying,
                                 likedTrackIds = likedTrackIds,
-                                contentBottom = contentBottom,
+                                contentBottom = 24.dp,
                                 actions = catalogActions,
                                 downloadedTrackIds = downloadedIds,
                                 offline = albumOffline,
                                 albumLiked = catalogTop.album?.idString?.let { it in likedAlbumIds } == true
                             )
-                        } else when (tab) {
-                            MainTab.HOME -> HomeTab(
-                                viewModel, now, progress, isLandscape, contentBottom,
-                                onOpenPlayer = if (currentTrack != null && !showMini) openPlayer else null,
-                                miniShown = showMini
-                            )
-                            MainTab.SEARCH -> SearchTab(viewModel, searchVm, catalogVm, now)
-                            MainTab.LIBRARY -> LibraryTab(
-                                viewModel, accountVm, playlistsVm, updateVm, crashVm, now,
-                                onOpenAccounts = { showAccountDialog = true },
-                                onOpenCrashLog = { showCrashLog = true },
-                                onAddAccount = onNavigateToAuth,
-                                onOpenAlbum = { id, title -> catalogVm.openAlbum(id, title) }
-                            )
-                            MainTab.RADIO -> RadioTab(viewModel, radioVm, now)
-                            MainTab.CAR -> CarTab(
-                                viewModel, radioVm, now, progress, isLandscape, onExit = { chosenTab = MainTab.HOME },
-                                accountVm = accountVm, updateVm = updateVm, crashVm = crashVm,
-                                onOpenAccounts = { showAccountDialog = true },
-                                onOpenCrashLog = { showCrashLog = true },
-                                onAddAccount = onNavigateToAuth,
-                                playlistsVm = playlistsVm,
-                                onShare = { shareTrack = it }
-                            )
-                        }
-                        }
                         }
                     }
-                }
-
-                // Floating navigation and mini-player (hidden in the car)
-                AnimatedVisibility(
-                    visible = currentTab != MainTab.CAR,
-                    enter = fadeIn(HiFiMotion.standard()),
-                    exit = fadeOut(HiFiMotion.quick()),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        val mini: @Composable () -> Unit = {
-                            val track = currentTrack
-                            if (showMini && track != null) {
-                                AnimatedVisibility(
-                                    visible = !isPlayerExpanded,
-                                    enter = fadeIn(HiFiMotion.standard()),
-                                    exit = fadeOut(HiFiMotion.quick())
-                                ) {
-                                    MiniPlayer(
-                                        track = track,
-                                        isPlaying = isPlaying,
-                                        progress = progress,
-                                        onPlayPauseClick = { viewModel.togglePlayPause() },
-                                        onNextClick = { viewModel.playNext() },
-                                        onPrevClick = { viewModel.playPrev() },
-                                        onClick = openPlayer,
-                                        onDismiss = { viewModel.stopAndClearPlayer() },
-                                        swipeToDismiss = swipeToClose,
-                                        coverModifier = Modifier.sharedCover(sharedScope, this, enabled = !lite && !track.isRadio && currentTab != MainTab.CAR)
-                                    )
-                                }
-                            }
-                        }
-                        val bottomBarInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)
-                        if (singleRowDock) {
-                            DockScrim(Modifier.align(Alignment.BottomCenter))
-                            FloatingGlassDock(
-                                currentRoute = currentTab.route,
-                                onNavigate = { chosenTab = it },
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .windowInsetsPadding(sideInsets)
-                                    .windowInsetsPadding(bottomBarInsets)
-                                    .padding(start = 16.dp, end = 16.dp, bottom = DockBottomGap),
-                                player = mini
-                            )
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .windowInsetsPadding(bottomBarInsets)
-                                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-                                    .fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                if (showMini) {
-                                    mini()
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                }
-                                FloatingGlassBottomBar(currentRoute = currentTab.route, onNavigate = { chosenTab = it })
-                            }
-                        }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = isPlayerExpanded,
-                    enter = fadeIn(HiFiMotion.large()) + slideInVertically(HiFiMotion.large()) { it / 6 },
-                    exit = fadeOut(HiFiMotion.standard()) + slideOutVertically(HiFiMotion.standard()) { it / 6 },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    val track = currentTrack
-                    if (track != null) {
-                        PlayerHost(
-                            track = track,
-                            now = now,
-                            favoriteStationIds = favoriteStationIds,
-                            progress = progress,
-                            viewModel = viewModel,
-                            radioVm = radioVm,
-                            onCollapse = { isPlayerExpanded = false },
-                            onAddToPlaylist = { trackMenu = TrackMenuRequest(track, null, pickPlaylist = true) },
-                            onQualityClick = { qualityDetails = viewModel.qualityDetails() },
-                            onShareClick = { shareTrack = track },
-                            coverModifier = Modifier.sharedCover(sharedScope, this, enabled = !lite && !track.isRadio)
-                        )
-                    }
-                }
-
-                // Playback and playlist errors ("no connection", "station unavailable"), above the mini-player
-                val lifecycleOwner = LocalLifecycleOwner.current
-                val resources = LocalResources.current
-                LaunchedEffect(lifecycleOwner) {
-                    // Collected only while visible, so a message raised in the background falls back to a toast
-                    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        merge(
-                            viewModel.playbackMessages,
-                            playlistsVm.messages,
-                            catalogVm.messages.map { resources.getString(it) },
-                            viewModel.trackMessages.map { it.text(resources) }
-                        ).collect { snackbar.showSnackbar(it) }
-                    }
-                }
-                // A wave by a track has started: say so, and offer to undo it
-                val undoLabel = stringResource(com.korenskoy.yandexmusic.R.string.action_undo)
-                LaunchedEffect(lifecycleOwner) {
-                    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        viewModel.trackWaveStarted.collect { seed ->
-                            launch {
-                                val result = snackbar.showSnackbar(
-                                    message = resources.getString(com.korenskoy.yandexmusic.R.string.wave_by_track_started, seed.title.orEmpty()),
-                                    actionLabel = undoLabel,
-                                    duration = SnackbarDuration.Long
-                                )
-                                if (result == SnackbarResult.ActionPerformed) viewModel.undoTrackWave()
-                            }
-                        }
-                    }
-                }
-                // In the car the message sits right above the big source dock, never over it
-                MainSnackbarHost(
-                    snackbar = snackbar,
-                    currentTab = currentTab,
-                    singleRowDock = singleRowDock,
-                    isLandscape = isLandscape,
-                    hasTrack = currentTrack != null,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-
-                if (showCrashLog) CrashLogHost(crashVm) { showCrashLog = false }
-                qualityDetails?.let { details -> QualityDetailsDialog(details) { qualityDetails = null } }
-                shareTrack?.let { target -> com.korenskoy.yandexmusic.presentation.player.ShareTrackDialog(target) { shareTrack = null } }
-                trackMenu?.let { request ->
-                    TrackMenuHost(
-                        request, viewModel, playlistsVm, catalogVm, likedTrackIds, snackbar,
-                        onDismiss = { trackMenu = null },
-                        onLeavePlayer = { isPlayerExpanded = false },
+                } else {
+                    CarTab(
+                        viewModel, radioVm, now, progress, isLandscape,
+                        onExit = { activity?.moveTaskToBack(true) },
+                        accountVm = accountVm, updateVm = updateVm, crashVm = crashVm,
+                        onOpenCrashLog = { showCrashLog = true },
+                        onAddAccount = onNavigateToAuth,
+                        playlistsVm = playlistsVm,
+                        searchVm = searchVm,
+                        catalogVm = catalogVm,
                         onShare = { shareTrack = it }
                     )
                 }
-                UpdateHost(updateVm)
-                AccountHost(
-                    accountVm,
-                    showManagement = showAccountDialog,
-                    onCloseManagement = { showAccountDialog = false },
-                    startupPickerHandled = startupPickerHandled,
-                    onStartupPickerHandled = { startupPickerHandled = true },
-                    onAddAccount = onNavigateToAuth
+            }
+
+            // Playback and playlist errors ("no connection", "station unavailable"), above the sources
+            val lifecycleOwner = LocalLifecycleOwner.current
+            val resources = LocalResources.current
+            LaunchedEffect(lifecycleOwner) {
+                // Collected only while visible, so a message raised in the background falls back to a toast
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    merge(
+                        viewModel.playbackMessages,
+                        playlistsVm.messages,
+                        catalogVm.messages.map { resources.getString(it) },
+                        viewModel.trackMessages.map { it.text(resources) }
+                    ).collect { snackbar.showSnackbar(it) }
+                }
+            }
+            // A wave by a track has started: say so, and offer to undo it
+            val undoLabel = stringResource(com.korenskoy.yandexmusic.R.string.action_undo)
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    viewModel.trackWaveStarted.collect { seed ->
+                        launch {
+                            val result = snackbar.showSnackbar(
+                                message = resources.getString(com.korenskoy.yandexmusic.R.string.wave_by_track_started, seed.title.orEmpty()),
+                                actionLabel = undoLabel,
+                                duration = SnackbarDuration.Long
+                            )
+                            if (result == SnackbarResult.ActionPerformed) viewModel.undoTrackWave()
+                        }
+                    }
+                }
+            }
+            // The message sits right above the big source dock, never over it
+            MainSnackbarHost(snackbar = snackbar, isLandscape = isLandscape, modifier = Modifier.align(Alignment.BottomCenter))
+
+            if (showCrashLog) CrashLogHost(crashVm) { showCrashLog = false }
+            shareTrack?.let { target -> com.korenskoy.yandexmusic.presentation.player.ShareTrackDialog(target) { shareTrack = null } }
+            trackMenu?.let { request ->
+                TrackMenuHost(
+                    request, viewModel, playlistsVm, catalogVm, likedTrackIds, snackbar,
+                    onDismiss = { trackMenu = null },
+                    onLeavePlayer = { },
+                    onShare = { shareTrack = it }
                 )
             }
+            UpdateHost(updateVm)
         }
     }
 }
@@ -555,86 +318,6 @@ private fun catalogTransition(forward: Boolean, lite: Boolean): ContentTransform
         val dir = if (forward) 1 else -1
         (androidx.compose.animation.slideInHorizontally(HiFiMotion.large()) { it * dir / 5 } + fadeIn(HiFiMotion.standard())) togetherWith
             (androidx.compose.animation.slideOutHorizontally(HiFiMotion.standard()) { -it * dir / 5 } + fadeOut(HiFiMotion.quick()))
-    }
-
-/** The full-screen player wired to the view models. */
-// coverModifier is the shared cover transition handed through to the player's cover
-@Suppress("ModifierParameter")
-@Composable
-private fun PlayerHost(
-    track: TrackDetailsDto,
-    now: NowPlaying,
-    favoriteStationIds: Set<String>,
-    progress: () -> Long,
-    viewModel: MainViewModel,
-    radioVm: RadioViewModel,
-    onCollapse: () -> Unit,
-    onAddToPlaylist: () -> Unit,
-    onQualityClick: () -> Unit,
-    onShareClick: () -> Unit,
-    coverModifier: Modifier
-) {
-    val queue by viewModel.currentPlaylist.collectAsStateWithLifecycle()
-    val isFetchingMoreQueue by viewModel.isFetchingMoreQueue.collectAsStateWithLifecycle()
-    val sleepTimer by viewModel.sleepTimer.collectAsStateWithLifecycle()
-    val offline by viewModel.currentTrackOffline.collectAsStateWithLifecycle()
-    val steeringWheelOnLeft by viewModel.steeringWheelOnLeft.collectAsStateWithLifecycle()
-    val repeatMode by viewModel.repeatMode.collectAsStateWithLifecycle()
-    val shuffled by viewModel.shuffled.collectAsStateWithLifecycle()
-    val isOriginalVersion by viewModel.isOriginalVersion.collectAsStateWithLifecycle()
-    val showRepeatAndShuffle = com.korenskoy.yandexmusic.data.player.PlaybackQueue.supportsRepeatAndShuffle(now.source, track.isRadio)
-    val stationId = track.idString.removePrefix("radio_")
-    FullScreenPlayer(
-        track = track,
-        coverOnRight = steeringWheelOnLeft,
-        isPlaying = now.isPlaying,
-        isLiked = if (track.isRadio) stationId in favoriteStationIds else track.idString in now.likedTrackIds,
-        progress = progress,
-        queue = queue,
-        sourceLabel = playerSourceLabelRes(now.source, track.isRadio)?.let { stringResource(it) }.orEmpty(),
-        onPlayPauseClick = { viewModel.togglePlayPause() },
-        onToggleLike = { viewModel.toggleLike(track) },
-        onNextClick = { viewModel.playNext() },
-        onPrevClick = { viewModel.playPrev() },
-        onSeekTo = { viewModel.seekTo(it) },
-        onTrackSelect = { id -> viewModel.playTrack(id, queue) },
-        onRemoveFromQueue = { viewModel.removeFromQueue(it) },
-        onMoveInQueue = { id, target -> viewModel.moveInQueue(id, target) },
-        onCollapse = onCollapse,
-        onCloseAndClear = {
-            onCollapse()
-            viewModel.stopAndClearPlayer()
-        },
-        onDislikeClick = { viewModel.dislikeTrack(track) },
-        onTrackWave = { viewModel.startTrackWave(track) },
-        onLoadMoreQueue = { viewModel.loadMoreQueue() },
-        isFetchingMoreQueue = isFetchingMoreQueue,
-        sleepTimer = sleepTimer,
-        onSleepTimer = { viewModel.setSleepTimer(it) },
-        onSleepAtEndOfTrack = { viewModel.setSleepAtEndOfTrack() },
-        onCancelSleepTimer = { viewModel.cancelSleepTimer() },
-        onAddToPlaylist = onAddToPlaylist,
-        offline = offline.takeUnless { track.isRadio || track.isLocal },
-        onDownload = { viewModel.downloadTrack(track) },
-        onRemoveDownload = { viewModel.removeTrackFromDevice(track) },
-        onQualityClick = onQualityClick,
-        repeatMode = repeatMode,
-        onCycleRepeat = viewModel::cycleRepeatMode,
-        shuffled = shuffled,
-        onToggleShuffle = viewModel::toggleShuffle,
-        showRepeatAndShuffle = showRepeatAndShuffle,
-        onShareClick = onShareClick,
-        isOriginalVersion = isOriginalVersion,
-        coverModifier = coverModifier
-    )
-}
-
-/** The cover shared between the mini-player and the full player (off in lite mode and for radio). */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun Modifier.sharedCover(scope: SharedTransitionScope, visibility: AnimatedVisibilityScope, enabled: Boolean): Modifier =
-    if (!enabled) this else with(scope) {
-        this@sharedCover.sharedElement(rememberSharedContentState(PLAYER_COVER_KEY), visibility)
     }
 
 /**
@@ -655,30 +338,22 @@ private fun PrefetchCovers(viewModel: MainViewModel, track: TrackDetailsDto?) {
     }
 }
 
-/** Snackbar overlay positioned above either the car dock, the landscape dock, or the portrait player. */
+/** Snackbar overlay positioned above the car's source dock. */
 @Composable
 private fun MainSnackbarHost(
     snackbar: SnackbarHostState,
-    currentTab: MainTab,
-    singleRowDock: Boolean,
     isLandscape: Boolean,
-    hasTrack: Boolean,
     modifier: Modifier = Modifier
 ) {
     val bars = WindowInsets.safeDrawing.asPaddingValues()
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val snackBottom = when {
-            currentTab == MainTab.CAR -> com.korenskoy.yandexmusic.presentation.car.carDockClearance(
-                maxWidth - bars.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) -
-                    bars.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding(),
-                isLandscape,
-                com.korenskoy.yandexmusic.presentation.car.currentInterfaceScale()
-            )
-            singleRowDock -> DockClearance
-            hasTrack -> 160.dp
-            else -> 90.dp
-        }
+        val snackBottom = com.korenskoy.yandexmusic.presentation.car.carDockClearance(
+            maxWidth - bars.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) -
+                bars.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+            maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding(),
+            isLandscape,
+            com.korenskoy.yandexmusic.presentation.car.currentInterfaceScale()
+        )
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier
@@ -694,6 +369,3 @@ private fun MainSnackbarHost(
         }
     }
 }
-
-/** How long a request to open the player waits for the session to come back. */
-private const val OPEN_PLAYER_WAIT_MS = 8_000L

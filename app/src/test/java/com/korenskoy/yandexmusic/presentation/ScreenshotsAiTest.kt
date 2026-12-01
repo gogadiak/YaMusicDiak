@@ -25,7 +25,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalAiMarks
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.LibraryScreen
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -108,18 +107,6 @@ class ScreenshotsAiTest {
     private val aiTrack = liked[1]
 
     @Test
-    fun theMarkInAList() {
-        show {
-            LibraryScreen(
-                tracks = liked, isLoading = false, currentTrackId = null, isPlaying = false, likedTrackIds = setOf("101", "103", "106"),
-                downloadedTrackIds = emptySet(), downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-                onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {}, initialSection = "LIKED"
-            )
-        }
-        snapScreen("v1142_ai_list")
-    }
-
-    @Test
     fun theMarkInThePlayer() {
         show {
             FullScreenPlayer(
@@ -152,7 +139,7 @@ class ScreenshotsAiTest {
                     currentTrack = aiTrack, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
                     onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
                     onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 82_000L }, durationMs = 215_000,
-                    upcoming = liked.drop(2), source = PlaylistSource.VIBE, initialQueueOpen = true, onOpenSettings = {}, onVoiceSearch = {}
+                    upcoming = liked.drop(2), source = PlaylistSource.VIBE, initialQueueOpen = true, onOpenSettings = {}
                 )
             }
         }

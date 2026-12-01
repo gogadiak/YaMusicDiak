@@ -26,9 +26,7 @@ import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageState
-import com.korenskoy.yandexmusic.presentation.main.LibraryScreen
 import com.korenskoy.yandexmusic.presentation.main.OpenedPlaylist
-import com.korenskoy.yandexmusic.presentation.main.PlaylistScreen
 import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
 import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
 import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
@@ -86,23 +84,6 @@ class LandscapeDockTest {
         )
     }
 
-    private fun playlistPage() = docked {
-        PlaylistScreen(
-            opened = OpenedPlaylist(UserPlaylistDto(kind = JsonPrimitive(1003), title = "Избранное", trackCount = 30, revision = 2), tracks, isLoading = false),
-            currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(), downloadedTrackIds = emptySet(),
-            contentBottom = DockClearance, onBack = {}, onPlay = {}, onTrackClick = {}, onToggleLike = {}, onRetry = {},
-            onRename = {}, onDelete = {}
-        )
-    }
-
-    private fun libraryPage() = docked {
-        LibraryScreen(
-            tracks = tracks, isLoading = false, currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(), downloadedTrackIds = emptySet(),
-            downloadProgress = null, onTrackClick = {}, onPlayAllClick = {}, onShuffleClick = {},
-            onDownloadAllClick = {}, onCancelDownload = {}, onToggleLike = {}
-        )
-    }
-
     private fun dockTop() = compose.onNodeWithTag("dock").getUnclippedBoundsInRoot().top
 
     private fun assertLastRowClearsTheDock(row: String = last) {
@@ -148,40 +129,6 @@ class LandscapeDockTest {
         assertBackClearsTheDock()
         assertDockIsOnScreen()
         assertLastRowClearsTheDock()
-    }
-
-    @Test @Config(qualifiers = HEAD_UNIT)
-    fun playlistOnAHeadUnit() {
-        playlistPage()
-        assertBackClearsTheDock()
-        assertLastRowClearsTheDock()
-    }
-
-    @Test @Config(qualifiers = OLD_HEAD_UNIT)
-    fun playlistOnAnOldHeadUnit() {
-        playlistPage()
-        assertBackClearsTheDock()
-        assertLastRowClearsTheDock()
-    }
-
-    @Test @Config(qualifiers = PHONE_ON_SIDE)
-    fun playlistOnAPhoneOnItsSide() {
-        playlistPage()
-        assertBackClearsTheDock()
-        assertLastRowClearsTheDock()
-    }
-
-    @Test @Config(qualifiers = HEAD_UNIT)
-    fun libraryOnAHeadUnit() {
-        libraryPage()
-        // Two rows of six covers on this screen: the last of them must stay reachable
-        assertLastRowClearsTheDock("Песня 12")
-    }
-
-    @Test @Config(qualifiers = PHONE_ON_SIDE)
-    fun libraryOnAPhoneOnItsSide() {
-        libraryPage()
-        assertLastRowClearsTheDock("Песня 8")
     }
 
     @Test

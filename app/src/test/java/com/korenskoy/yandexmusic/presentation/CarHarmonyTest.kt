@@ -105,8 +105,8 @@ class CarHarmonyTest {
                             upcoming = upcoming,
                             source = PlaylistSource.VIBE,
                             waveTuning = WaveTuning(),
-                            onOpenSettings = {},
-                            onVoiceSearch = {}
+                            onOpenSettings = {}
+
                         )
                     }
                 }

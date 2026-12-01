@@ -42,7 +42,6 @@ import com.korenskoy.yandexmusic.presentation.player.shareTrackUrl
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import com.korenskoy.yandexmusic.utils.LocalAppWindowSize
 import com.korenskoy.yandexmusic.utils.clampExtraSafeInsetsPx
-import com.korenskoy.yandexmusic.widget.playerSpec
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,24 +147,6 @@ class Phase2BUiTests {
         compose.onNodeWithText("Бодрое").assertIsDisplayed().performClick()
         compose.waitForIdle()
         assertEquals(WaveMood.ACTIVE, latest.mood)
-    }
-
-    @Test
-    fun playerWidgetSpecSupportsCompact4x2Heights() {
-        val compact72 = playerSpec(w = 320f, h = 72f, fontScale = 1f, canReact = true, isRadio = false)
-        assertTrue(compact72.knob in 36f..40f)
-        assertTrue(compact72.showDislike && compact72.showLike)
-        assertFalse(compact72.showCover)
-
-        val compact88 = playerSpec(w = 320f, h = 88f, fontScale = 1f, canReact = true, isRadio = false)
-        assertTrue(compact88.knob in 36f..40f)
-        assertTrue(compact88.showCover)
-        assertTrue(compact88.cover >= 32f)
-
-        val compact110 = playerSpec(w = 320f, h = 110f, fontScale = 1f, canReact = true, isRadio = false)
-        assertTrue(compact110.showCover)
-        assertTrue(compact110.showBar)
-        assertTrue(compact110.showArtist)
     }
 
     @Test

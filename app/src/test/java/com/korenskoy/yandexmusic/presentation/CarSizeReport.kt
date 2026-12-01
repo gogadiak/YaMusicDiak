@@ -85,7 +85,7 @@ class CarSizeReport(
                                 currentTrack = track, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
                                 onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
                                 onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = landscape, progress = { 82_000L },
-                                durationMs = 215_000, onOpenSettings = {}, onVoiceSearch = {}
+                                durationMs = 215_000, onOpenSettings = {}
                             )
                         }
                     }
