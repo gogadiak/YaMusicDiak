@@ -152,7 +152,8 @@ class RoadReserveTest {
         val inMemory = reserve.fileOf("1")!!
 
         wanted.value = true
-        withTimeout(5_000) { while (!reserve.onDrive) delay(10) }
+        // The switch and the clean-up run on their own: wait for both, the asserts below still check the result
+        withTimeout(5_000) { while (!reserve.onDrive || inMemory.exists() || reserve.has("1")) delay(10) }
 
         assertFalse(inMemory.exists())
         assertFalse(reserve.has("1"))
