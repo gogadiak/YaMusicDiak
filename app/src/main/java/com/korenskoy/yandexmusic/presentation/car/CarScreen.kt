@@ -175,7 +175,7 @@ fun carSourceOf(source: PlaylistSource, isRadio: Boolean): CarSource? = when {
     source == PlaylistSource.VIBE -> CarSource.WAVE
     source == PlaylistSource.LIBRARY -> CarSource.LIKED
     source == PlaylistSource.TRENDS -> CarSource.HITS
-    source == PlaylistSource.DEVICE -> CarSource.DOWNLOADED
+    source == PlaylistSource.DEVICE || source == PlaylistSource.DOWNLOADED -> CarSource.DOWNLOADED
     else -> null
 }
 
@@ -213,6 +213,11 @@ fun CarScreen(
     upcoming: List<TrackDetailsDto> = emptyList(),
     upcomingLoading: Boolean = false,
     onUpcomingClick: (TrackDetailsDto) -> Unit = {},
+    /** YaMusikDiak: the whole list that plays («Любимое», «Скачанные», «Хиты»…) for «Список»; empty — no such button. */
+    fullList: List<TrackDetailsDto> = emptyList(),
+    /** A tap on a track of [fullList]: it plays, the list goes on after it. */
+    onListTrackClick: (TrackDetailsDto) -> Unit = onUpcomingClick,
+    initialListOpen: Boolean = false,
     source: PlaylistSource = PlaylistSource.NONE,
     isLiked: Boolean = currentTrack?.let { likedTrackIds.contains(it.idString) } == true,
     isBuffering: Boolean = false,
@@ -249,13 +254,13 @@ fun CarScreen(
     val palette = HiFi.palette
     var tuneOpen by rememberSaveable { mutableStateOf(initialTuneOpen) }
     var queueOpen by rememberSaveable { mutableStateOf(initialQueueOpen) }
-    // YaMusikDiak: no music of the device's own, so «Скачанные» always plays the downloads; the panel never opens
-    var downloadsOpen by rememberSaveable { mutableStateOf(false) }
+    // YaMusikDiak: «Список» — the whole list that plays, over the cover's place like «Очередь»
+    var listOpen by rememberSaveable { mutableStateOf(initialListOpen) }
     var searchOpen by rememberSaveable { mutableStateOf(initialSearchOpen && search != null) }
     BackHandler(enabled = searchOpen) { searchOpen = false }
     BackHandler(enabled = tuneOpen) { tuneOpen = false }
     BackHandler(enabled = queueOpen) { queueOpen = false }
-    BackHandler(enabled = downloadsOpen) { downloadsOpen = false }
+    BackHandler(enabled = listOpen) { listOpen = false }
     // The words of the track, over the cover column; a new track closes them
     val lyrics = rememberLyrics(currentTrack)
     // Open words stay open on the next track and show its words; a track without any closes them
@@ -270,24 +275,24 @@ fun CarScreen(
     // A station or a file of the user's own has no playlists: the panel goes with such a track
     LaunchedEffect(canAdd) { if (!canAdd) playlistsOpen = false }
     // Any other panel takes the same place
-    LaunchedEffect(tuneOpen, queueOpen, downloadsOpen, lyricsOpen, stationsOpen, searchOpen) {
-        if (listOf(tuneOpen, queueOpen, downloadsOpen, lyricsOpen, stationsOpen, searchOpen).any { it }) playlistsOpen = false
+    LaunchedEffect(tuneOpen, queueOpen, listOpen, lyricsOpen, stationsOpen, searchOpen) {
+        if (listOf(tuneOpen, queueOpen, listOpen, lyricsOpen, stationsOpen, searchOpen).any { it }) playlistsOpen = false
     }
     // The search takes the same place: any other panel closes it
     LaunchedEffect(tuneOpen, queueOpen, lyricsOpen, stationsOpen, playlistsOpen) {
         if (listOf(tuneOpen, queueOpen, lyricsOpen, stationsOpen, playlistsOpen).any { it }) searchOpen = false
     }
     val togglePlaylists = {
-        if (!playlistsOpen) { tuneOpen = false; queueOpen = false; downloadsOpen = false; lyricsOpen = false; stationsOpen = false; searchOpen = false }
+        if (!playlistsOpen) { tuneOpen = false; queueOpen = false; listOpen = false; lyricsOpen = false; stationsOpen = false; searchOpen = false }
         playlistsOpen = !playlistsOpen
     }
     val toggleSearch = {
-        if (!searchOpen) { tuneOpen = false; queueOpen = false; downloadsOpen = false; lyricsOpen = false; stationsOpen = false; playlistsOpen = false }
+        if (!searchOpen) { tuneOpen = false; queueOpen = false; listOpen = false; lyricsOpen = false; stationsOpen = false; playlistsOpen = false }
         searchOpen = !searchOpen
     }
     val onSearch: (() -> Unit)? = if (search != null) toggleSearch else null
     // A panel over the cover column: the column fades away under it
-    val panelOpen = tuneOpen || queueOpen || downloadsOpen || stationsOpen || playlistsOpen || searchOpen
+    val panelOpen = tuneOpen || queueOpen || listOpen || stationsOpen || playlistsOpen || searchOpen
     BackHandler(onBack = onExit)
     val view = LocalView.current
     DisposableEffect(Unit) {
@@ -308,9 +313,14 @@ fun CarScreen(
     LaunchedEffect(isRadio) { if (isRadio) queueOpen = false }
     // A station leaves «Станции» open only while the radio plays
     LaunchedEffect(isRadio) { if (!isRadio) stationsOpen = false }
-    val openStations = { tuneOpen = false; queueOpen = false; downloadsOpen = false; lyricsOpen = false; stationsOpen = true }
-    val openQueue = { tuneOpen = false; downloadsOpen = false; lyricsOpen = false; queueOpen = true }
-    val openTune = { queueOpen = false; downloadsOpen = false; lyricsOpen = false; tuneOpen = true }
+    val openStations = { tuneOpen = false; queueOpen = false; listOpen = false; lyricsOpen = false; stationsOpen = true }
+    val openQueue = { tuneOpen = false; listOpen = false; lyricsOpen = false; queueOpen = true }
+    val openTune = { queueOpen = false; listOpen = false; lyricsOpen = false; tuneOpen = true }
+    // «Список»: not for the wave (it has no end) and not for a station
+    val canList = !isRadio && source != PlaylistSource.VIBE && fullList.isNotEmpty()
+    LaunchedEffect(canList) { if (!canList) listOpen = false }
+    val openList = { tuneOpen = false; queueOpen = false; lyricsOpen = false; stationsOpen = false; searchOpen = false; listOpen = true }
+    val onOpenList: (() -> Unit)? = if (canList) openList else null
     val active = carSourceOf(source, isRadio)
     val nextCaption = when {
         source == PlaylistSource.VIBE && trackWaveSeed != null -> stringResource(R.string.car_next_track_wave)
@@ -326,7 +336,7 @@ fun CarScreen(
         CarSource.RADIO -> if (radio?.onAir != null && radio.onAir in radio.favourites) stringResource(R.string.car_source_radio_favourites)
         else stringResource(R.string.car_source_radio)
         CarSource.HITS -> stringResource(R.string.car_source_hits)
-        CarSource.DOWNLOADED -> stringResource(R.string.local_title)
+        CarSource.DOWNLOADED -> stringResource(R.string.library_downloaded)
         else -> ""
     }
     val coverUrl = currentTrack?.coverUri.toCoverUrl(CoverSize.Medium)
@@ -422,7 +432,7 @@ fun CarScreen(
         // Lying in its usual columns (not the strip): the panels open over the cover column
         val lying = lyingShape && !strip
         // A panel the strip shows over its title and cover
-        val stripPanel = strip && (queueOpen || downloadsOpen || stationsOpen || playlistsOpen || searchOpen)
+        val stripPanel = strip && (queueOpen || listOpen || stationsOpen || playlistsOpen || searchOpen)
         val interfaceScale = currentInterfaceScale()
         val u = Scale(if (strip) carStripScaleOf(usableWidth, usableHeight) else carScaleOf(usableWidth, usableHeight, lyingShape, interfaceScale))
         val controlsGrow = carControlsGrow(interfaceScale)
@@ -503,12 +513,18 @@ fun CarScreen(
         val queuePanel: @Composable (Modifier) -> Unit = { panelModifier ->
             CarQueuePanel(
                 u = u, modifier = panelModifier, caption = queueCaption, current = currentTrack, upcoming = upcoming, loading = upcomingLoading,
-                onClick = { queueOpen = false; onUpcomingClick(it) }, onClose = { queueOpen = false }
+                onClick = { queueOpen = false; onUpcomingClick(it) }, onClose = { queueOpen = false },
+                onOpenList = onOpenList
             )
         }
-        // YaMusikDiak: no panel for «Скачанные» (it plays the downloads at once)
-        @Suppress("UNUSED_ANONYMOUS_PARAMETER")
-        val downloadsPanel: @Composable (Modifier) -> Unit = { panelModifier -> }
+        // «Список»: the whole list from its start, the playing track marked and scrolled to; a tap plays from there
+        val listPanel: @Composable (Modifier) -> Unit = { panelModifier ->
+            CarListPanel(
+                u = u, modifier = panelModifier, title = sourceLabel.ifBlank { stringResource(R.string.car_list) },
+                tracks = fullList, current = currentTrack,
+                onClick = { listOpen = false; onListTrackClick(it) }, onClose = { listOpen = false }
+            )
+        }
         // «Поиск»: in the queue's place, as tall as the column
         val searchPanel: @Composable (Modifier) -> Unit = { panelModifier ->
             search?.let { CarSearchPanel(u, it, panelModifier, onClose = { searchOpen = false }) }
@@ -542,7 +558,7 @@ fun CarScreen(
                     Icons.Rounded.Lyrics, stringResource(R.string.lyrics_short), modifier = pill, showIcon = icons, active = lyricsOpen, height = pillHeight, fontSize = pillFont,
                     description = stringResource(if (lyricsOpen) R.string.lyrics_hide else R.string.lyrics_show),
                     onClick = {
-                        tuneOpen = false; queueOpen = false; downloadsOpen = false
+                        tuneOpen = false; queueOpen = false; listOpen = false
                         lyricsOpen = !lyricsOpen
                     }
                 )
@@ -586,7 +602,7 @@ fun CarScreen(
                     active = lyricsOpen,
                     size = iconBtnSize,
                     onClick = {
-                        tuneOpen = false; queueOpen = false; downloadsOpen = false
+                        tuneOpen = false; queueOpen = false; listOpen = false
                         lyricsOpen = !lyricsOpen
                     }
                 )
@@ -606,7 +622,7 @@ fun CarScreen(
             shuffled = shuffled, onToggleShuffle = onToggleShuffle,
             showRepeatAndShuffle = showRepeatAndShuffle,
             onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
-            panelOpen = queueOpen || downloadsOpen || stationsOpen || playlistsOpen || searchOpen
+            panelOpen = queueOpen || listOpen || stationsOpen || playlistsOpen || searchOpen
         ) else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             // Standing/split compacts wave controls into row 1 so cover keeps height and bottom dock never clips
             CarHeader(
@@ -669,7 +685,8 @@ fun CarScreen(
                             } else {
                                 CarNextList(
                                     u = u, modifier = Modifier.weight(1f).fillMaxWidth(), caption = nextCaption, count = queueCount,
-                                    current = currentTrack, upcoming = upcoming, loading = upcomingLoading, onClick = onUpcomingClick
+                                    current = currentTrack, upcoming = upcoming, loading = upcomingLoading, onClick = onUpcomingClick,
+                                    onListClick = onOpenList
                                 )
                             }
                             Spacer(Modifier.height(u(14f)))
@@ -741,7 +758,7 @@ fun CarScreen(
                                             .sizeIn(maxWidth = u(500f), maxHeight = u(500f))
                                             .aspectRatio(1f, matchHeightConstraintsFirst = true)
                                     )
-                                    QueuePill(u, queueCount, onClick = openQueue)
+                                    QueuePills(u, queueCount, onQueue = openQueue, onList = onOpenList, labeled = true)
                                 }
                             } else {
                                 Column(
@@ -758,7 +775,7 @@ fun CarScreen(
                                             .aspectRatio(1f, matchHeightConstraintsFirst = true)
                                     )
                                     // Four small covers exactly as wide as the cover at its full size
-                                    NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(88f), gap = u(16f), maxWidth = u(400f), onClick = onUpcomingClick, onCaptionClick = openQueue)
+                                    NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(88f), gap = u(16f), maxWidth = u(400f), onClick = onUpcomingClick, onCaptionClick = openQueue, onListClick = onOpenList)
                                 }
                             }
                         }
@@ -772,7 +789,7 @@ fun CarScreen(
                 when {
                     tuneOpen && lying -> tunePanel(lyingPanelModifier, lyingPanelWidth >= u(460f))
                     queueOpen && lying -> queuePanel(lyingPanelModifier.fillMaxHeight())
-                    downloadsOpen && lying -> downloadsPanel(lyingPanelModifier.fillMaxHeight())
+                    listOpen && lying -> listPanel(lyingPanelModifier.fillMaxHeight())
                     searchOpen && lying -> searchPanel(lyingPanelModifier.fillMaxHeight())
                     playlists != null && playlistsOpen && lying && currentTrack != null ->
                         CarPlaylistsPanel(u, playlists, currentTrack, lyingPanelModifier.fillMaxHeight(), onClose = { playlistsOpen = false })
@@ -798,7 +815,7 @@ fun CarScreen(
                         targetState = when {
                             tuneOpen -> 1
                             queueOpen -> 2
-                            downloadsOpen -> 3
+                            listOpen -> 3
                             stationsOpen -> 5
                             playlistsOpen -> 6
                             searchOpen -> 7
@@ -812,8 +829,7 @@ fun CarScreen(
                                 // Scrolls inside when the screen lacks height: the controls under it keep their size
                                 1 -> tunePanel(Modifier.fillMaxWidth().then(if (overlay) Modifier.fillMaxHeight() else Modifier.heightIn(max = u(carStandingPanel(470f, standingShort)))), true)
                                 2 -> queuePanel(Modifier.fillMaxWidth().then(panelSize(400f)))
-                                // Taller than the queue: two big rows and the folders under them
-                                3 -> downloadsPanel(Modifier.fillMaxWidth().then(panelSize(470f)))
+                                3 -> listPanel(Modifier.fillMaxWidth().then(panelSize(470f)))
                                 5 -> radio?.let { CarStationsPanel(u, it, Modifier.fillMaxWidth().then(panelSize(470f)), onClose = { stationsOpen = false }) }
                                 7 -> searchPanel(Modifier.fillMaxWidth().then(panelSize(470f)))
                                 6 -> if (playlists != null && currentTrack != null) {
@@ -848,11 +864,11 @@ fun CarScreen(
                         onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
                         beforeDock = when {
                             isRadio && radio != null && !stationsOpen -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { StationsPill(u, radio.favourites.size, onClick = openStations) } } }
-                            isRadio || tuneOpen || downloadsOpen || playlistsOpen || searchOpen -> null
+                            isRadio || tuneOpen || listOpen || playlistsOpen || searchOpen -> null
                             // A narrow split or very compact standing screen hides the four thumbnails so controls keep their room;
                             // standard portrait phones still show NextRow when the user chose it.
-                            withQueue || usableWidth < 340.dp || standingShort > 120f -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QueuePill(u, queueCount, onClick = openQueue) } } }
-                            else -> { { NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(124f), gap = u(16f), onClick = onUpcomingClick, onCaptionClick = openQueue) } }
+                            withQueue || usableWidth < 340.dp || standingShort > 120f -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QueuePills(u, queueCount, onQueue = openQueue, onList = onOpenList, labeled = usableWidth.value / u.factor >= LIST_LABEL_ROOM) } } }
+                            else -> { { NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(124f), gap = u(16f), onClick = onUpcomingClick, onCaptionClick = openQueue, onListClick = onOpenList) } }
                         }
                     )
                 }
@@ -869,7 +885,7 @@ fun CarScreen(
                     .height(u(STRIP_ROW))
                 when {
                     queueOpen -> queuePanel(panelModifier)
-                    downloadsOpen -> downloadsPanel(panelModifier)
+                    listOpen -> listPanel(panelModifier)
                     searchOpen -> searchPanel(panelModifier)
                     stationsOpen && radio != null -> CarStationsPanel(u, radio, panelModifier, onClose = { stationsOpen = false })
                     playlistsOpen && playlists != null && currentTrack != null ->

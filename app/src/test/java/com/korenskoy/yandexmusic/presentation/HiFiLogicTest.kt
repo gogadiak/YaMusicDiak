@@ -195,6 +195,16 @@ class HiFiLogicTest {
         assertEquals("a radio stream wins over the queue source", CarSource.RADIO, carSourceOf(PlaylistSource.VIBE, true))
         assertNull(carSourceOf(PlaylistSource.SEARCH, false))
         assertNull(carSourceOf(PlaylistSource.NONE, false))
+        assertEquals("«Скачанные» lights its own tile, not «Любимое»", CarSource.DOWNLOADED, carSourceOf(PlaylistSource.DOWNLOADED, false))
+    }
+
+    @Test
+    fun `car list opens a row above the playing track`() {
+        val list = listOf(track("1"), track("2"), track("3"), track("4"))
+        assertEquals(2, com.korenskoy.yandexmusic.presentation.car.carListStartIndex(list, "4"))
+        assertEquals("the first track: from the top", 0, com.korenskoy.yandexmusic.presentation.car.carListStartIndex(list, "1"))
+        assertEquals("not in the list: from the top", 0, com.korenskoy.yandexmusic.presentation.car.carListStartIndex(list, "9"))
+        assertEquals(0, com.korenskoy.yandexmusic.presentation.car.carListStartIndex(list, null))
     }
 
     // --- Car timeline ----------------------------------------------------------------------------

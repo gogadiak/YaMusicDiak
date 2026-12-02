@@ -182,6 +182,8 @@ internal fun CarTab(
         // The wave with nothing fetched yet ahead: placeholders keep the row's place
         upcomingLoading = now.source == PlaylistSource.VIBE && track != null && !track.isRadio && upcoming.isEmpty(),
         onUpcomingClick = { viewModel.playTrack(it.idString, queue, source = null, byUser = false) },
+        // «Список»: the whole queue as it plays (the car hides it for the wave and a station)
+        fullList = if (track == null || track.isRadio) emptyList() else queue,
         source = now.source,
         isBuffering = now.isBuffering,
         showClock = showClock,

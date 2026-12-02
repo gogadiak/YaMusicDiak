@@ -118,7 +118,9 @@ internal fun CarQueuePanel(
     upcoming: List<TrackDetailsDto>,
     loading: Boolean,
     onClick: (TrackDetailsDto) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    /** YaMusikDiak: «Весь список» beside «Закрыть»; null — no such button. */
+    onOpenList: (() -> Unit)? = null
 ) {
     val palette = HiFi.palette
     Column(
@@ -133,6 +135,10 @@ internal fun CarQueuePanel(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.car_queue), color = palette.textPrimary, fontSize = u.sp(28f), fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 Text(caption, color = palette.textSecondary, fontSize = u.sp(15f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (onOpenList != null) {
+                ListPill(u, labeled = true, height = u(56f), onClick = onOpenList)
+                Spacer(Modifier.width(u(12f)))
             }
             Box(
                 Modifier
@@ -178,7 +184,9 @@ internal fun CarNextList(
     current: TrackDetailsDto?,
     upcoming: List<TrackDetailsDto>,
     loading: Boolean,
-    onClick: (TrackDetailsDto) -> Unit
+    onClick: (TrackDetailsDto) -> Unit,
+    /** YaMusikDiak: «Список ›» at the end of the header; null — no such button. */
+    onListClick: (() -> Unit)? = null
 ) {
     val palette = HiFi.palette
     Column(modifier) {
@@ -190,6 +198,10 @@ internal fun CarNextList(
             if (upcoming.isNotEmpty()) {
                 Spacer(Modifier.width(u(12f)))
                 Text(count, color = palette.textTertiary, fontSize = u.sp(15f), maxLines = 1)
+            }
+            if (onListClick != null) {
+                Spacer(Modifier.width(u(12f)))
+                ListCaption(u, fontSize = u.sp(14f), onClick = onListClick)
             }
         }
         val shape = RoundedCornerShape(u(30f))
@@ -221,7 +233,7 @@ internal fun CarNextList(
 }
 
 @Composable
-private fun QueueRow(u: Scale, track: TrackDetailsDto, isCurrent: Boolean, onClick: (() -> Unit)?) {
+internal fun QueueRow(u: Scale, track: TrackDetailsDto, isCurrent: Boolean, onClick: (() -> Unit)?) {
     val context = LocalContext.current
     val palette = HiFi.palette
     val title = track.title ?: stringResource(R.string.bez_nazvaniya)
@@ -294,7 +306,9 @@ internal fun NextRow(
     gap: Dp,
     maxWidth: Dp = Dp.Infinity,
     onClick: (TrackDetailsDto) -> Unit,
-    onCaptionClick: (() -> Unit)? = null
+    onCaptionClick: (() -> Unit)? = null,
+    /** YaMusikDiak: «Список ›» at the right of the caption; null — none. */
+    onListClick: (() -> Unit)? = null
 ) {
     if (tracks.isEmpty() && !loading) return
     val palette = HiFi.palette
@@ -303,21 +317,30 @@ internal fun NextRow(
         val n = CAR_NEXT_COUNT
         val card = ((androidx.compose.ui.unit.min(this.maxWidth, limit) - gap * (n - 1)) / n).coerceAtMost(maxCard)
         Column(Modifier.width(card * n + gap * (n - 1))) {
-            Text(
-                caption.uppercase() + if (onCaptionClick != null) " ›" else "",
-                color = palette.textSecondary,
-                fontSize = u.sp(13f),
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.16.em,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (onCaptionClick != null) {
-                    Modifier
-                        .clip(RoundedCornerShape(u(8f)))
-                        .clickable(role = Role.Button, onClick = onCaptionClick)
-                        .padding(vertical = u(4f))
-                } else Modifier
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    caption.uppercase() + if (onCaptionClick != null) " ›" else "",
+                    color = palette.textSecondary,
+                    fontSize = u.sp(13f),
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.16.em,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).then(
+                        if (onCaptionClick != null) {
+                            Modifier
+                                .clip(RoundedCornerShape(u(8f)))
+                                .clickable(role = Role.Button, onClick = onCaptionClick)
+                                .padding(vertical = u(4f))
+                        } else Modifier
+                    )
+                )
+                if (onListClick != null) {
+                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(u(12f)))
+                    ListCaption(u, fontSize = u.sp(13f), onClick = onListClick)
+                }
+            }
             Spacer(Modifier.height(u(10f)))
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 repeat(n) { slot ->

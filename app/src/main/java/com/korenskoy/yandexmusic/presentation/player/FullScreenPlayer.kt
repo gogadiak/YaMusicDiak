@@ -84,6 +84,7 @@ fun playerSourceLabelRes(source: PlaylistSource, isRadio: Boolean): Int? = when 
     source == PlaylistSource.TRENDS -> R.string.car_source_hits
     source == PlaylistSource.LIBRARY -> R.string.library_title
     source == PlaylistSource.DEVICE -> R.string.local_title
+    source == PlaylistSource.DOWNLOADED -> R.string.library_downloaded
     else -> null
 }
 

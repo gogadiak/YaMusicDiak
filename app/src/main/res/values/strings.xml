@@ -563,6 +563,8 @@
     <string name="car_queue_more">дальше %1$s</string>
     <string name="car_queue_now">СЕЙЧАС</string>
     <string name="car_queue_empty">Дальше пока ничего нет</string>
+    <string name="car_list">Список</string>
+    <string name="car_list_all">Весь список</string>
     <!-- Music on the device: the phone, the SD card, flash drives -->
     <string name="local_title">Музыка с устройства</string>
     <string name="local_unknown_artist">Неизвестный исполнитель</string>

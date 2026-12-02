@@ -6,7 +6,9 @@ import com.korenskoy.yandexmusic.domain.model.RepeatMode
 enum class PlaylistSource {
     LIBRARY, VIBE, SEARCH, TRENDS, RADIO, NONE,
     /** The user's own music on the device ("Музыка с устройства"). */
-    DEVICE
+    DEVICE,
+    /** YaMusikDiak: «Скачанные» — what is downloaded, so the car lights its own tile, not «Любимое». */
+    DOWNLOADED
 }
 
 /** Sleep timer: either a moment in [android.os.SystemClock.elapsedRealtime] time or "at the end of this track". */

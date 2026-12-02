@@ -489,7 +489,7 @@ class MainViewModel @Inject constructor(
         val downloaded = downloadedTracks.value
         downloaded.firstOrNull()?.let {
             playRequests.userStarted()
-            playbackController.playTrack(it.idString, downloaded, PlaylistSource.LIBRARY)
+            playbackController.playTrack(it.idString, downloaded, PlaylistSource.DOWNLOADED)
         }
     }
 
