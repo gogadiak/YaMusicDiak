@@ -338,14 +338,6 @@ fun CarScreen(
     }
     val openQueueOrList = { if (canList && listTab) openList() else openQueue() }
     val onOpenList: (() -> Unit)? = if (canList) ({ chooseTab(true) }) else null
-    val panelTabs: (@Composable RowScope.() -> Unit)? = if (canList) {
-        {
-            CarPanelTabs(
-                u, listSelected = listOpen, queueCount = upcoming.size, listCount = fullList.size,
-                onQueue = { chooseTab(false) }, onList = { chooseTab(true) }, modifier = Modifier.weight(1f)
-            )
-        }
-    } else null
     val active = carSourceOf(source, isRadio)
     val nextCaption = when {
         source == PlaylistSource.VIBE && trackWaveSeed != null -> stringResource(R.string.car_next_track_wave)
@@ -535,6 +527,14 @@ fun CarScreen(
         // "Очередь": what plays now and what follows, in rows big enough to hit while parked; a tap plays it
         val queueCaption = listOf(sourceLabel, stringResource(R.string.car_queue_more, russianQuantityString(upcoming.size, R.string.tracks_count_one, R.string.tracks_count_few, R.string.tracks_count_many)))
             .filter { it.isNotBlank() }.joinToString(" · ")
+        val panelTabs: (@Composable RowScope.() -> Unit)? = if (canList) {
+            {
+                CarPanelTabs(
+                    u, listSelected = listOpen, queueCount = upcoming.size, listCount = fullList.size,
+                    onQueue = { chooseTab(false) }, onList = { chooseTab(true) }, modifier = Modifier.weight(1f)
+                )
+            }
+        } else null
         val queuePanel: @Composable (Modifier) -> Unit = { panelModifier ->
             CarQueuePanel(
                 u = u, modifier = panelModifier, caption = queueCaption, current = currentTrack, upcoming = upcoming, loading = upcomingLoading,
