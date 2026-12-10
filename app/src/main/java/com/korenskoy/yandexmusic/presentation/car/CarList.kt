@@ -93,7 +93,8 @@ internal fun CarPanelTabs(
     modifier: Modifier = Modifier
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(u(8f)), verticalAlignment = Alignment.CenterVertically) {
-        CarTab(u, stringResource(R.string.car_queue) + " · " + queueCount, selected = !listSelected, onClick = onQueue, modifier = Modifier.weight(1f, fill = false))
+        // The queue's tab is short and keeps its width; the list's takes the rest (500 wide: both whole)
+        CarTab(u, stringResource(R.string.car_queue) + " · " + queueCount, selected = !listSelected, onClick = onQueue, modifier = Modifier)
         CarTab(u, stringResource(R.string.car_list_all) + " · " + listCount, selected = listSelected, onClick = onList, modifier = Modifier.weight(1f, fill = false))
     }
 }
@@ -107,13 +108,13 @@ private fun CarTab(u: Scale, label: String, selected: Boolean, onClick: () -> Un
             .then(if (selected) Modifier.hifiAnodized(CircleShape) else Modifier.hifiGlass(CircleShape, fill = palette.pillFill, border = palette.glassBorder))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = u(22f)),
+            .padding(horizontal = u(18f)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             label,
             color = if (selected) palette.onMetal else palette.textSecondary,
-            fontSize = u.sp(19f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+            fontSize = u.sp(18f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
     }
 }
