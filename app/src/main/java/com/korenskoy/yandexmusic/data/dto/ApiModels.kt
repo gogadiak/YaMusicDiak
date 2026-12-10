@@ -136,7 +136,9 @@ data class TrackDetailsDto(
     /** Whether the open "supplement" method has the words of the track; null when the server did not say. */
     @SerialName("lyricsAvailable") val lyricsAvailable: Boolean? = null,
     /** The newer words, only behind a signed method this app does not use: read, never relied on. */
-    @SerialName("lyricsInfo") val lyricsInfo: LyricsInfoDto? = null
+    @SerialName("lyricsInfo") val lyricsInfo: LyricsInfoDto? = null,
+    /** Canonical track id shared across single/album/deluxe/compilation releases. */
+    @SerialName("realId") val realId: String? = null
 ) {
     /**
      * The words can be had (true), cannot (false), the server did not say (null: ask). Only [lyricsAvailable]
@@ -432,6 +434,46 @@ data class RotorSettingsDto(
 data class RotorSequenceItemDto(
     @SerialName("track") val track: TrackDetailsDto? = null,
     @SerialName("liked") val liked: Boolean? = null
+)
+
+@Serializable
+data class RotorSessionNewRequest(
+    @SerialName("seeds") val seeds: List<String>,
+    @SerialName("queue") val queue: List<String> = emptyList(),
+    @SerialName("includeTracksInResponse") val includeTracksInResponse: Boolean = true,
+    @SerialName("includeWaveModel") val includeWaveModel: Boolean = false,
+    @SerialName("interactive") val interactive: Boolean = true,
+    @SerialName("child") val child: Boolean = false,
+    @SerialName("allowExplicit") val allowExplicit: Boolean = true
+)
+
+@Serializable
+data class RotorSessionTracksRequest(
+    @SerialName("queue") val queue: List<String> = emptyList()
+)
+
+@Serializable
+data class RotorSessionFeedbackEvent(
+    @SerialName("type") val type: String,
+    @SerialName("timestamp") val timestamp: String,
+    @SerialName("trackId") val trackId: String? = null,
+    @SerialName("totalPlayedSeconds") val totalPlayedSeconds: Double? = null
+)
+
+@Serializable
+data class RotorSessionFeedbackRequest(
+    @SerialName("event") val event: RotorSessionFeedbackEvent,
+    @SerialName("batchId") val batchId: String? = null,
+    @SerialName("from") val from: String? = null
+)
+
+@Serializable
+data class RotorSessionResponseDto(
+    @SerialName("radioSessionId") val radioSessionId: String? = null,
+    @SerialName("batchId") val batchId: String? = null,
+    @SerialName("sequence") val sequence: List<RotorSequenceItemDto> = emptyList(),
+    @SerialName("terminated") val terminated: Boolean = false,
+    @SerialName("unknownSession") val unknownSession: Boolean = false
 )
 
 @Serializable

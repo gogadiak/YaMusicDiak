@@ -3,7 +3,9 @@ package com.korenskoy.yandexmusic.data.reserve
 import android.util.Log
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager.ResolvedStream
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Fills the road reserve along the way: one track at a time, while the music plays and the link is good.
@@ -28,16 +31,23 @@ internal class ReserveKeeper(
     private val moreTracks: () -> List<TrackDetailsDto>,
     private val isDownloaded: (String) -> Boolean,
     private val fetchMore: suspend () -> Boolean,
-    private val onStored: (TrackDetailsDto) -> Unit
+    private val onStored: (TrackDetailsDto) -> Unit,
+    private val resolveTrack: (suspend (TrackDetailsDto) -> ResolvedStream?)? = null,
+    private val protectedWindow: () -> Pair<Set<String>, Set<String>> = { emptySet<String>() to emptySet() },
+    private val isCompatibleSound: () -> Boolean = { false },
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private var filling: Job? = null
 
     fun start() {
         scope.launch {
             limitMb.distinctUntilChanged().collectLatest { mb ->
-                // A smaller limit applies at once, except to what is about to play
-                reserve.makeRoom(mb.toBytes(), 0L, keepFor(mb))
-                if (mb <= 0) reserve.clear()
+                // A smaller limit applies at once, except to what is about to play and protected history window
+                val (hard, soft) = keepSetsFor(mb)
+                withContext(ioDispatcher) {
+                    reserve.makeRoomWithWindow(mb.toBytes(), 0L, hard, soft, allowEvictSoft = false)
+                    if (mb <= 0) reserve.clear()
+                }
             }
         }
         scope.launch {
@@ -46,7 +56,7 @@ internal class ReserveKeeper(
                 .collectLatest { mb ->
                     if (mb > 0) {
                         filling?.cancel()
-                        filling = scope.launch { fill(mb.toBytes()) }
+                        filling = scope.launch(ioDispatcher) { fill(mb.toBytes()) }
                     } else {
                         // Track changes flicker the playing state: a download in progress is worth keeping
                         delay(STOP_GRACE_MS)
@@ -56,13 +66,14 @@ internal class ReserveKeeper(
         }
     }
 
-    private suspend fun fill(limitBytes: Long) {
+    private suspend fun fill(limitBytes: Long) = withContext(ioDispatcher) {
         val failed = mutableSetOf<String>()
         var askedForMore = false
         while (true) {
+            val estBytes = estimatedTrackBytes()
             val track = nextTrack(failed)
             if (track == null) {
-                if (!askedForMore && reserve.usedBytes.value + ReservePolicy.AVERAGE_TRACK_BYTES <= limitBytes) {
+                if (!askedForMore && reserve.usedBytes.value + estBytes <= limitBytes) {
                     askedForMore = true
                     if (runCatching { fetchMore() }.getOrDefault(false)) continue
                 }
@@ -71,17 +82,20 @@ internal class ReserveKeeper(
                 continue
             }
             val minFree = if (reserve.onDrive) MIN_FREE_DRIVE_BYTES else MIN_FREE_BYTES
-            if (reserve.freeBytes() < minFree ||
-                !reserve.makeRoom(limitBytes, ReservePolicy.AVERAGE_TRACK_BYTES, upcomingIds())
+            val free = reserve.freeBytes()
+            val (hardKeep, softKeep) = keepWindow()
+            if ((free in 1L until minFree) ||
+                !reserve.makeRoomWithWindow(limitBytes, estBytes, hardKeep, softKeep, allowEvictSoft = false)
             ) {
                 delay(IDLE_MS)
                 continue
             }
-            val stream = resolve(track.idString)
+            val stream = resolveTrack?.invoke(track) ?: resolve(track.idString)
             val stored = stream != null && reserve.store(track, stream, streamNeedsTheLine)
             if (stored) {
-                // A big track can run past the estimate; then it does not stay at the cost of what comes next
-                if (!reserve.makeRoom(limitBytes, 0L, upcomingIds())) {
+                // Re-check quota keeping current + 2-3 tracks back + upcoming intact
+                val (postHard, postSoft) = keepWindow()
+                if (!reserve.makeRoomWithWindow(limitBytes, 0L, postHard, postSoft, allowEvictSoft = false)) {
                     reserve.remove(track.idString)
                     failed += track.idString
                 }
@@ -95,15 +109,25 @@ internal class ReserveKeeper(
         }
     }
 
+    private fun estimatedTrackBytes(): Long =
+        if (isCompatibleSound()) COMPATIBLE_ESTIMATE_BYTES else FLAC_ESTIMATE_BYTES
+
     private fun nextTrack(failed: Set<String>): TrackDetailsDto? =
         (upcoming().asSequence() + moreTracks().asSequence()).firstOrNull { track ->
             val id = track.idString
             !track.isRadio && id.isNotEmpty() && id !in failed && !reserve.has(id) && !isDownloaded(id)
         }
 
-    private fun upcomingIds(): Set<String> = upcoming().mapTo(mutableSetOf()) { it.idString }
+    private fun upcomingIds(): Set<String> = upcoming().take(UPCOMING_KEEP_COUNT).mapTo(mutableSetOf()) { it.idString }
 
-    private fun keepFor(mb: Int): Set<String> = if (mb > 0) upcomingIds() else emptySet()
+    private fun keepWindow(): Pair<Set<String>, Set<String>> {
+        val (hard, prevAndNext) = protectedWindow()
+        val combinedSoft = prevAndNext + upcomingIds()
+        return hard to combinedSoft
+    }
+
+    private fun keepSetsFor(mb: Int): Pair<Set<String>, Set<String>> =
+        if (mb > 0) keepWindow() else (emptySet<String>() to emptySet())
 
     private fun Int.toBytes(): Long = this * 1024L * 1024L
 
@@ -113,7 +137,10 @@ internal class ReserveKeeper(
         const val IDLE_MS = 60_000L
         const val BETWEEN_TRACKS_MS = 1_000L
         const val AFTER_FAILURE_MS = 30_000L
-        const val MIN_FREE_BYTES = 512L * 1024L * 1024L
-        const val MIN_FREE_DRIVE_BYTES = 256L * 1024L * 1024L
+        const val MIN_FREE_BYTES = 128L * 1024L * 1024L
+        const val MIN_FREE_DRIVE_BYTES = 64L * 1024L * 1024L
+        const val UPCOMING_KEEP_COUNT = 2
+        const val FLAC_ESTIMATE_BYTES = 30L * 1024L * 1024L
+        const val COMPATIBLE_ESTIMATE_BYTES = 6L * 1024L * 1024L
     }
 }
