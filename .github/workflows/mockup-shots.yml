@@ -1,0 +1,30 @@
+name: Mockup shots (Leopard 5)
+
+# Branch mockup-shots only: renders «В авто» at 2560×1440 for the HTML mockup; no APK, no release.
+on:
+  push:
+    branches: [mockup-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - run: chmod +x gradlew
+      - name: Render
+        env:
+          LEOPARD_SHOTS: '1'
+        run: ./gradlew testDebugUnitTest --no-daemon --tests 'com.korenskoy.yandexmusic.presentation.LeopardShots'
+      - name: Commit the renders to this branch
+        run: |
+          mkdir -p mockup/leopard && cp app/build/leopard/*.png mockup/leopard/
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add mockup/leopard && git commit -m "Renders [skip ci]" && git pull --rebase && git push
