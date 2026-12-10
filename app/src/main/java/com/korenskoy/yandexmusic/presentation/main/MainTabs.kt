@@ -2,6 +2,7 @@ package com.korenskoy.yandexmusic.presentation.main
 
 import com.korenskoy.yandexmusic.presentation.car.CarSearch
 
+import androidx.activity.compose.LocalActivity
 import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
 import com.korenskoy.yandexmusic.data.player.VoicePhrase
@@ -71,6 +72,8 @@ private val WAVE_ALONE_BOTTOM = 100.dp
 internal fun CarTab(
     viewModel: MainViewModel,
     radioVm: RadioViewModel,
+    searchVm: SearchViewModel,
+    catalogVm: CatalogViewModel,
     now: NowPlaying,
     progress: () -> Long,
     isLandscape: Boolean,
@@ -150,6 +153,7 @@ internal fun CarTab(
             onToggleLike = { viewModel.toggleLike(it) }
         )
     }
+    val sessionRestored by viewModel.isSessionRestored.collectAsStateWithLifecycle()
     val track = now.track
     // What will really play next, by the player's own rule (explicit passed over, a playlist goes on from its start)
     val upcoming = remember(queue, now.trackId, now.source, skipExplicit, skipAi, aiMarks, track?.isRadio) {
@@ -204,7 +208,8 @@ internal fun CarTab(
         isLiked = if (onAir != null) onAir in favouriteStations else now.trackId?.let { it in now.likedTrackIds } == true,
         onOpenSettings = { showSettings = true },
         search = carSearch,
-        onShareClick = onShare
+        onShareClick = onShare,
+        sessionRestored = sessionRestored
     )
 }
 
@@ -237,7 +242,8 @@ internal fun settingsHost(
         updateStatus = updateStatusMessage,
         crashReports = crashReports.size
     )
-    val settingsActions = remember(settingsVm, accountVm, updateVm, viewModel) {
+    val activity = LocalActivity.current
+    val settingsActions = remember(settingsVm, accountVm, updateVm, viewModel, activity) {
         SettingsActions(
             onAccountManagement = { },
             onAddAccount = onAddAccount,
@@ -247,8 +253,8 @@ internal fun settingsHost(
             onCompatibleSoundChange = settingsVm::setCompatibleSound,
             onCrossfadeChange = settingsVm::setCrossfade,
             onNormalizeVolumeChange = settingsVm::setNormalizeVolume,
-            onOpenEqualizer = settingsVm::openEqualizer,
-            equalizer = settingsVm.equalizerActions,
+            onOpenEqualizer = { settingsVm.openEqualizer(activity) },
+            equalizer = settingsVm.equalizerActions.copy(onOpenSystem = { settingsVm.openEqualizer(activity) }),
             onRefreshEqualizer = settingsVm::refreshEqualizer,
             onSmoothPlaybackChange = settingsVm::setSmoothPlayback,
             onShareJournal = settingsVm::shareJournal,
@@ -290,7 +296,8 @@ internal fun settingsHost(
             onPauseOnHeadUnitSleepChange = settingsVm::setPauseOnHeadUnitSleep,
             onCensorBypassChange = settingsVm::setCensorBypassEnabled,
             onRefreshCensorBypass = settingsVm::refreshCensorBypass,
-            onSafeInsetsChange = settingsVm::setSafeInsets
+            onSafeInsetsChange = settingsVm::setSafeInsets,
+            onClearStorageError = settingsVm::clearStorageError
         )
     }
     return settings to settingsActions

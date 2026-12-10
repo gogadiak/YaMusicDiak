@@ -1,9 +1,18 @@
 package com.korenskoy.yandexmusic.di
 
 import android.os.SystemClock
+import com.korenskoy.yandexmusic.data.player.AudioFocusBridge
 import com.korenskoy.yandexmusic.data.player.AudioOutputs
 import com.korenskoy.yandexmusic.data.player.AudioFlow
+import com.korenskoy.yandexmusic.data.player.BoostConfig
+import com.korenskoy.yandexmusic.data.player.LoudnessBoostProcessor
+import com.korenskoy.yandexmusic.data.player.ReadThroughCacheDataSourceFactory
+import com.korenskoy.yandexmusic.data.reserve.ProtectedCacheWindow
+import com.korenskoy.yandexmusic.data.reserve.RoadReserve
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import java.util.concurrent.atomic.AtomicReference
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.audio.AudioSink
 import com.korenskoy.yandexmusic.data.player.eq.EqualizerProcessor
 import com.korenskoy.yandexmusic.data.player.eq.EqSettings
@@ -57,13 +66,34 @@ object PlayerModule {
         DefaultTrackSelector.Parameters.Builder(context).setForceHighestSupportedBitrate(true).build()
     )
 
-    private fun createConfiguredExoPlayer(context: Context, audioSessionId: Int, card: CardStorage, renewal: Renewal, eq: () -> EqSettings, flow: AudioFlow): ExoPlayer =
-        createConfiguredExoPlayer(context, card, renewal, eq, flow).apply { if (audioSessionId > 0) setAudioSessionId(audioSessionId) }
+    private fun createConfiguredExoPlayer(
+        context: Context,
+        audioSessionId: Int,
+        streamClient: OkHttpClient,
+        readThroughFactory: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory,
+        card: CardStorage,
+        renewal: Renewal,
+        eq: () -> EqSettings,
+        flow: AudioFlow,
+        boostRef: AtomicReference<BoostConfig>
+    ): ExoPlayer =
+        createConfiguredExoPlayer(context, streamClient, readThroughFactory, card, renewal, eq, flow, boostRef).apply {
+            if (audioSessionId > 0) setAudioSessionId(audioSessionId)
+        }
 
     /** How a link that ran out mid-track is renewed, and who is told. */
     private class Renewal(val renew: (String) -> Uri?, val onRenewed: (String) -> Unit)
 
-    private fun createConfiguredExoPlayer(context: Context, card: CardStorage, renewal: Renewal, eq: () -> EqSettings, flow: AudioFlow): ExoPlayer {
+    private fun createConfiguredExoPlayer(
+        context: Context,
+        streamClient: OkHttpClient,
+        readThroughFactory: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory,
+        card: CardStorage,
+        renewal: Renewal,
+        eq: () -> EqSettings,
+        flow: AudioFlow,
+        boostRef: AtomicReference<BoostConfig>
+    ): ExoPlayer {
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -84,22 +114,31 @@ object PlayerModule {
 
         // The app's own equalizer sits in the audio path of each player: every source, the crossfade too
         val renderersFactory = object : DefaultRenderersFactory(context) {
+            @Suppress("DEPRECATION")
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(arrayOf(EqualizerProcessor(eq) { flow.fed(SystemClock.elapsedRealtime()) }))
+                    .setAudioTrackBufferSizeProvider(audioTrackBufferSizeProvider())
+                    .setAudioProcessors(
+                        arrayOf(
+                            LoudnessBoostProcessor(boostRef),
+                            EqualizerProcessor(eq) { flow.fed(SystemClock.elapsedRealtime()) }
+                        )
+                    )
                     .build()
         }
             .setMediaCodecSelector(audioSoftwareCodecSelector)
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
 
-        val encrawDataSourceFactory = EncrawDataSourceFactory(context)
-        // Encrypted tracks on the SD card are read through their own source; everything else as before
-        val cardAware = CardAwareDataSourceFactory(encrawDataSourceFactory, card)
-        // A link that ran out while the connection was broken is renewed, the download goes on from the same byte
-        val mediaSourceFactory = DefaultMediaSourceFactory(LinkRenewal(cardAware, renewal.renew, renewal.onRenewed))
+        val encrawDataSourceFactory = EncrawDataSourceFactory(context, streamClient)
+        // A link that ran out while the connection was broken is renewed inside ReadThrough so ReadThrough sees decrypted bytes
+        val renewingFactory = LinkRenewal(encrawDataSourceFactory, renewal.renew, renewal.onRenewed)
+        val cachedFactory = readThroughFactory(renewingFactory)
+        // Encrypted tracks on the SD card are read through their own source; HTTP streams go through ReadThrough -> LinkRenewal -> Encraw
+        val cardAware = CardAwareDataSourceFactory(cachedFactory, card)
+        val mediaSourceFactory = DefaultMediaSourceFactory(cardAware)
             // A broken download is retried while the music plays on from what is ahead
             .setLoadErrorHandlingPolicy(PlaybackBuffering.PatientLoadErrors())
 
@@ -140,6 +179,20 @@ object PlayerModule {
         }?.toUri()
     }
 
+    internal const val AUDIO_TRACK_MIN_PCM_BUFFER_US = 300_000
+    internal const val AUDIO_TRACK_MAX_PCM_BUFFER_US = 750_000
+    internal const val AUDIO_TRACK_PCM_MULTIPLICATION_FACTOR = 2
+
+    /** Balanced AudioTrack buffer prevents 4x PCM bloat and 349ms feed stalls on Xiaomi Android 16 + Bluetooth A2DP (#6). */
+    @OptIn(UnstableApi::class)
+    @Suppress("DEPRECATION")
+    internal fun audioTrackBufferSizeProvider(): DefaultAudioTrackBufferSizeProvider =
+        DefaultAudioTrackBufferSizeProvider.Builder()
+            .setMinPcmBufferDurationUs(AUDIO_TRACK_MIN_PCM_BUFFER_US)
+            .setMaxPcmBufferDurationUs(AUDIO_TRACK_MAX_PCM_BUFFER_US)
+            .setPcmBufferMultiplicationFactor(AUDIO_TRACK_PCM_MULTIPLICATION_FACTOR)
+            .build()
+
     private const val RENEW_TIMEOUT_MS = 15_000L
 
     @Provides
@@ -151,8 +204,12 @@ object PlayerModule {
         wakeLockHelper: PlaybackWakeLockHelper,
         equalizer: SystemEqualizer,
         appEqualizer: AppEqualizer,
+        audioFocusBridge: AudioFocusBridge,
         card: CardStorage,
+        reserve: RoadReserve,
+        protectedWindow: ProtectedCacheWindow,
         journal: PlaybackJournal,
+        @StreamClient streamClient: OkHttpClient,
         @UpdateClient artworkClient: OkHttpClient
     ): PlayerRepository {
         val renewal = Renewal(
@@ -161,9 +218,23 @@ object PlayerModule {
         )
         val eq = { appEqualizer.current }
         val flows = listOf(AudioFlow(), AudioFlow())
-        val playerA = createConfiguredExoPlayer(context, equalizer.audioSessionId, card, renewal, eq, flows[0])
-        val playerB = createConfiguredExoPlayer(context, equalizer.audioSessionId, card, renewal, eq, flows[1])
-        equalizer.announce()
+        val boostRefs = listOf(AtomicReference(BoostConfig()), AtomicReference(BoostConfig()))
+        val readThroughWrap: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory = { upstream ->
+            ReadThroughCacheDataSourceFactory(upstream, reserve, downloadManager, preloadManager, protectedWindow)
+        }
+        val eqListener = object : AnalyticsListener {
+            override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
+                if (audioSessionId > 0) equalizer.updateSessionId(audioSessionId)
+            }
+
+            override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+                audioFocusBridge.onAudioTrackInitialized()
+            }
+        }
+        val playerA = createConfiguredExoPlayer(context, equalizer.audioSessionId, streamClient, readThroughWrap, card, renewal, eq, flows[0], boostRefs[0])
+            .apply { addAnalyticsListener(eqListener) }
+        val playerB = createConfiguredExoPlayer(context, equalizer.audioSessionId, streamClient, readThroughWrap, card, renewal, eq, flows[1], boostRefs[1])
+            .apply { addAnalyticsListener(eqListener) }
         return PlayerRepositoryImpl(
             playerA, playerB, downloadManager, preloadManager, wakeLockHelper, journal,
             readArtwork = { uri -> context.contentResolver.openInputStream(uri.toUri())?.use { it.readBytes() } },
@@ -180,7 +251,8 @@ object PlayerModule {
                         bytes.takeIf { it.isNotEmpty() && it.size <= 512 * 1024 }
                     }
                 }.getOrNull()
-            }
+            },
+            boostRefs = boostRefs
         )
     }
 

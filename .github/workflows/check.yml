@@ -1,0 +1,24 @@
+name: Check (work branches)
+
+# Any branch but main: compile and run the unit tests; no APK, no release.
+on:
+  push:
+    branches-ignore: [main, mockup-shots]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - run: chmod +x gradlew
+      - name: Compile and test
+        run: ./gradlew testDebugUnitTest --no-daemon --continue
+      - name: Failed tests
+        if: failure()
+        run: |
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do grep -l '<failure' "$f" >/dev/null 2>&1 && grep -A3 '<failure' "$f" | head -12; done || true

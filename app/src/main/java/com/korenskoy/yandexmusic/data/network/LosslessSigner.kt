@@ -6,31 +6,23 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Generates cryptographic signatures for private Yandex Music endpoints,
- * notably `/get-file-info` for Lossless (FLAC) streams.
- *
- * Supports multiple official client profiles:
- * - Android client (primary, matching OAuth client_id)
- * - Desktop Windows client (fallback)
- * - Web Next client (unencrypted raw stream fallback)
+ * Generates HMAC-SHA256 request signatures for file-info and lyrics endpoints.
+ * YaMusikDiak: the public client keys stay in the code (as before 1.17.2), so the build needs no extra secrets.
  */
 object LosslessSigner {
 
-    // Android client signing key (from official Yandex Music Android client)
     val ANDROID_SIGN_KEY: String = String(
         charArrayOf('p', '9', '3', 'j', 'h', 'g', 'h', '6', '8', '9', 'S', 'B', 'R', 'e', 'K', '6', 'g', 'h', 't', 'w', '6', '2')
     )
     const val ANDROID_CLIENT = "YandexMusicAndroid/24023621"
     const val ANDROID_USER_AGENT = "YandexMusic/2024.01.0 (Android)"
 
-    // Desktop client HMAC sign key
     val DESKTOP_SIGN_KEY: String = String(
         charArrayOf('k', 'z', 'q', 'U', '4', 'X', 'h', 'f', 'C', 'a', 'Y', '6', 'B', '6', 'J', 'T', 'H', 'O', 'D', 'e', 'q', '5')
     )
     const val DESKTOP_CLIENT = "YandexMusicDesktopAppWindows/5.95.0"
     const val DESKTOP_USER_AGENT = "Yandex-Music-API"
 
-    // Web Next client key
     val WEB_SIGN_KEY: String = String(
         charArrayOf('7', 't', 'v', 'S', 'm', 'F', 'b', 'y', 'f', '5', 'h', 'J', 'n', 'I', 'H', 'h', 'C', 'i', 'm', 'D', 'D', 'D')
     )
@@ -152,9 +144,10 @@ object LosslessSigner {
         quality: String = "lossless",
         codecs: String = DEFAULT_CODECS,
         transport: String = TRANSPORT,
-        tsSeconds: Long = System.currentTimeMillis() / 1000L,
+        tsSeconds: Long = TimeSync.currentTimestampSec(),
         key: String = ANDROID_SIGN_KEY
     ): FileInfoSign {
+        if (key.isBlank()) return FileInfoSign(ts = tsSeconds, sign = "")
         val cleanCodecs = codecs.replace(",", "")
         val message = "$tsSeconds$numericTrackId$quality$cleanCodecs$transport"
 
@@ -178,9 +171,10 @@ object LosslessSigner {
      */
     fun signLyrics(
         trackId: String,
-        tsSeconds: Long = System.currentTimeMillis() / 1000L,
+        tsSeconds: Long = TimeSync.currentTimestampSec(),
         key: String = ANDROID_SIGN_KEY
     ): FileInfoSign {
+        if (key.isBlank()) return FileInfoSign(ts = tsSeconds, sign = "")
         val cleanId = trackId.substringBefore(':').trim()
         val message = "$cleanId$tsSeconds"
 

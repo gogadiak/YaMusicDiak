@@ -38,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 /**
@@ -46,6 +47,7 @@ import kotlin.math.abs
  * two-row fallback reserved for narrow split windows).
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class)
 class CarHarmonyTest {
 
@@ -199,5 +201,23 @@ class CarHarmonyTest {
             "Narrow scaled split should stack reactions below Play: playY=${playSplit.center.y} likeY=${likeSplit.center.y}",
             likeSplit.center.y - playSplit.center.y > 40f
         )
+    }
+
+    @Test
+    fun split7030StandingKeepsRichCoverOneRowControls() {
+        val app = RuntimeEnvironment.getApplication()
+        renderCar("w576dp-h720dp-port-mdpi", landscape = false, underCover = CarUnderCover.QUEUE)
+        val cover = compose.onNodeWithContentDescription("От большого ума").fetchSemanticsNode().rect()
+        val play = compose.onNodeWithContentDescription(app.getString(R.string.cd_vosproizvedenie_ili_pauza)).fetchSemanticsNode().rect()
+        val prev = compose.onNodeWithContentDescription(app.getString(R.string.cd_predyduschiy_trek)).fetchSemanticsNode().rect()
+        val next = compose.onNodeWithContentDescription(app.getString(R.string.cd_sleduyuschiy_trek)).fetchSemanticsNode().rect()
+        val like = compose.onNodeWithContentDescription(app.getString(R.string.cd_nravitsya)).fetchSemanticsNode().rect()
+        val radioDock = compose.onNodeWithText(app.getString(R.string.car_source_radio)).fetchSemanticsNode().rect()
+
+        assertTrue("70/30 split cover should stay large (~260 dp >= 220 dp), got ${cover.width}", cover.width >= 220f)
+        assertTrue("70/30 split keeps controls in 1 row: playY=${play.center.y} likeY=${like.center.y}", abs(play.center.y - like.center.y) < 16f)
+        assertTrue("Prev and Play must not overlap: prevRight=${prev.right} playLeft=${play.left}", play.left >= prev.right - 2f)
+        assertTrue("Play and Next must not overlap: playRight=${play.right} nextLeft=${next.left}", next.left >= play.right - 2f)
+        assertTrue("Bottom dock must fit inside 720 dp height: radioBottom=${radioDock.bottom}", radioDock.bottom <= 720f)
     }
 }

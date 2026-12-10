@@ -11,6 +11,7 @@ import com.korenskoy.yandexmusic.domain.model.CarLayout
 import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.util.Log
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -255,7 +256,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setCrossfade(seconds: Int) = save { setCrossfadeSeconds(seconds) }
     fun setNormalizeVolume(enabled: Boolean) = save { setNormalizeVolume(enabled) }
-    fun openEqualizer() = equalizer.open()
+    fun openEqualizer(activity: Activity? = null) = equalizer.open(activity)
 
     /**
      * The app's own equalizer: each change goes straight to it, in the order made (a drag sends many; on a pool of
@@ -290,7 +291,8 @@ class SettingsViewModel @Inject constructor(
                 "Эквалайзер: " + if (eq.settings.enabled) "включён (" + (eq.preset?.name ?: "своя настройка") + ")" else "выключен",
                 "Кроссфейд: " + if (s.crossfadeSeconds == 0) "выкл" else "${s.crossfadeSeconds} с",
                 "Выравнивание громкости: " + if (s.normalizeVolume) "вкл" else "выкл",
-                "Качество: " + if (s.compatibleSound) "совместимое" else "максимальное"
+                "Качество: " + if (s.compatibleSound) "совместимое" else "максимальное",
+                storage.diagnosticSummary()
             )
             val full = (text + "\n\n" + runCatching { PlaybackEnvironment.describe(context, sound) }.getOrDefault("")).trimEnd()
             val summary = full.take(3_500)
@@ -389,6 +391,7 @@ class SettingsViewModel @Inject constructor(
     fun useUsbFolder(tree: Uri) = storage.useUsbFolder(tree)
     fun useDrive(path: String) = storage.useDrive(path)
     fun checkStoragePath(input: String) = storage.checkPath(input)
+    fun clearStorageError() = storage.clearError()
     fun setStartPage(value: StartPage) = save { setStartPage(value) }
     fun setExpandPlayer(enabled: Boolean) = save { setExpandPlayerOnPlay(enabled) }
     fun setSwipeToClose(enabled: Boolean) = save { setSwipeToCloseMiniPlayer(enabled) }
