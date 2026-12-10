@@ -1,5 +1,9 @@
 package com.korenskoy.yandexmusic.presentation.car
 
+import android.content.Context
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Search
@@ -128,6 +132,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -322,7 +327,25 @@ fun CarScreen(
     val canList = !isRadio && source != PlaylistSource.VIBE && fullList.isNotEmpty()
     LaunchedEffect(canList) { if (!canList) listOpen = false }
     val openList = { tuneOpen = false; queueOpen = false; lyricsOpen = false; stationsOpen = false; searchOpen = false; listOpen = true }
-    val onOpenList: (() -> Unit)? = if (canList) openList else null
+    // YaMusikDiak: «Очередь» and «Весь список» are two tabs of one panel; the tab chosen last opens next time
+    val carContext = LocalContext.current
+    val carPrefs = remember(carContext) { carContext.getSharedPreferences(CAR_UI_PREFS, Context.MODE_PRIVATE) }
+    var listTab by rememberSaveable { mutableStateOf(carPrefs.getBoolean(CAR_LIST_TAB, false)) }
+    val chooseTab: (Boolean) -> Unit = { toList ->
+        listTab = toList
+        carPrefs.edit { putBoolean(CAR_LIST_TAB, toList) }
+        if (toList) openList() else openQueue()
+    }
+    val openQueueOrList = { if (canList && listTab) openList() else openQueue() }
+    val onOpenList: (() -> Unit)? = if (canList) ({ chooseTab(true) }) else null
+    val panelTabs: (@Composable RowScope.() -> Unit)? = if (canList) {
+        {
+            CarPanelTabs(
+                u, listSelected = listOpen, queueCount = upcoming.size, listCount = fullList.size,
+                onQueue = { chooseTab(false) }, onList = { chooseTab(true) }, modifier = Modifier.weight(1f)
+            )
+        }
+    } else null
     val active = carSourceOf(source, isRadio)
     val nextCaption = when {
         source == PlaylistSource.VIBE && trackWaveSeed != null -> stringResource(R.string.car_next_track_wave)
@@ -516,7 +539,7 @@ fun CarScreen(
             CarQueuePanel(
                 u = u, modifier = panelModifier, caption = queueCaption, current = currentTrack, upcoming = upcoming, loading = upcomingLoading,
                 onClick = { queueOpen = false; onUpcomingClick(it) }, onClose = { queueOpen = false },
-                onOpenList = onOpenList
+                tabs = panelTabs
             )
         }
         // «Список»: the whole list from its start, the playing track marked and scrolled to; a tap plays from there
@@ -524,7 +547,8 @@ fun CarScreen(
             CarListPanel(
                 u = u, modifier = panelModifier, title = sourceLabel.ifBlank { stringResource(R.string.car_list) },
                 tracks = fullList, current = currentTrack,
-                onClick = { listOpen = false; onListTrackClick(it) }, onClose = { listOpen = false }
+                onClick = { listOpen = false; onListTrackClick(it) }, onClose = { listOpen = false },
+                tabs = panelTabs
             )
         }
         // «Поиск»: in the queue's place, as tall as the column
@@ -617,7 +641,7 @@ fun CarScreen(
             onLike = { currentTrack?.let(onToggleLike) }, onDislike = { currentTrack?.let(onDislikeClick) },
             sources = sources, active = active, onSeek = onSeek, onExit = onExit,
             onOpenSettings = onOpenSettings, onSearch = onSearch, searchOpen = searchOpen, steeringWheelOnLeft = steeringWheelOnLeft,
-            onCoverClick = { if (isRadio && radio != null) openStations() else if (!isRadio) openQueue() },
+            onCoverClick = { if (isRadio && radio != null) openStations() else if (!isRadio) openQueueOrList() },
             coverDescription = stringResource(if (isRadio) R.string.car_stations else R.string.cd_ochered),
             onAddToPlaylist = togglePlaylists.takeIf { canAdd }, playlistsOpen = playlistsOpen,
             repeatMode = repeatMode, onCycleRepeat = onCycleRepeat,
@@ -761,7 +785,7 @@ fun CarScreen(
                                             .sizeIn(maxWidth = u(500f), maxHeight = u(500f))
                                             .aspectRatio(1f, matchHeightConstraintsFirst = true)
                                     )
-                                    QueuePills(u, queueCount, onQueue = openQueue, onList = onOpenList, labeled = true)
+                                    QueuePills(u, queueCount, onQueue = openQueueOrList, withList = canList)
                                 }
                             } else {
                                 Column(
@@ -853,7 +877,7 @@ fun CarScreen(
                             isRadio || tuneOpen || listOpen || playlistsOpen || searchOpen -> null
                             // A narrow split or very compact standing screen hides the four thumbnails so controls keep their room;
                             // standard portrait phones still show NextRow when the user chose it.
-                            withQueue || usableWidth < 340.dp || standingShort > 120f -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QueuePills(u, queueCount, onQueue = openQueue, onList = onOpenList, labeled = usableWidth.value / u.factor >= LIST_LABEL_ROOM) } } }
+                            withQueue || usableWidth < 340.dp || standingShort > 120f -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QueuePills(u, queueCount, onQueue = openQueueOrList, withList = canList) } } }
                             else -> { { NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(124f), gap = u(16f), onClick = onUpcomingClick, onCaptionClick = openQueue, onListClick = onOpenList) } }
                         }
                     )
@@ -876,8 +900,8 @@ fun CarScreen(
                 val beforeDockSlot: (@Composable () -> Unit)? = when {
                     isRadio && radio != null -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { StationsPill(u, radio.favourites.size, onClick = openStations) } } }
                     isRadio -> null
-                    withQueue || usableWidth < 340.dp || standingShort > 120f -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QueuePill(u, queueCount, onClick = openQueue) } } }
-                    else -> { { NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(124f), gap = u(16f), onClick = onUpcomingClick, onCaptionClick = openQueue) } }
+                    withQueue || usableWidth < 340.dp || standingShort > 120f -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QueuePills(u, queueCount, onQueue = openQueueOrList, withList = canList) } } }
+                    else -> { { NextRow(u, nextCaption, upcoming, upcomingLoading, maxCard = u(124f), gap = u(16f), onClick = onUpcomingClick, onCaptionClick = openQueue, onListClick = onOpenList) } }
                 }
                 SubcomposeLayout(
                     Modifier.fillMaxSize().padding(horizontal = u(28f)).padding(bottom = u(24f))
@@ -1335,7 +1359,8 @@ private fun DriverPanel(
                         }
                     }
                 }
-                if (onShare != null || onAddToPlaylist != null || showRepeatAndShuffle) {
+                // YaMusikDiak: two buttons by the title; repeat and shuffle went under the timeline, the title keeps its room
+                if (onShare != null || onAddToPlaylist != null) {
                     Spacer(Modifier.width(u(14f)))
                     val btnSize = u(if (compactDock) 52f else 66f)
                     Row(horizontalArrangement = Arrangement.spacedBy(u(if (compactDock) 8f else 10f)), verticalAlignment = Alignment.CenterVertically) {
@@ -1344,10 +1369,6 @@ private fun DriverPanel(
                         }
                         if (onAddToPlaylist != null) {
                             AddToPlaylistButton(btnSize, open = playlistsOpen, onClick = onAddToPlaylist)
-                        }
-                        if (showRepeatAndShuffle) {
-                            CarRepeatButton(btnSize, repeatMode = repeatMode, onClick = onCycleRepeat)
-                            CarShuffleButton(btnSize, shuffled = shuffled, onClick = onToggleShuffle)
                         }
                     }
                 }
@@ -1358,7 +1379,17 @@ private fun DriverPanel(
             Column(Modifier.fillMaxWidth()) {
                 // A timeline without digits under the gauge; radio is live and shows the on-air line
                 if (isRadio) CarLiveLine(u, Modifier.padding(top = u(10f)))
-                else CarTimeline(u, progress, durationMs, isPlaying, onSeek, Modifier.padding(top = u(10f)))
+                else CarTimeline(
+                    u, progress, durationMs, isPlaying, onSeek, Modifier.padding(top = u(10f)),
+                    middle = if (showRepeatAndShuffle) {
+                        {
+                            Row(horizontalArrangement = Arrangement.spacedBy(u(12f)), verticalAlignment = Alignment.CenterVertically) {
+                                CarRepeatButton(u(56f), repeatMode = repeatMode, onClick = onCycleRepeat)
+                                CarShuffleButton(u(56f), shuffled = shuffled, onClick = onToggleShuffle)
+                            }
+                        }
+                    } else null
+                )
                 // Level with the middle of the sources beside
                 if (!showDock) Spacer(Modifier.height(u(30f)))
             }
@@ -1850,36 +1881,76 @@ private fun GlassRound(size: Dp, description: String, onClick: () -> Unit, conte
 @Composable
 private fun Dock(u: Scale, items: List<DockItem>, active: CarSource?, compact: Boolean, narrow: Boolean = false) {
     val palette = HiFi.palette
+    // YaMusikDiak: the playing source is seen out of the corner of an eye — dark: metal with the cover's colour on its
+    // icon and a bar under it; light: a dark tile (white on white was too alike)
+    val mark = dockMarkColor(LocalArtworkTint.current.primary, palette.isDark)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u(if (narrow) 8f else 12f))) {
         items.forEach { item ->
             val selected = item.source == active
             val shape = RoundedCornerShape(u(22f))
-            val labelTint = if (selected) palette.onMetal else palette.textPrimary.copy(alpha = 0.86f)
-            Column(
+            val labelTint = when {
+                !selected -> palette.textPrimary.copy(alpha = 0.86f)
+                palette.isDark -> palette.onMetal
+                else -> palette.ground
+            }
+            val iconTint = if (selected && palette.isDark) mark else labelTint
+            Box(
                 Modifier
                     .weight(1f)
                     .height(u(if (compact) 88f else 96f))
                     .then(
-                        if (selected) Modifier.hifiSoftShadow(shape, u(14f)).hifiAnodized(shape)
-                        else Modifier.hifiGlass(shape, fill = palette.pillFill, border = palette.glassBorder)
+                        when {
+                            !selected -> Modifier.hifiGlass(shape, fill = palette.pillFill, border = palette.glassBorder)
+                            palette.isDark -> Modifier.hifiSoftShadow(shape, u(14f)).hifiAnodized(shape)
+                            else -> Modifier.hifiSoftShadow(shape, u(14f), Color.Black.copy(alpha = 0.28f)).clip(shape).background(palette.textPrimary)
+                        }
                     )
-                    .clickable(role = Role.Button, onClick = item.onClick),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .clickable(role = Role.Button, onClick = item.onClick)
+                    .semantics { this.selected = selected }
             ) {
-                Icon(item.icon, contentDescription = null, tint = labelTint, modifier = Modifier.size(u(28f)))
-                Spacer(Modifier.height(u(8f)))
-                Text(
-                    item.label,
-                    color = labelTint,
-                    fontSize = u.sp(if (narrow) 14f else 16f),
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(item.icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(u(28f)))
+                    Spacer(Modifier.height(u(8f)))
+                    Text(
+                        item.label,
+                        color = labelTint,
+                        fontSize = u.sp(if (narrow) 14f else 16f),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (selected) Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = u(7f))
+                        .fillMaxWidth(0.4f)
+                        .height(u(4f))
+                        .clip(RoundedCornerShape(u(2f)))
+                        .background(if (palette.isDark) mark else palette.ground)
                 )
             }
         }
     }
+}
+
+/**
+ * The active source's mark on a dark tile: the cover's colour, lifted until it reads on metal (a near-black cover
+ * would vanish). Pure; unit-tested.
+ */
+internal fun dockMarkColor(cover: Color, dark: Boolean): Color {
+    if (!dark) return cover
+    var c = lerp(cover, Color.White, 0.35f)
+    var step = 0
+    while (c.luminance() < 0.32f && step < 6) {
+        c = lerp(c, Color.White, 0.25f)
+        step++
+    }
+    return c.copy(alpha = 1f)
 }
 
 /** The cover with a gloss and a coloured shadow. Nothing lies on it: what comes next has its own row. */
@@ -1960,3 +2031,7 @@ internal val LocalCoverWords = compositionLocalOf { CoverWords(null) {} }
 
 /** Standing, a screen at least this wide (in the car's design units) keeps the icons on a row of three pills and more. */
 private const val WIDE_STANDING_ROW = 820f
+
+/** YaMusikDiak: the car screen's own small memory (the queue panel's last tab). */
+private const val CAR_UI_PREFS = "car_ui"
+private const val CAR_LIST_TAB = "list_tab"

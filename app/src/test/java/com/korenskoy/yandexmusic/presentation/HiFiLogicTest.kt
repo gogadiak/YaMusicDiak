@@ -17,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.ui.graphics.luminance
 import kotlin.math.abs
 
 /** Pure logic of the Hi-Fi redesign: lite mode, cover tint, spectrum ring, FM dial, car timeline, wave shelf. */
@@ -196,6 +197,16 @@ class HiFiLogicTest {
         assertNull(carSourceOf(PlaylistSource.SEARCH, false))
         assertNull(carSourceOf(PlaylistSource.NONE, false))
         assertEquals("«Скачанные» lights its own tile, not «Любимое»", CarSource.DOWNLOADED, carSourceOf(PlaylistSource.DOWNLOADED, false))
+    }
+
+    @Test
+    fun `dock mark reads on dark metal even for a black cover`() {
+        val dark = com.korenskoy.yandexmusic.presentation.car.dockMarkColor(androidx.compose.ui.graphics.Color(0xFF050505), dark = true)
+        assertTrue("a near-black cover is lifted: ${dark.luminance()}", dark.luminance() >= 0.32f)
+        val blue = com.korenskoy.yandexmusic.presentation.car.dockMarkColor(androidx.compose.ui.graphics.Color(0xFF3F6FC4), dark = true)
+        assertTrue("a blue cover keeps its hue", blue.blue > blue.red)
+        assertEquals("light theme: the tile is dark, the colour is not used", androidx.compose.ui.graphics.Color(0xFF3F6FC4),
+            com.korenskoy.yandexmusic.presentation.car.dockMarkColor(androidx.compose.ui.graphics.Color(0xFF3F6FC4), dark = false))
     }
 
     @Test

@@ -32,9 +32,7 @@ import com.korenskoy.yandexmusic.domain.model.CarLayout
 import androidx.compose.material.icons.rounded.Waves
 import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import androidx.compose.material.icons.rounded.Timeline
-import android.content.ActivityNotFoundException
 import android.util.Log
-import androidx.activity.result.contract.ActivityResultContracts
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import com.korenskoy.yandexmusic.data.download.StorageStatus
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager.Place
@@ -730,7 +728,6 @@ private fun SafeZoneRow(state: SettingsUiState, actions: SettingsActions) {
     val top = state.safeInsetTopDp
     val bottom = state.safeInsetBottomDp
     val isAuto = left == 0 && right == 0 && top == 0 && bottom == 0
-    val isLiAuto = left == 974 && right == 0 && top == 0 && bottom == 0
 
     Column(Modifier.fillMaxWidth().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -750,11 +747,6 @@ private fun SafeZoneRow(state: SettingsUiState, actions: SettingsActions) {
                 text = stringResource(R.string.settings_safe_zone_auto),
                 selected = isAuto,
                 onClick = { actions.onSafeInsetsChange(0, 0, 0, 0) }
-            )
-            HiFiFilterPill(
-                text = stringResource(R.string.settings_safe_zone_liauto),
-                selected = isLiAuto,
-                onClick = { actions.onSafeInsetsChange(974, 0, 0, 0) }
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -1049,79 +1041,6 @@ private fun SettingsHint(text: String) {
 @Composable
 private fun SettingsNote(text: String) {
     Text(text, color = HiFi.palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
-}
-
-/**
- * "Где хранить": the phone's memory, the SD card (when there is one) or a flash drive. A flash drive needs a
- * folder picked once in the system window; without that window (some head units) it says so.
- */
-@Composable
-private fun StoragePlaceRow(storage: StorageStatus, actions: SettingsActions) {
-    var noPicker by remember { mutableStateOf(false) }
-    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { tree -> tree?.let(actions.onUsbFolderChosen) }
-    val pickFolder = {
-        try {
-            picker.launch(storage.usbPickerStart)
-        } catch (e: ActivityNotFoundException) {
-            Log.w("Settings", "No folder picker", e)
-            noPicker = true
-        }
-    }
-    val withCard = storage.cardAvailable || storage.onCard
-    // A drive the app writes to by itself is named for what it is: a flash drive or an SD card
-    val cardName = stringResource(if (storage.cardIsUsb) R.string.settings_storage_flash else R.string.settings_storage_card)
-    // The flash drive's picked folder: where the system window is (and no flash drive is offered already), or chosen before
-    val withUsb = storage.onUsb || storage.usbChosen || (storage.pickerAvailable && !(withCard && storage.cardIsUsb))
-    val places = listOfNotNull(Place.INTERNAL, Place.CARD.takeIf { withCard }, Place.USB.takeIf { withUsb })
-    SegmentedRow(Icons.Rounded.SdCard, stringResource(R.string.settings_storage_place)) {
-        // Only the phone's memory: nothing to switch between, the line under it says why
-        if (places.size > 1) HiFiSegmented(
-            options = places.map {
-                when (it) {
-                    Place.INTERNAL -> stringResource(R.string.settings_storage_internal_short)
-                    Place.CARD -> cardName
-                    Place.USB -> stringResource(R.string.settings_storage_usb)
-                }
-            },
-            selectedIndex = places.indexOf(storage.place).coerceAtLeast(0),
-            onSelect = { index ->
-                val place = places[index]
-                if (storage.moving == null) {
-                    // A drive not there yet (or never picked): the system window asks for the folder first
-                    if (place == Place.USB && !storage.usbAvailable) pickFolder() else actions.onStoragePlaceChange(place)
-                }
-            },
-            fontSize = 13.sp
-        )
-        val moving = storage.moving
-        val hint = when (resolveStorageHintKind(storage, noPicker)) {
-            StorageHintKind.MOVING -> moving?.let { stringResource(R.string.settings_storage_moving, it.first, it.second) }
-            StorageHintKind.NO_PICKER, StorageHintKind.NO_PICKER_HINT -> stringResource(R.string.settings_storage_usb_no_picker)
-            StorageHintKind.USB_MISSING -> stringResource(R.string.settings_storage_usb_missing)
-            StorageHintKind.USB_READY -> stringResource(
-                R.string.settings_storage_usb_note,
-                storage.usbLabel ?: stringResource(R.string.settings_storage_usb),
-                formatSize(storage.usbFreeBytes)
-            )
-            StorageHintKind.CARD_MISSING -> stringResource(R.string.settings_storage_card_missing)
-            StorageHintKind.CARD_DRIVE_APP -> stringResource(R.string.settings_storage_drive_note_app, cardName, formatSize(storage.cardFreeBytes))
-            StorageHintKind.CARD_DRIVE_DIRECT -> stringResource(R.string.settings_storage_drive_note, cardName, formatSize(storage.cardFreeBytes))
-            StorageHintKind.CARD_DEFAULT -> stringResource(R.string.settings_storage_card_note, formatSize(storage.cardFreeBytes))
-            StorageHintKind.INTERNAL_FREE -> stringResource(R.string.settings_storage_internal_note, formatSize(storage.internalFreeBytes))
-            StorageHintKind.INTERNAL_READY -> stringResource(R.string.settings_storage_internal_ready, cardName, formatSize(storage.cardFreeBytes))
-            StorageHintKind.USB_HINT -> stringResource(R.string.settings_storage_usb_hint)
-            StorageHintKind.NONE -> null
-        }
-        if (places.size > 1 && hint != null) Spacer(Modifier.heightIn(min = 10.dp))
-        hint?.let { SettingsHint(it) }
-        if (storage.place == Place.USB && moving == null) {
-            TextButton(onClick = { pickFolder() }) {
-                Text(stringResource(R.string.settings_storage_usb_other), color = HiFi.palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
 }
 
 internal enum class StorageHintKind {

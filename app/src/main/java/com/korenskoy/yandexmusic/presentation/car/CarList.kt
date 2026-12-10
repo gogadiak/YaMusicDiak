@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,23 +32,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
+import com.korenskoy.yandexmusic.presentation.hifi.hifiAnodized
 import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
 import com.korenskoy.yandexmusic.utils.russianQuantityString
 
 /* YaMusikDiak: «Список» — the whole list that plays («Любимое», «Скачанные», «Хиты», an album…), not only what is next. */
-
-/** Standing, the room (in the car's units) for «Очередь» and «Список» both with their words; less — «Список» is an icon. */
-internal const val LIST_LABEL_ROOM = 520f
 
 /** Where the list opens: a little above the playing track, so the one before it is in sight too. Pure; unit-tested. */
 fun carListStartIndex(tracks: List<TrackDetailsDto>, currentId: String?): Int {
@@ -55,36 +54,67 @@ fun carListStartIndex(tracks: List<TrackDetailsDto>, currentId: String?): Int {
     return (i - 1).coerceAtLeast(0)
 }
 
-/** «Очередь · 24 трека» and, when there is a whole list, «Список» beside it. */
+/** «Очередь · 24 трека»; with a whole list one button «Очередь · Список ›» — both are tabs of one panel. */
 @Composable
-internal fun QueuePills(u: Scale, count: String, onQueue: () -> Unit, onList: (() -> Unit)?, labeled: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(u(12f)), verticalAlignment = Alignment.CenterVertically) {
-        QueuePill(u, count, onClick = onQueue)
-        if (onList != null) ListPill(u, labeled = labeled, height = u(64f), onClick = onList)
-    }
+internal fun QueuePills(u: Scale, count: String, onQueue: () -> Unit, withList: Boolean) {
+    if (withList) QueueListPill(u, onClick = onQueue) else QueuePill(u, count, onClick = onQueue)
 }
 
-/** The glass «Список» button: an icon with the word, or the icon alone in a circle. */
+/** The one button under the cover for the queue and the whole list. */
 @Composable
-internal fun ListPill(u: Scale, labeled: Boolean, height: Dp, onClick: () -> Unit) {
+internal fun QueueListPill(u: Scale, onClick: () -> Unit) {
     val palette = HiFi.palette
-    val description = stringResource(R.string.car_list_all)
+    val description = stringResource(R.string.car_queue_and_list)
     Row(
         Modifier
-            .height(height)
-            .then(if (labeled) Modifier else Modifier.width(height))
+            .height(u(64f))
             .hifiGlass(CircleShape)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description }
-            .padding(horizontal = if (labeled) u(24f) else 0.dp),
-        horizontalArrangement = Arrangement.Center,
+            .padding(horizontal = u(28f)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.AutoMirrored.Rounded.List, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(u(24f)))
-        if (labeled) {
-            Spacer(Modifier.width(u(10f)))
-            Text(stringResource(R.string.car_list), color = palette.textPrimary, fontSize = u.sp(20f), fontWeight = FontWeight.Bold, maxLines = 1)
-        }
+        Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(u(24f)))
+        Spacer(Modifier.width(u(12f)))
+        Text(stringResource(R.string.car_queue), color = palette.textPrimary, fontSize = u.sp(20f), fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(" · " + stringResource(R.string.car_list) + " ›", color = palette.textSecondary, fontSize = u.sp(20f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** «Очередь · 8» | «Весь список · 120»: two tabs in the panel's header, the chosen one in metal. */
+@Composable
+internal fun CarPanelTabs(
+    u: Scale,
+    listSelected: Boolean,
+    queueCount: Int,
+    listCount: Int,
+    onQueue: () -> Unit,
+    onList: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(u(8f)), verticalAlignment = Alignment.CenterVertically) {
+        CarTab(u, stringResource(R.string.car_queue) + " · " + queueCount, selected = !listSelected, onClick = onQueue, modifier = Modifier.weight(1f, fill = false))
+        CarTab(u, stringResource(R.string.car_list_all) + " · " + listCount, selected = listSelected, onClick = onList, modifier = Modifier.weight(1f, fill = false))
+    }
+}
+
+@Composable
+private fun CarTab(u: Scale, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val palette = HiFi.palette
+    Box(
+        modifier
+            .height(u(56f))
+            .then(if (selected) Modifier.hifiAnodized(CircleShape) else Modifier.hifiGlass(CircleShape, fill = palette.pillFill, border = palette.glassBorder))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = u(22f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (selected) palette.onMetal else palette.textSecondary,
+            fontSize = u.sp(19f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -116,7 +146,9 @@ internal fun CarListPanel(
     tracks: List<TrackDetailsDto>,
     current: TrackDetailsDto?,
     onClick: (TrackDetailsDto) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    /** YaMusikDiak: «Очередь | Весь список» in place of the title; null — the title. */
+    tabs: (@Composable RowScope.() -> Unit)? = null
 ) {
     val palette = HiFi.palette
     val currentId = current?.idString
@@ -130,7 +162,10 @@ internal fun CarListPanel(
             .padding(start = u(16f), end = u(16f), top = u(18f), bottom = u(8f))
     ) {
         Row(Modifier.padding(start = u(8f), end = u(2f), bottom = u(8f)), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            if (tabs != null) {
+                tabs()
+                Spacer(Modifier.width(u(12f)))
+            } else Column(Modifier.weight(1f)) {
                 Text(title, color = palette.textPrimary, fontSize = u.sp(28f), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     russianQuantityString(tracks.size, R.string.tracks_count_one, R.string.tracks_count_few, R.string.tracks_count_many),

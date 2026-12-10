@@ -1,12 +1,15 @@
 package com.korenskoy.yandexmusic.presentation.car
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiLiveLine
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiTimeline
@@ -20,12 +23,24 @@ internal fun CarTimeline(
     durationMs: Long,
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** YaMusikDiak: between the two times (repeat and shuffle); null — the times alone. */
+    middle: (@Composable () -> Unit)? = null
 ) {
     var scrub by remember(durationMs) { mutableStateOf<Float?>(null) }
     Column(modifier.fillMaxWidth()) {
         HiFiTimeline(progress, durationMs, isPlaying, onSeek, unit = u(1f), height = 40f, onScrub = { scrub = it })
-        TimeReadout(progress, durationMs, scrub, fontSize = u.sp(20f), lineHeight = u.sp(24f), lift = u(2f))
+        if (middle == null) {
+            TimeReadout(progress, durationMs, scrub, fontSize = u.sp(20f), lineHeight = u.sp(24f), lift = u(2f))
+        } else {
+            // The times level with the middle of the buttons between them
+            Box(Modifier.fillMaxWidth().padding(top = u(2f), bottom = u(12f))) {
+                Box(Modifier.align(Alignment.Center)) { middle() }
+                Box(Modifier.align(Alignment.Center).fillMaxWidth()) {
+                    TimeReadout(progress, durationMs, scrub, fontSize = u.sp(20f), lineHeight = u.sp(24f), lift = u(0f))
+                }
+            }
+        }
     }
 }
 

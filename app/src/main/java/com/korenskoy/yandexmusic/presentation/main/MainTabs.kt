@@ -72,8 +72,6 @@ private val WAVE_ALONE_BOTTOM = 100.dp
 internal fun CarTab(
     viewModel: MainViewModel,
     radioVm: RadioViewModel,
-    searchVm: SearchViewModel,
-    catalogVm: CatalogViewModel,
     now: NowPlaying,
     progress: () -> Long,
     isLandscape: Boolean,

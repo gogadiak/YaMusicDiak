@@ -27,6 +27,14 @@ class CensorBypassRepository @Inject constructor() {
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun audioUrlFor(trackId: String): String? = null
 
+    /** 1.17.2 asks for every mirror of an original; there are none. */
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun resolveUrls(track: com.korenskoy.yandexmusic.data.dto.TrackDetailsDto): List<String> = emptyList()
+
+    /** 1.17.2 asks for the next mirror of an original; there are none. */
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun nextPreferredFallbackUrl(track: com.korenskoy.yandexmusic.data.dto.TrackDetailsDto, triedUrls: Set<String>): String? = null
+
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun hasLyricsFor(trackId: String): Boolean = false
 

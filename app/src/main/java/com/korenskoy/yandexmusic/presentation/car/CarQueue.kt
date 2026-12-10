@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -119,8 +120,8 @@ internal fun CarQueuePanel(
     loading: Boolean,
     onClick: (TrackDetailsDto) -> Unit,
     onClose: () -> Unit,
-    /** YaMusikDiak: «Весь список» beside «Закрыть»; null — no such button. */
-    onOpenList: (() -> Unit)? = null
+    /** YaMusikDiak: «Очередь | Весь список» in place of the title; null — the title and the caption. */
+    tabs: (@Composable RowScope.() -> Unit)? = null
 ) {
     val palette = HiFi.palette
     Column(
@@ -132,13 +133,12 @@ internal fun CarQueuePanel(
             .padding(start = u(16f), end = u(16f), top = u(18f), bottom = u(8f))
     ) {
         Row(Modifier.padding(start = u(8f), end = u(2f), bottom = u(8f)), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            if (tabs != null) {
+                tabs()
+                Spacer(Modifier.width(u(12f)))
+            } else Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.car_queue), color = palette.textPrimary, fontSize = u.sp(28f), fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 Text(caption, color = palette.textSecondary, fontSize = u.sp(15f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (onOpenList != null) {
-                ListPill(u, labeled = true, height = u(56f), onClick = onOpenList)
-                Spacer(Modifier.width(u(12f)))
             }
             Box(
                 Modifier

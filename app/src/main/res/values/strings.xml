@@ -575,6 +575,7 @@
     <string name="car_queue_empty">Дальше пока ничего нет</string>
     <string name="car_list">Список</string>
     <string name="car_list_all">Весь список</string>
+    <string name="car_queue_and_list">Очередь и весь список</string>
     <!-- Music on the device: the phone, the SD card, flash drives -->
     <string name="local_title">Музыка с устройства</string>
     <string name="local_unknown_artist">Неизвестный исполнитель</string>
@@ -947,7 +948,6 @@
     <string name="settings_safe_zone_title">Безопасная зона экрана</string>
     <string name="settings_safe_zone_desc">Дополнительные отступы от боковых панелей автомобиля (например, Li Auto)</string>
     <string name="settings_safe_zone_auto">Авто (0 dp)</string>
-    <string name="settings_safe_zone_liauto">Li Auto (974 dp слева)</string>
     <string name="settings_safe_zone_left">Отступ слева: %1$d dp</string>
     <string name="settings_safe_zone_right">Отступ справа: %1$d dp</string>
     <string name="settings_safe_zone_top">Отступ сверху: %1$d dp</string>
