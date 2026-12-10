@@ -27,4 +27,4 @@ jobs:
         run: |
           mkdir -p mockup/leopard && cp app/build/leopard/*.png mockup/leopard/
           git config user.name "github-actions" && git config user.email "actions@github.com"
-          git add mockup/leopard && git commit -m "Renders [skip ci]" && git pull --rebase && git push
+          git add mockup/leopard && git commit -m "Renders [skip ci]" && git push
