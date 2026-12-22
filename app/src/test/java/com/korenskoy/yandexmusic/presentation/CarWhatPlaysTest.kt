@@ -53,6 +53,8 @@ class CarWhatPlaysTest {
         open()
         track = song
         compose.mainClock.advanceTimeBy(500)
+        // Opened with nothing to play, the screen has asked for the wave by itself: not the tap's doing
+        asked.clear()
 
         // The edge above the header: no button of its own there
         compose.onRoot().performTouchInput { doubleClick(Offset(centerX, 3f)) }
