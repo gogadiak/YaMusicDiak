@@ -77,7 +77,7 @@ class DownloadOncePerTrackTest {
         assertTrue(downloads.downloadTrack("7", "https://example.com/7"))
         File(context.filesDir, "tracks/7.mp3").delete()
         assertTrue(downloads.isKnownDownloaded("7"))
-        assertEquals(null, downloads.localTrackUri("7"))
+        assertEquals(null, downloads.downloadedFile("7"))
         assertTrue(!downloads.isKnownDownloaded("7"))
     }
 }

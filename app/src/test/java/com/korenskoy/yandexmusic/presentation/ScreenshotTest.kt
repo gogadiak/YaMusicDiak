@@ -249,8 +249,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w360dp-h2400dp")
     fun settingsPlaybackNarrow() = settings(
         "settings_playback_narrow",
-        com.korenskoy.yandexmusic.presentation.main.components.SettingsPage.PLAYBACK,
-        settingsState.copy(storage = settingsState.storage.copy(onCard = true, moving = 37 to 214))
+        com.korenskoy.yandexmusic.presentation.main.components.SettingsPage.PLAYBACK
     )
 
     @Test

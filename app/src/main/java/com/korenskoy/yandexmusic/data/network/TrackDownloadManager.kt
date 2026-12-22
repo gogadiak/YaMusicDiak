@@ -83,7 +83,12 @@ class TrackDownloadManager @Inject constructor(
     }
 
     /** The downloaded file, or null. Disk access: call off the main thread. */
-    fun downloadedFile(trackId: String): File? = fileFor(trackId).takeIf { it.length() > 0 }
+    fun downloadedFile(trackId: String): File? {
+        val file = fileFor(trackId).takeIf { it.length() > 0 }
+        // Listed, but gone behind the app's back: the list is read again, so the track plays from the network
+        if (file == null && isKnownDownloaded(trackId)) updateCacheStats()
+        return file
+    }
 
     /** How much the files of [trackIds] take on the device (disk access: call off the main thread). */
     fun sizeOf(trackIds: Collection<String>): Long = trackIds.distinct().sumOf { fileFor(it).length() }
