@@ -222,7 +222,7 @@ class ReadThroughCacheDataSourceFactory(
                         part.delete()
                         return@launch
                     }
-                    reserve.adopt(track, part, quality, encrypted = false)
+                    reserve.adopt(track, part, quality)
                 } catch (e: IOException) {
                     Log.w("ReadThroughCache", "Failed committing read-through track $trackId", e)
                     part.delete()

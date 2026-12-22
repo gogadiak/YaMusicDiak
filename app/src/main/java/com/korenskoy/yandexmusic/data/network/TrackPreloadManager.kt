@@ -463,7 +463,7 @@ class TrackPreloadManager(
 
     private suspend fun fetchOrAwait(trackId: String): String? {
         if (trackId.startsWith("radio_")) return null
-        if (playableUri(trackId) != null) return null
+        if (playableCopy(trackId) != null) return null
         // Reuse a cached link unless its quality was neither lossless nor 320k — then re-resolve to try for better.
         resolvedUrls[trackId]?.takeIf {
             qualities[trackId]?.isLossless == true || (qualities[trackId]?.bitrateKbps ?: 0) >= 320

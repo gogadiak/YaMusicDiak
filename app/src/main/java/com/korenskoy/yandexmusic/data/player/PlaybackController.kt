@@ -2125,7 +2125,7 @@ class PlaybackController @Inject constructor(
         val current = currentTrack?.idString
         // Avoid spinning up a second decoder/AudioTrack on the very first second for local/downloaded tracks;
         // PlayerRepositoryImpl's prepareNextTrackEvent fires 25s before track end.
-        if (current != null && (preloadManager.hasPlayableCopy(current))) return
+        if (current != null && preloadManager.hasPlayableCopy(current)) return
         standbyJob = scope.launch {
             while (playerRepository.inTransition || playerRepository.bufferedAheadMs < RESERVE_HEADROOM_MS || playerRepository.currentTrackId.value != current) {
                 if (_currentTrack.value?.idString != current) return@launch
