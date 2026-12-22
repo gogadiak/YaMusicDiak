@@ -1,8 +1,7 @@
 package com.korenskoy.yandexmusic.data.player
 
 import android.util.Log
-import com.korenskoy.yandexmusic.data.download.OfflineCollections
-import com.korenskoy.yandexmusic.data.download.OfflineRules
+import com.korenskoy.yandexmusic.data.download.OfflineDownloads
 import kotlinx.coroutines.CancellationException
 import com.korenskoy.yandexmusic.utils.CoverSize
 import android.content.Context
@@ -13,7 +12,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.korenskoy.yandexmusic.BuildConfig
 import com.korenskoy.yandexmusic.R
-import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
@@ -36,11 +34,10 @@ class MediaLibraryTree @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val libraryRepository: LibraryRepository,
     private val radioRepository: RadioRepository,
-    private val downloadManager: TrackDownloadManager,
     private val playbackController: PlaybackController,
     private val voiceSearch: VoiceSearch,
     private val playlistsRepository: UserPlaylistsRepository,
-    private val offlineCollections: OfflineCollections,
+    private val offline: OfflineDownloads,
     private val localMusic: LocalMusicRepository
 ) {
     fun root(): MediaItem = folder(ROOT_ID, context.getString(R.string.app_name), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -77,14 +74,14 @@ class MediaLibraryTree @Inject constructor(
             LIKED_ID -> libraryRepository.likedTracks.value.map { trackItem(LIKED_PREFIX, it) }
             // With music on the device: what the app downloaded and the device's own, side by side
             DOWNLOADED_ID -> if (localMusic.current().tracks.isEmpty()) {
-                downloaded().map { trackItem(DOWNLOADED_PREFIX, it) }
+                offline.downloadedNow().map { trackItem(DOWNLOADED_PREFIX, it) }
             } else {
                 listOf(
                     folder(DOWNLOADED_APP_ID, context.getString(R.string.auto_downloaded_in_app), MediaMetadata.MEDIA_TYPE_PLAYLIST),
                     folder(LOCAL_ID, context.getString(R.string.local_title), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                 )
             }
-            DOWNLOADED_APP_ID -> downloaded().map { trackItem(DOWNLOADED_PREFIX, it) }
+            DOWNLOADED_APP_ID -> offline.downloadedNow().map { trackItem(DOWNLOADED_PREFIX, it) }
             // The device's folders, as on the drive; with one folder, its tracks at once
             LOCAL_ID -> {
                 val folders = LocalRules.folders(localMusic.current().tracks)
@@ -138,15 +135,14 @@ class MediaLibraryTree @Inject constructor(
      */
     suspend fun startAction(mediaId: String, searchQuery: String? = null): (() -> Unit)? {
         libraryRepository.loadCached()
-        val liked = libraryRepository.likedTracks.value
         return when {
             mediaId.isEmpty() && !searchQuery.isNullOrBlank() -> searchAction(searchQuery.trim())
             mediaId.isEmpty() || mediaId == WAVE_ID -> ({ playbackController.playMyVibe() })
-            mediaId.startsWith(LIKED_PREFIX) -> queueAction(mediaId.removePrefix(LIKED_PREFIX), liked, liked)
-            mediaId.startsWith(DOWNLOADED_PREFIX) -> queueAction(mediaId.removePrefix(DOWNLOADED_PREFIX), downloaded(), liked)
+            mediaId.startsWith(LIKED_PREFIX) -> queueAction(mediaId.removePrefix(LIKED_PREFIX), libraryRepository.likedTracks.value, PlaylistSource.LIBRARY)
+            mediaId.startsWith(DOWNLOADED_PREFIX) -> queueAction(mediaId.removePrefix(DOWNLOADED_PREFIX), offline.downloadedNow(), PlaylistSource.DOWNLOADED)
             mediaId.startsWith(PLAYLIST_TRACK_PREFIX) -> {
                 val (kind, trackId) = mediaId.removePrefix(PLAYLIST_TRACK_PREFIX).split('/', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                queueAction(trackId, playlistTracks(kind).orEmpty(), liked)
+                queueAction(trackId, playlistTracks(kind).orEmpty(), PlaylistSource.LIBRARY)
             }
             mediaId.startsWith(LOCAL_TRACK_PREFIX) -> {
                 val (key, trackId) = mediaId.removePrefix(LOCAL_TRACK_PREFIX).split('|', limit = 2).let { Uri.decode(it[0]) to it.getOrElse(1) { "" } }
@@ -184,9 +180,8 @@ class MediaLibraryTree @Inject constructor(
     /** "Включи с флешки", "включи скачанное": what lies there; the wave when nothing does. */
     private suspend fun offlineAction(target: VoicePhrase.Offline): () -> Unit {
         if (target == VoicePhrase.Offline.DOWNLOADED) {
-            val downloaded = downloaded()
-            val liked = libraryRepository.likedTracks.value
-            return downloaded.firstOrNull()?.let { queueAction(it.idString, downloaded, liked) } ?: { playbackController.playMyVibe() }
+            val downloaded = offline.downloadedNow()
+            return downloaded.firstOrNull()?.let { queueAction(it.idString, downloaded, PlaylistSource.DOWNLOADED) } ?: { playbackController.playMyVibe() }
         }
         val only = when (target) {
             VoicePhrase.Offline.PHONE -> LocalSource.PHONE
@@ -224,12 +219,9 @@ class MediaLibraryTree @Inject constructor(
         }
     )
 
-    private fun queueAction(trackId: String, playlist: List<TrackDetailsDto>, liked: List<TrackDetailsDto>): (() -> Unit)? {
+    private fun queueAction(trackId: String, playlist: List<TrackDetailsDto>, source: PlaylistSource): (() -> Unit)? {
         if (playlist.none { it.idString == trackId }) return null
-        return {
-            playbackController.updateLibrary(liked)
-            playbackController.playTrack(trackId, playlist, PlaylistSource.LIBRARY)
-        }
+        return { playbackController.playTrack(trackId, playlist, source) }
     }
 
     /** Tracks of a playlist (cached per revision); null for an unknown playlist or a failed load. */
@@ -245,11 +237,6 @@ class MediaLibraryTree @Inject constructor(
             null
         }
     }
-
-    /** Everything on the device, as "Скачанные" in the app: liked tracks, then the kept playlists' and albums'. */
-    private fun downloaded(): List<TrackDetailsDto> = OfflineRules.downloadedTracks(
-        libraryRepository.likedTracks.value, offlineCollections.all.value, downloadManager.downloadedTrackIds.value
-    )
 
     private fun trackItem(prefix: String, track: TrackDetailsDto): MediaItem = playable(
         prefix + track.idString,

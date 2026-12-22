@@ -72,6 +72,7 @@ class LibraryRepository @Inject constructor(
     val popularTracks: StateFlow<List<TrackDetailsDto>> = _popularTracks.asStateFlow()
 
     private val likesMutex = Mutex()
+    private val cacheMutex = Mutex()
     private val pendingMutex = Mutex()
     private var likesSync: Deferred<Boolean>? = null
     private var chartsLoad: Deferred<Unit>? = null
@@ -86,9 +87,10 @@ class LibraryRepository @Inject constructor(
         get() = authRepository.getActiveAccount()?.folderName ?: "default"
 
     /** Shows cached data instantly (no network). Safe to call repeatedly; reloads only for a new account. */
-    suspend fun loadCached() {
+    suspend fun loadCached() = cacheMutex.withLock {
         val folder = activeFolder
-        if (loadedFolder == folder) return
+        // A second caller waits for the first one's reading: it goes on with the library in hand, not with an empty one
+        if (loadedFolder == folder) return@withLock
         loadedFolder = folder
         val cached = cacheManager.loadLikedTracks(folder)
         _likedTracks.value = cached

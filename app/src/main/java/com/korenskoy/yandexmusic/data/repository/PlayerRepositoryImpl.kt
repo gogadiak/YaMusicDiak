@@ -291,7 +291,11 @@ class PlayerRepositoryImpl(
                     }
                     refreshPlaybackState()
                     if (isPlaying && playerIdx == activePlayerIndex) journal.onPlaying(player.mediaMetadata.title?.toString())
-                    if (isPlaying && playerIdx == activePlayerIndex && outgoingPlayer == null) wakeLockHelper.releaseTransitionLock()
+                    if (isPlaying && playerIdx == activePlayerIndex && outgoingPlayer == null) {
+                        // No crossfade and no sleep timer's fade: one cut off (the car fell asleep in it) must not leave the track silent
+                        if (fadeJob?.isActive != true) setVolume(player, 1f)
+                        wakeLockHelper.releaseTransitionLock()
+                    }
                 },
                 onRefreshState = ::refreshPlaybackState,
                 onPaused = { title, outputGone -> journal.onPaused(title, outputGone = outputGone) },
@@ -696,6 +700,11 @@ class PlayerRepositoryImpl(
         player.play()
         refreshPlaybackState()
         return true
+    }
+
+    override fun closeStream() {
+        activePlayer.stop()
+        refreshPlaybackState()
     }
 
     override fun stop() {

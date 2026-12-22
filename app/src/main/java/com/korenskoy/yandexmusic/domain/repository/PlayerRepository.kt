@@ -90,6 +90,8 @@ interface PlayerRepository {
     fun fadeOutAndPause(durationMs: Long)
     /** Resumes the loaded item. Returns false when nothing is loaded and the caller must start the track itself. */
     fun resume(): Boolean
+    /** Lets the network go of a paused track that stays in the player: its name stays on the car's screens. */
+    fun closeStream()
     fun seekTo(position: Long)
     fun setDucked(ducked: Boolean)
     /** 0 disables crossfading: tracks switch immediately and play to their natural end. */

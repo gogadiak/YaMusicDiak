@@ -104,7 +104,9 @@ class PlaybackController @Inject constructor(
     private val waveTuningStore: WaveTuningStore,
     private val waveHistoryStore: WaveHistoryStore,
     private val protectedWindow: ProtectedCacheWindow,
-    private val soundMode: SoundMode
+    private val soundMode: SoundMode,
+    private val library: LibraryRepository,
+    private val offline: OfflineDownloads
 ) {
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e ->
@@ -330,7 +332,6 @@ class PlaybackController @Inject constructor(
 
     /** What the wave will play when it is started; shown on the wave page while the wave is not playing. */
     val wavePreview: StateFlow<List<TrackDetailsDto>> get() = wave.preview
-    private var libraryTracks: List<TrackDetailsDto> = emptyList()
 
     private val link = LinkTracker(SystemClock::elapsedRealtime)
     private val unresolved = UnresolvedTracks(SystemClock::elapsedRealtime)
@@ -505,6 +506,17 @@ class PlaybackController @Inject constructor(
         watchTheLink()
         reserveKeeper.start()
 
+        // A paused station is on the air still: its stream goes on for minutes ahead, and Play opens it afresh anyway
+        scope.launch {
+            combine(isPlaying, _currentTrack) { playing, track -> !playing && track?.isRadio == true }
+                .distinctUntilChanged()
+                .collectLatest { pausedOnRadio ->
+                    if (!pausedOnRadio) return@collectLatest
+                    delay(RADIO_CLOSE_PAUSE_MS)
+                    playerRepository.closeStream()
+                }
+        }
+
         // Persist the position while playing so a killed process resumes close to where it stopped.
         scope.launch {
             while (true) {
@@ -518,16 +530,18 @@ class PlaybackController @Inject constructor(
                 loadUserState(activeUserFolder, restoreSession = true)
             } finally {
                 _isSessionRestored.value = true
+            }
+            try {
+                // Play from outside the app comes with no window to read the library, and without a connection what is
+                // downloaded is found by it
+                library.loadCached()
+            } finally {
                 sessionRestored.complete(Unit)
             }
         }
     }
 
     // region Public API
-
-    fun updateLibrary(tracks: List<TrackDetailsDto>) {
-        libraryTracks = tracks
-    }
 
     fun playTrack(
         trackId: String,
@@ -687,12 +701,13 @@ class PlaybackController @Inject constructor(
     }
 
     fun playAllLikedTracks(shuffle: Boolean = false) {
-        val playlist = if (shuffle) libraryTracks.shuffled() else libraryTracks
+        val liked = library.likedTracks.value
+        val playlist = if (shuffle) liked.shuffled() else liked
         if (playlist.isEmpty()) return
         playTrack(playlist.first().idString, playlist, PlaylistSource.LIBRARY)
         // Shuffled from the start: "Перемешано" is on, and turning it off gives the list's own order
         if (shuffle) {
-            orderBeforeShuffle = libraryTracks
+            orderBeforeShuffle = liked
             _shuffled.value = true
         }
     }
@@ -719,16 +734,17 @@ class PlaybackController @Inject constructor(
         }
     }
 
-    fun cycleRepeatMode() {
-        _repeatMode.value = when (_repeatMode.value) {
+    fun cycleRepeatMode() = setRepeatMode(
+        when (_repeatMode.value) {
             RepeatMode.OFF -> RepeatMode.ALL
             RepeatMode.ALL -> RepeatMode.ONE
             RepeatMode.ONE -> RepeatMode.OFF
         }
-    }
+    )
 
     fun setRepeatMode(mode: RepeatMode) {
         _repeatMode.value = mode
+        persistNow()
     }
 
     fun playHits(hits: List<TrackDetailsDto>, shuffle: Boolean = true) {
@@ -1004,7 +1020,6 @@ class PlaybackController @Inject constructor(
         _waveSeed.value = null
         val savedTuning = if (userFolder != null) waveTuningStore.load(waveAccountKey) else null
         _waveTuning.value = savedTuning ?: WaveTuning()
-        libraryTracks = emptyList()
         if (userFolder != null) scope.launch { loadUserState(userFolder, restoreSession = false) }
     }
 
@@ -1805,7 +1820,7 @@ class PlaybackController @Inject constructor(
 
     /** Anything of the service or the user's own on the device to go on with. */
     private fun deviceHasMusic(): Boolean =
-        reserve.entries.value.isNotEmpty() || libraryTracks.any { preloadManager.hasPlayableCopy(it.idString) } ||
+        reserve.entries.value.isNotEmpty() || offline.downloadedNow().any { preloadManager.hasPlayableCopy(it.idString) } ||
             localMusic.library.value.tracks.isNotEmpty()
 
     private fun upcomingTracks(): List<TrackDetailsDto> {
@@ -2088,8 +2103,9 @@ class PlaybackController @Inject constructor(
     private fun isOnDevice(track: TrackDetailsDto): Boolean = track.isLocal || preloadManager.hasPlayableCopy(track.idString) || reserve.has(track.idString)
 
     /**
-     * No connection and the queue has nothing more on the device: the rest of the reserve (what has not
-     * been heard first), then the downloads, shuffled. With nothing at all the music waits for the connection.
+     * No connection and the queue has nothing more on the device: «Скачанные» plays, shuffled, what has not been
+     * heard first; with nothing downloaded, what the reserve holds. With nothing at all the music waits for the
+     * connection.
      */
     private fun playOfflineMix(
         leaving: ReturnPoint,
@@ -2106,17 +2122,13 @@ class PlaybackController @Inject constructor(
             showMessage(context.getString(emptyMessage))
             return
         }
+        val downloaded = PlaybackQueue.unheardFirst(
+            offline.downloadedNow().filter { it.idString != excludeTrackId && preloadManager.hasPlayableCopy(it.idString) }
+        ) { it.idString in recentPlayedTrackIds }
         val reserved = ReservePolicy.playOrder(reserve.entries.value.values) { it in recentPlayedTrackIds }
             .map { it.track }
-            .filter { it.idString != excludeTrackId && !preloadManager.hasPlayableCopy(it.idString) && reserve.fileOf(it.idString) != null }
-        val (unheardReserved, heardReserved) = reserved.partition { it.idString !in recentPlayedTrackIds }
-        val allDownloaded = libraryTracks.filter { it.idString != excludeTrackId && preloadManager.hasPlayableCopy(it.idString) }
-        val (unheardDownloaded, heardDownloaded) = allDownloaded.partition { it.idString !in recentPlayedTrackIds }
-        val reservedMixed = unheardReserved.shuffled() + heardReserved
-        val downloadedMixed = unheardDownloaded.shuffled() + heardDownloaded.shuffled()
-        // Nothing of the service on the device: the user's own music plays rather than silence
-        val own = if (reservedMixed.isEmpty() && downloadedMixed.isEmpty()) localMusic.toDtos(localMusic.library.value.tracks).shuffled() else emptyList()
-        val mix = (reservedMixed + downloadedMixed + own).distinctBy { it.idString }
+            .filter { it.idString != excludeTrackId && reserve.fileOf(it.idString) != null }
+        val mix = downloaded.ifEmpty { reserved }
         if (mix.isEmpty()) {
             offlineSkipDepth = 0
             _isStarting.value = false
@@ -2129,7 +2141,7 @@ class PlaybackController @Inject constructor(
         playingMessage?.let { showMessage(context.getString(it)) }
         // Coming from a mix already, the place to go back to stays what it was
         val point = returnPoint ?: leaving
-        playTrack(mix.first().idString, mix, PlaylistSource.LIBRARY, chosen = false)
+        playTrack(mix.first().idString, mix, PlaylistSource.DOWNLOADED, chosen = false)
         returnPoint = point
     }
 
@@ -2364,7 +2376,8 @@ class PlaybackController @Inject constructor(
                 currentTrackId = current.idString,
                 positionMs = progress.value,
                 waveSeed = _waveSeed.value.takeIf { _currentSource.value == PlaylistSource.VIBE },
-                shuffled = _shuffled.value
+                shuffled = _shuffled.value,
+                repeatMode = _repeatMode.value
             )
         )
     }
@@ -2409,7 +2422,9 @@ class PlaybackController @Inject constructor(
             queue
         }
         _currentTrack.value = track
-        _shuffled.value = snapshot.shuffled && PlaybackQueue.supportsRepeatAndShuffle(source, track.isRadio)
+        val finite = PlaybackQueue.supportsRepeatAndShuffle(source, track.isRadio)
+        _shuffled.value = snapshot.shuffled && finite
+        _repeatMode.value = if (finite) snapshot.repeatMode else RepeatMode.OFF
         restoredPositionMs.value = if (track.isRadio) 0L else snapshot.positionMs
     }
 
@@ -2447,6 +2462,8 @@ class PlaybackController @Inject constructor(
         private const val BUFFERING_TIMEOUT_MS = 15_000L
         private const val RADIO_BUFFERING_TIMEOUT_MS = 30_000L
         private const val RADIO_RECONNECT_PAUSE_MS = 8_000L
+        /** A station paused this long lets its stream go: later than the pause after which Play opens it afresh. */
+        private const val RADIO_CLOSE_PAUSE_MS = RADIO_RECONNECT_PAUSE_MS + 1_000L
         private const val INITIAL_VIBE_WAIT_MS = 5_000L
         private const val BLOCKED_STREAM_TTL_MS = 180_000L
         private const val MAX_OFFLINE_SKIP_DEPTH = 8

@@ -11,6 +11,9 @@ import com.korenskoy.yandexmusic.data.cache.PlaybackSnapshot
 import com.korenskoy.yandexmusic.data.cache.PlaybackStateStore
 import com.korenskoy.yandexmusic.data.cache.PlaylistCacheManager
 import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
+import com.korenskoy.yandexmusic.data.download.AutoDownloadBaseline
+import com.korenskoy.yandexmusic.data.download.OfflineCollections
+import com.korenskoy.yandexmusic.data.download.OfflineDownloads
 import com.korenskoy.yandexmusic.data.dto.ResponseWrapper
 import com.korenskoy.yandexmusic.data.dto.RotorSequenceItemDto
 import com.korenskoy.yandexmusic.data.dto.RotorSessionNewRequest
@@ -21,6 +24,7 @@ import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager
 import com.korenskoy.yandexmusic.data.network.YandexMusicApi
+import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
 import com.korenskoy.yandexmusic.data.reserve.ProtectedCacheWindow
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
@@ -63,7 +67,12 @@ internal class PlaybackWorld {
     val userFolder: String = account.folderName
     val cache = PlaylistCacheManager(context, json)
     val sessions = PlaybackStateStore(context, json)
-    val player = FakePlayer()
+    /** The sound of the running process: a new one for every [startApp]. */
+    var player = FakePlayer()
+        private set
+    /** Albums and single tracks downloaded, whether liked or not. */
+    val collections = OfflineCollections(context)
+    val stations = RadioRepository(context)
     /** What the wave's server offers. */
     var waveOffers: List<TrackDetailsDto> = emptyList()
 
@@ -87,6 +96,7 @@ internal class PlaybackWorld {
 
     /** The app's process has just started: no window, the saved session read. */
     suspend fun startApp(): PlaybackController {
+        player = FakePlayer()
         val controller = onMain { newController() }
         controller.awaitRestoredSession()
         return controller
@@ -108,6 +118,7 @@ internal class PlaybackWorld {
         val downloads = TrackDownloadManager(context, client)
         val soundMode = SoundMode(flowOf(false), {}, { true })
         val monitor = NetworkMonitor(context)
+        val library = LibraryRepository(api, auth, cache)
         return PlaybackController(
             context = context,
             api = api,
@@ -116,7 +127,7 @@ internal class PlaybackWorld {
             downloadManager = downloads,
             preloadManager = TrackPreloadManager(api, downloads, client, auth, soundMode, monitor::isCurrentlyConnected),
             cacheManager = cache,
-            radioRepository = RadioRepository(context),
+            radioRepository = stations,
             stateStore = sessions,
             settingsRepository = settings(),
             networkMonitor = monitor,
@@ -129,7 +140,9 @@ internal class PlaybackWorld {
             waveTuningStore = WaveTuningStore(context),
             waveHistoryStore = WaveHistoryStore(context),
             protectedWindow = ProtectedCacheWindow(),
-            soundMode = soundMode
+            soundMode = soundMode,
+            library = library,
+            offline = OfflineDownloads(context, collections, downloads, library, settings(), AutoDownloadBaseline(context))
         )
     }
 
@@ -181,6 +194,8 @@ internal class PlaybackWorld {
         override val skipNextEvent = MutableSharedFlow<Unit>()
         override val skipPrevEvent = MutableSharedFlow<Unit>()
         override val playbackErrorEvent = MutableSharedFlow<PlaybackFailure>()
+        /** Data comes over the network, whether it sounds or not. */
+        val streamOpen = MutableStateFlow(false)
         override val activePlayerState: StateFlow<ExoPlayer> = MutableStateFlow(standIn { name, _ -> throw UnsupportedOperationException(name) })
 
         override fun playTrack(
@@ -190,6 +205,11 @@ internal class PlaybackWorld {
             progress.value = startPositionMs
             isPlaying.value = true
             soundingTrackId.value = trackId
+            streamOpen.value = url.startsWith("http")
+        }
+
+        override fun closeStream() {
+            streamOpen.value = false
         }
 
         override fun pause() {

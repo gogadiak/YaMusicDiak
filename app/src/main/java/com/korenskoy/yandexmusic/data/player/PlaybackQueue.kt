@@ -64,6 +64,12 @@ object PlaybackQueue {
         return known + queue.filter { id(it) !in knownIds }
     }
 
+    /** A mix of [tracks]: what has not been [heard] lately comes first, each part in a random order. */
+    fun <T> unheardFirst(tracks: List<T>, random: kotlin.random.Random = kotlin.random.Random, heard: (T) -> Boolean): List<T> {
+        val (old, fresh) = tracks.partition(heard)
+        return fresh.shuffled(random) + old.shuffled(random)
+    }
+
     /** Apple Music behaviour: "previous" after this much playback restarts the current track. */
     const val RESTART_ON_PREV_THRESHOLD_MS = 3_000L
     /** Queue window persisted around the current track to keep the session file small. */

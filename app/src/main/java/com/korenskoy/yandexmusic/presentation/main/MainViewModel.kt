@@ -139,9 +139,7 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** "Скачанные": liked tracks on the device, then the kept playlists' and albums'. */
-    val downloadedTracks: StateFlow<List<TrackDetailsDto>> = combine(libraryRepository.likedTracks, offline.all, downloadManager.downloadedTrackIds) { liked, kept, ids ->
-        OfflineRules.downloadedTracks(liked, kept, ids)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val downloadedTracks: StateFlow<List<TrackDetailsDto>> = offline.downloaded.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // region Music on the device
 
@@ -346,9 +344,6 @@ class MainViewModel @Inject constructor(
     // endregion
 
     init {
-        // The controller outlives this ViewModel; give it the library for "play liked" fallbacks.
-        tracks.onEach { playbackController.updateLibrary(it) }.launchIn(viewModelScope)
-
         viewModelScope.launch { session.refreshProfileIfIncomplete() }
 
         // Cached library instantly, then exactly one network sync per authorization

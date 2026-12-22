@@ -5,7 +5,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import android.content.Context
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
+import com.korenskoy.yandexmusic.domain.model.RepeatMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -23,7 +26,8 @@ data class PlaybackSnapshot(
     val positionMs: Long,
     /** The track a "wave by track" was started from; null for My Wave and everything else. */
     val waveSeed: TrackDetailsDto? = null,
-    val shuffled: Boolean = false
+    val shuffled: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.OFF
 )
 
 @Singleton
@@ -34,7 +38,12 @@ class PlaybackStateStore @Inject constructor(
     private val file: File
         get() = File(context.filesDir, "playback_state.json")
 
-    suspend fun save(snapshot: PlaybackSnapshot) = withContext(Dispatchers.IO) {
+    /** One at a time: two saves at once would write the same temporary file. */
+    private val saving = Mutex()
+
+    suspend fun save(snapshot: PlaybackSnapshot) = saving.withLock { write(snapshot) }
+
+    private suspend fun write(snapshot: PlaybackSnapshot) = withContext(Dispatchers.IO) {
         try {
             // Write-then-rename so a crash mid-write never leaves a corrupt session file.
             val tmp = File(context.filesDir, "playback_state.json.tmp")
