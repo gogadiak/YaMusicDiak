@@ -26,8 +26,6 @@ import androidx.core.net.toUri
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import com.korenskoy.yandexmusic.data.download.CardAwareDataSourceFactory
-import com.korenskoy.yandexmusic.data.download.CardStorage
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager
 import com.korenskoy.yandexmusic.data.player.EncrawDataSourceFactory
@@ -71,13 +69,12 @@ object PlayerModule {
         audioSessionId: Int,
         streamClient: OkHttpClient,
         readThroughFactory: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory,
-        card: CardStorage,
         renewal: Renewal,
         eq: () -> EqSettings,
         flow: AudioFlow,
         boostRef: AtomicReference<BoostConfig>
     ): ExoPlayer =
-        createConfiguredExoPlayer(context, streamClient, readThroughFactory, card, renewal, eq, flow, boostRef).apply {
+        createConfiguredExoPlayer(context, streamClient, readThroughFactory, renewal, eq, flow, boostRef).apply {
             if (audioSessionId > 0) setAudioSessionId(audioSessionId)
         }
 
@@ -88,7 +85,6 @@ object PlayerModule {
         context: Context,
         streamClient: OkHttpClient,
         readThroughFactory: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory,
-        card: CardStorage,
         renewal: Renewal,
         eq: () -> EqSettings,
         flow: AudioFlow,
@@ -135,10 +131,7 @@ object PlayerModule {
         val encrawDataSourceFactory = EncrawDataSourceFactory(context, streamClient)
         // A link that ran out while the connection was broken is renewed inside ReadThrough so ReadThrough sees decrypted bytes
         val renewingFactory = LinkRenewal(encrawDataSourceFactory, renewal.renew, renewal.onRenewed)
-        val cachedFactory = readThroughFactory(renewingFactory)
-        // Encrypted tracks on the SD card are read through their own source; HTTP streams go through ReadThrough -> LinkRenewal -> Encraw
-        val cardAware = CardAwareDataSourceFactory(cachedFactory, card)
-        val mediaSourceFactory = DefaultMediaSourceFactory(cardAware)
+        val mediaSourceFactory = DefaultMediaSourceFactory(readThroughFactory(renewingFactory))
             // A broken download is retried while the music plays on from what is ahead
             .setLoadErrorHandlingPolicy(PlaybackBuffering.PatientLoadErrors())
 
@@ -205,7 +198,6 @@ object PlayerModule {
         equalizer: SystemEqualizer,
         appEqualizer: AppEqualizer,
         audioFocusBridge: AudioFocusBridge,
-        card: CardStorage,
         reserve: RoadReserve,
         protectedWindow: ProtectedCacheWindow,
         journal: PlaybackJournal,
@@ -231,9 +223,9 @@ object PlayerModule {
                 audioFocusBridge.onAudioTrackInitialized()
             }
         }
-        val playerA = createConfiguredExoPlayer(context, equalizer.audioSessionId, streamClient, readThroughWrap, card, renewal, eq, flows[0], boostRefs[0])
+        val playerA = createConfiguredExoPlayer(context, equalizer.audioSessionId, streamClient, readThroughWrap, renewal, eq, flows[0], boostRefs[0])
             .apply { addAnalyticsListener(eqListener) }
-        val playerB = createConfiguredExoPlayer(context, equalizer.audioSessionId, streamClient, readThroughWrap, card, renewal, eq, flows[1], boostRefs[1])
+        val playerB = createConfiguredExoPlayer(context, equalizer.audioSessionId, streamClient, readThroughWrap, renewal, eq, flows[1], boostRefs[1])
             .apply { addAnalyticsListener(eqListener) }
         return PlayerRepositoryImpl(
             playerA, playerB, downloadManager, preloadManager, wakeLockHelper, journal,

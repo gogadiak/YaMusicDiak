@@ -22,9 +22,7 @@ import kotlinx.coroutines.withContext
 import com.korenskoy.yandexmusic.data.player.PlaybackJournal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import android.net.Uri
 import androidx.core.net.toUri
-import com.korenskoy.yandexmusic.data.download.DownloadStorage
 import com.korenskoy.yandexmusic.data.player.SystemEqualizer
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import androidx.lifecycle.ViewModel
@@ -64,7 +62,6 @@ class SettingsViewModel @Inject constructor(
     private val roadReserve: RoadReserve,
     private val downloadManager: TrackDownloadManager,
     private val downloadScheduler: DownloadScheduler,
-    private val storage: DownloadStorage,
     private val equalizer: SystemEqualizer,
     private val appEqualizer: AppEqualizer,
     private val journal: PlaybackJournal,
@@ -126,8 +123,7 @@ class SettingsViewModel @Inject constructor(
         val autoDownload: Boolean,
         val cacheBytes: Long,
         val smooth: Boolean = true,
-        val journal: PlaybackJournal.Snapshot = PlaybackJournal.Snapshot(),
-        val reserveOnDrive: Boolean = false
+        val journal: PlaybackJournal.Snapshot = PlaybackJournal.Snapshot()
     )
 
     private val censorUi: Flow<Triple<Boolean, Int, Boolean>> = combine(
@@ -190,11 +186,11 @@ class SettingsViewModel @Inject constructor(
         combine(settings.roadReserveMb, roadReserve.usedBytes, settings.autoDownloadLikedTracks, downloadManager.cacheSizeBytes) { mb, used, auto, cache ->
             Library(mb, used, auto, cache)
         },
-        combine(settings.smoothPlayback, settings.roadReserveOnDrive, ::Pair),
+        settings.smoothPlayback,
         journal.state
-    ) { lib, (smooth, onDrive), journalState -> lib.copy(smooth = smooth, journal = journalState, reserveOnDrive = onDrive) }
+    ) { lib, smooth, journalState -> lib.copy(smooth = smooth, journal = journalState) }
 
-    val state: StateFlow<SettingsUiState> = combine(sound, look, scale, library, storage.state) { s, l, sc, lib, card ->
+    val state: StateFlow<SettingsUiState> = combine(sound, look, scale, library) { s, l, sc, lib ->
         SettingsUiState(
             compatibleSound = s.compatible,
             crossfadeSeconds = s.crossfade,
@@ -209,12 +205,10 @@ class SettingsViewModel @Inject constructor(
             skipAi = s.ai,
             reserveMb = lib.reserveMb,
             reserveUsedBytes = lib.reserveUsed,
-            reserveOnDrive = lib.reserveOnDrive,
             autoDownload = lib.autoDownload,
             cacheSizeBytes = lib.cacheBytes,
             smoothPlayback = lib.smooth,
             journal = lib.journal,
-            storage = card,
             startPage = l.startPage,
             expandPlayerOnPlay = l.expand,
             swipeToCloseMiniPlayer = l.swipe,
@@ -291,8 +285,7 @@ class SettingsViewModel @Inject constructor(
                 "Эквалайзер: " + if (eq.settings.enabled) "включён (" + (eq.preset?.name ?: "своя настройка") + ")" else "выключен",
                 "Кроссфейд: " + if (s.crossfadeSeconds == 0) "выкл" else "${s.crossfadeSeconds} с",
                 "Выравнивание громкости: " + if (s.normalizeVolume) "вкл" else "выкл",
-                "Качество: " + if (s.compatibleSound) "совместимое" else "максимальное",
-                storage.diagnosticSummary()
+                "Качество: " + if (s.compatibleSound) "совместимое" else "максимальное"
             )
             val full = (text + "\n\n" + runCatching { PlaybackEnvironment.describe(context, sound) }.getOrDefault("")).trimEnd()
             val summary = full.take(3_500)
@@ -361,9 +354,6 @@ class SettingsViewModel @Inject constructor(
     fun setSkipExplicit(enabled: Boolean) = save { setSkipExplicit(enabled) }
     fun setSkipAi(enabled: Boolean) = save { setSkipAi(enabled) }
     fun setReserveMb(megabytes: Int) = save { setRoadReserveMb(megabytes) }
-
-    /** The cache moves between the phone's memory and the drive: it fills afresh at the new place. */
-    fun setReserveOnDrive(onDrive: Boolean) = save { setRoadReserveOnDrive(onDrive) }
     fun clearReserve() {
         viewModelScope.launch { roadReserve.clear() }
     }
@@ -386,12 +376,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { downloadScheduler.upgradeDownloadedQuality() }
     }
 
-    fun setDownloadsOnCard(onCard: Boolean) = storage.moveTo(onCard)
-    fun setStoragePlace(place: TrackDownloadManager.Place) = storage.moveTo(place)
-    fun useUsbFolder(tree: Uri) = storage.useUsbFolder(tree)
-    fun useDrive(path: String) = storage.useDrive(path)
-    fun checkStoragePath(input: String) = storage.checkPath(input)
-    fun clearStorageError() = storage.clearError()
     fun setStartPage(value: StartPage) = save { setStartPage(value) }
     fun setExpandPlayer(enabled: Boolean) = save { setExpandPlayerOnPlay(enabled) }
     fun setSwipeToClose(enabled: Boolean) = save { setSwipeToCloseMiniPlayer(enabled) }

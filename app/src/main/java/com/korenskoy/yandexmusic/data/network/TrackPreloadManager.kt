@@ -202,11 +202,7 @@ class TrackPreloadManager(
 
     /** The downloaded file to play. In compatible sound a FLAC file does not count: on this device it would be silent. */
     fun playableCopy(trackId: String): java.io.File? =
-        downloadManager.getLocalTrackFile(trackId)?.takeUnless { isSilentCopy(trackId) }
-
-    /** The downloaded copy to play, as the player opens it: a file, or a document on a flash drive. */
-    fun playableUri(trackId: String): String? =
-        downloadManager.localTrackUri(trackId)?.takeUnless { isSilentCopy(trackId) }
+        downloadManager.downloadedFile(trackId)?.takeUnless { isSilentCopy(trackId) }
 
     /** Main-thread friendly [playableCopy]: answers from memory. */
     fun hasPlayableCopy(trackId: String): Boolean = downloadManager.isKnownDownloaded(trackId) && !isSilentCopy(trackId)

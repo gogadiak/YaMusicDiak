@@ -3,19 +3,8 @@ package com.korenskoy.yandexmusic.data
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ProviderInfo
-import android.database.Cursor
-import android.database.MatrixCursor
-import android.net.Uri
-import android.os.CancellationSignal
-import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
-import android.provider.DocumentsContract.Document
-import android.provider.DocumentsContract.Root
-import android.provider.DocumentsProvider
 import androidx.test.core.app.ApplicationProvider
 import com.korenskoy.yandexmusic.data.crash.CrashLog
-import com.korenskoy.yandexmusic.data.download.UsbStorage
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager.ResolvedStream
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager.StreamQuality
@@ -26,7 +15,6 @@ import com.korenskoy.yandexmusic.data.player.PlaylistSource
 import com.korenskoy.yandexmusic.data.player.Recovery
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.data.start.WakeRules
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -35,17 +23,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -187,95 +172,4 @@ class Phase1StabilityChaosTest {
         assertFalse(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.VIBE, isRadio = false))
         assertFalse(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.RADIO, isRadio = true))
     }
-
-    @Test
-    fun usbStoragePutFallsBackWhenRenameDocumentUnsupported() {
-        NoRenameDrive.root = File(context.cacheDir, "fake_no_rename_drive").apply { deleteRecursively(); mkdirs() }
-        File(NoRenameDrive.root, "YandexMusicLite").mkdirs()
-        val info = ProviderInfo().apply {
-            authority = NoRenameDrive.AUTHORITY
-            exported = true
-            grantUriPermissions = true
-            readPermission = android.Manifest.permission.MANAGE_DOCUMENTS
-            writePermission = android.Manifest.permission.MANAGE_DOCUMENTS
-        }
-        Robolectric.buildContentProvider(NoRenameDrive::class.java).create(info)
-
-        val tree = DocumentsContract.buildTreeDocumentUri(NoRenameDrive.AUTHORITY, "usb:YandexMusicLite")
-        val usb = UsbStorage(context, flowOf(true), flowOf(tree.toString()))
-        val deadline = System.currentTimeMillis() + 3_000L
-        while (usb.folder.value != tree && System.currentTimeMillis() < deadline) Thread.sleep(10)
-
-        val payload = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        assertTrue("Fallback write should succeed even without renameDocument", usb.put("track99.enc") { it.write(payload) })
-        val savedFile = File(NoRenameDrive.root, "YandexMusicLite/track99.enc")
-        assertTrue(savedFile.isFile)
-        assertArrayEquals(payload, savedFile.readBytes())
-        // Ensure leftover .part file was cleaned up
-        assertTrue(File(NoRenameDrive.root, "YandexMusicLite").listFiles().orEmpty().none { it.name.endsWith(".part") })
-    }
-}
-
-class NoRenameDrive : DocumentsProvider() {
-    companion object {
-        const val AUTHORITY = "test.fake.norename.drive"
-        lateinit var root: File
-    }
-
-    private fun file(id: String) = File(root, id.removePrefix("usb:"))
-    private fun id(file: File) = "usb:" + file.relativeTo(root).path.replace('\\', '/')
-
-    override fun onCreate() = true
-
-    override fun queryRoots(projection: Array<out String>?): Cursor =
-        MatrixCursor(arrayOf(Root.COLUMN_ROOT_ID, Root.COLUMN_DOCUMENT_ID, Root.COLUMN_TITLE, Root.COLUMN_AVAILABLE_BYTES)).apply {
-            addRow(arrayOf<Any>("usb", "usb:", "USB-no-rename", 10_000_000_000L))
-        }
-
-    private fun row(cursor: MatrixCursor, f: File) {
-        cursor.addRow(
-            arrayOf<Any>(
-                id(f),
-                f.name,
-                if (f.isDirectory) Document.MIME_TYPE_DIR else "application/octet-stream",
-                f.length(),
-                Document.FLAG_SUPPORTS_WRITE or Document.FLAG_SUPPORTS_DELETE or Document.FLAG_DIR_SUPPORTS_CREATE
-            )
-        )
-    }
-
-    private fun cursor() = MatrixCursor(
-        arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_FLAGS)
-    )
-
-    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor = cursor().apply {
-        val f = file(documentId)
-        if (f.exists()) row(this, f)
-    }
-
-    override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor = cursor().apply {
-        file(parentDocumentId).listFiles()?.forEach { row(this, it) }
-    }
-
-    override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
-        val f = file(documentId)
-        if (!f.exists() && !mode.contains('w')) throw java.io.FileNotFoundException(documentId)
-        return ParcelFileDescriptor.open(f, ParcelFileDescriptor.parseMode(mode))
-    }
-
-    override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
-        val f = File(file(parentDocumentId), displayName)
-        f.createNewFile()
-        return id(f)
-    }
-
-    override fun renameDocument(documentId: String, displayName: String): String {
-        throw UnsupportedOperationException("OEM FAT32 provider does not support renameDocument")
-    }
-
-    override fun deleteDocument(documentId: String) {
-        file(documentId).delete()
-    }
-
-    override fun isChildDocument(parentDocumentId: String, documentId: String) = documentId.startsWith(parentDocumentId)
 }

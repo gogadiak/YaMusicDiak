@@ -21,9 +21,7 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.korenskoy.yandexmusic.data.download.OfflineCollection
 import com.korenskoy.yandexmusic.data.download.OfflineState
-import com.korenskoy.yandexmusic.data.download.StorageStatus
 import com.korenskoy.yandexmusic.data.dto.AlbumDto
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
@@ -45,11 +43,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.OpenedPlaylist
-import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
-import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
-import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
-import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
@@ -333,31 +326,6 @@ class Screenshots113Test {
         }
         snap("v113_head_album_none")
     }
-
-    private val settingsState = SettingsUiState(
-        accountName = "Тестовый Аккаунт", hasPlus = true, defaultAccountName = null, crashReports = 0,
-        crossfadeSeconds = 3, reserveMb = 100, reserveUsedBytes = 64L * 1024 * 1024, autoDownload = true, cacheSizeBytes = 3_800_000_000L,
-        equalizerAvailable = true
-    )
-
-    private fun settings(name: String, storage: StorageStatus) {
-        show { SettingsSheet(state = settingsState.copy(storage = storage), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.PLAYBACK) }
-        snapScreen(name)
-    }
-
-    private val onUsb = StorageStatus(onUsb = true, usbChosen = true, usbAvailable = true, usbFreeBytes = 28_400_000_000L, usbLabel = "USB-накопитель › YandexMusicLite")
-
-    @Test
-    @Config(qualifiers = TALL_PHONE)
-    fun storageOnUsb() = settings("v113_storage_usb", onUsb)
-
-    @Test
-    @Config(qualifiers = TALL_PHONE)
-    fun storageUsbTakenOut() = settings("v113_storage_usb_out", onUsb.copy(usbAvailable = false, usbFreeBytes = 0, usbLabel = null))
-
-    @Test
-    @Config(qualifiers = TALL_PHONE)
-    fun storageWithCardAndUsb() = settings("v113_storage_three", StorageStatus(cardAvailable = true, cardFreeBytes = 21_400_000_000L))
 
     private companion object {
         const val FIXED_TIME = 1_792_567_800_000L

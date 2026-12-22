@@ -18,24 +18,15 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
-import com.korenskoy.yandexmusic.data.player.BackgroundWork
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material.icons.rounded.Usb
-import com.korenskoy.yandexmusic.data.download.RemovableDrives
 import com.korenskoy.yandexmusic.utils.currentWindowSizeDp
 import com.korenskoy.yandexmusic.presentation.car.carWidePossible
 import androidx.compose.material.icons.rounded.ViewColumn
 import com.korenskoy.yandexmusic.domain.model.CarLayout
-import androidx.compose.material.icons.rounded.Waves
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import androidx.compose.material.icons.rounded.Timeline
-import android.util.Log
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
-import com.korenskoy.yandexmusic.data.download.StorageStatus
-import com.korenskoy.yandexmusic.data.network.TrackDownloadManager.Place
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -70,7 +61,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +72,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Bluetooth
@@ -95,18 +84,12 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Explicit
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SdCard
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SwipeLeft
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -144,7 +127,6 @@ import com.korenskoy.yandexmusic.BuildConfig
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.StartMusic
-import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.presentation.hifi.GlassCircleButton
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
@@ -1041,48 +1023,6 @@ private fun SettingsHint(text: String) {
 @Composable
 private fun SettingsNote(text: String) {
     Text(text, color = HiFi.palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
-}
-
-internal enum class StorageHintKind {
-    MOVING,
-    NO_PICKER,
-    USB_MISSING,
-    USB_READY,
-    CARD_MISSING,
-    CARD_DRIVE_APP,
-    CARD_DRIVE_DIRECT,
-    CARD_DEFAULT,
-    INTERNAL_FREE,
-    INTERNAL_READY,
-    NO_PICKER_HINT,
-    USB_HINT,
-    NONE
-}
-
-internal fun shouldShowNoDriveBanner(storage: StorageStatus): Boolean =
-    !storage.pickerAvailable && storage.drives.isEmpty() && !storage.onCard && storage.candidatePaths.isEmpty()
-
-internal fun shouldShowReserveOnDrive(storage: StorageStatus, reserveMb: Int, reserveOnDrive: Boolean): Boolean =
-    reserveMb > 0 && (storage.cardAvailable || reserveOnDrive)
-
-internal fun resolveStorageHintKind(storage: StorageStatus, noPicker: Boolean): StorageHintKind {
-    val withCard = storage.cardAvailable || storage.onCard
-    return when {
-        storage.moving != null -> StorageHintKind.MOVING
-        noPicker -> StorageHintKind.NO_PICKER
-        storage.place == Place.USB && !storage.usbAvailable -> StorageHintKind.USB_MISSING
-        storage.place == Place.USB -> StorageHintKind.USB_READY
-        storage.place == Place.CARD && !storage.cardAvailable -> StorageHintKind.CARD_MISSING
-        storage.place == Place.CARD && (storage.cardIsUsb || storage.cardPath?.let(RemovableDrives::isAppFolder) == false) ->
-            if (storage.cardPath?.let(RemovableDrives::isAppFolder) == true) StorageHintKind.CARD_DRIVE_APP
-            else StorageHintKind.CARD_DRIVE_DIRECT
-        storage.place == Place.CARD -> StorageHintKind.CARD_DEFAULT
-        storage.internalFreeBytes > 0L -> StorageHintKind.INTERNAL_FREE
-        withCard -> StorageHintKind.INTERNAL_READY
-        !storage.pickerAvailable && storage.drives.isEmpty() && storage.candidatePaths.isEmpty() -> StorageHintKind.NONE
-        !storage.pickerAvailable -> StorageHintKind.NO_PICKER_HINT
-        else -> StorageHintKind.USB_HINT
-    }
 }
 
 /** The narrowest window that shows the sections of the settings beside the page. */

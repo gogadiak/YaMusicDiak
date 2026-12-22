@@ -47,7 +47,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -364,13 +363,13 @@ class PlayerRepositoryImpl(
         // The user's own music: the file itself, never a link of the service
         if (trackId.startsWith("local_")) return url.takeIf { it.isNotBlank() }
         if (com.korenskoy.yandexmusic.data.censor.CensorBypassRepository.isBypassUrl(url)) return url
-        val local = withContext(Dispatchers.IO) { preloadManager.playableUri(trackId) }
+        val local = withContext(Dispatchers.IO) { preloadManager.playableCopy(trackId)?.toUri()?.toString() }
         if (local != null) return local
         // A copy from the road reserve was chosen on purpose: a resolved stream must not replace it
         if (url.startsWith("file:")) return url
         (preloadManager.getResolvedUrl(trackId) ?: url).takeIf { it.isNotBlank() }?.let { return it }
-        // No link was asked for because the track counted as downloaded, and its copy is gone (the card or the
-        // flash drive was taken out): it plays from the network instead of failing
+        // No link was asked for because the track counted as downloaded, and its copy is gone (taken off meanwhile):
+        // it plays from the network instead of failing
         return if (trackId.startsWith("radio_")) null else preloadManager.getOrFetchUrl(trackId)
     }
 

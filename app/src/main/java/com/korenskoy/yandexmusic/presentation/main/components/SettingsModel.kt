@@ -4,10 +4,7 @@ import com.korenskoy.yandexmusic.data.player.AppEqualizer
 import com.korenskoy.yandexmusic.domain.model.CarLayout
 import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.data.player.PlaybackJournal
-import android.net.Uri
-import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
-import com.korenskoy.yandexmusic.data.download.StorageStatus
 import androidx.compose.runtime.Immutable
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
@@ -60,11 +57,8 @@ data class SettingsUiState(
     val skipAi: Boolean = false,
     val reserveMb: Int = 100,
     val reserveUsedBytes: Long = 0L,
-    /** The cache is kept on the downloads' SD card or flash drive, encrypted. */
-    val reserveOnDrive: Boolean = false,
     val autoDownload: Boolean = false,
     val cacheSizeBytes: Long = 0L,
-    val storage: StorageStatus = StorageStatus(),
     val startPage: StartPage = StartPage.WAVE,
     val expandPlayerOnPlay: Boolean = false,
     val swipeToCloseMiniPlayer: Boolean = true,
@@ -117,11 +111,9 @@ data class SettingsActions(
     val onSkipAiChange: (Boolean) -> Unit = {},
     val onReserveChange: (Int) -> Unit = {},
     val onClearReserve: () -> Unit = {},
-    val onReservePlaceChange: (onDrive: Boolean) -> Unit = {},
     val onAutoDownloadChange: (Boolean) -> Unit = {},
     val onDownloadAll: () -> Unit = {},
     val onUpgradeDownloads: () -> Unit = {},
-    val onDownloadsOnCardChange: (Boolean) -> Unit = {},
     val onClearDownloads: () -> Unit = {},
     val onStartPageChange: (StartPage) -> Unit = {},
     val onExpandPlayerChange: (Boolean) -> Unit = {},
@@ -131,11 +123,6 @@ data class SettingsActions(
     val onCarUnderCoverChange: (CarUnderCover) -> Unit = {},
     val onMiniOnWaveChange: (MiniOnWave) -> Unit = {},
     val onCarLayoutChange: (CarLayout) -> Unit = {},
-    val onStoragePlaceChange: (TrackDownloadManager.Place) -> Unit = {},
-    val onUsbFolderChosen: (Uri) -> Unit = {},
-    /** A removable drive's folder the app writes to by itself (found, or a typed path that passed). */
-    val onDriveChosen: (String) -> Unit = {},
-    val onCheckPath: (String) -> Unit = {},
     val onUiScaleAutoChange: (Boolean) -> Unit = {},
     val onUiScaleManualChange: (Float) -> Unit = {},
     val onAnimationModeChange: (AnimationMode) -> Unit = {},
@@ -148,6 +135,5 @@ data class SettingsActions(
     val onPauseOnHeadUnitSleepChange: (Boolean) -> Unit = {},
     val onCensorBypassChange: (Boolean) -> Unit = {},
     val onRefreshCensorBypass: () -> Unit = {},
-    val onSafeInsetsChange: (left: Int, right: Int, top: Int, bottom: Int) -> Unit = { _, _, _, _ -> },
-    val onClearStorageError: () -> Unit = {}
+    val onSafeInsetsChange: (left: Int, right: Int, top: Int, bottom: Int) -> Unit = { _, _, _, _ -> }
 )

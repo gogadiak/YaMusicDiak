@@ -181,10 +181,6 @@ class SettingsRepositoryImpl @Inject constructor(
     override val bluetoothAutoplay = bluetoothPref.first
     override suspend fun setBluetoothAutoplay(enabled: Boolean) = bluetoothPref.second(enabled)
 
-    private val reserveOnDrivePref = bool("road_reserve_on_drive", false)
-    override val roadReserveOnDrive = reserveOnDrivePref.first
-    override suspend fun setRoadReserveOnDrive(onDrive: Boolean) = reserveOnDrivePref.second(onDrive)
-
     private val autoStartPref = bool("auto_start_with_device", false)
     override val autoStartWithDevice = autoStartPref.first
     override suspend fun setAutoStartWithDevice(enabled: Boolean) = autoStartPref.second(enabled)
@@ -200,26 +196,6 @@ class SettingsRepositoryImpl @Inject constructor(
     private val smoothPref = bool("smooth_playback", true)
     override val smoothPlayback = smoothPref.first
     override suspend fun setSmoothPlayback(enabled: Boolean) = smoothPref.second(enabled)
-
-    private val sdCardPref = bool("downloads_on_sd_card", false)
-    override val downloadsOnSdCard = sdCardPref.first
-    override suspend fun setDownloadsOnSdCard(enabled: Boolean) = sdCardPref.second(enabled)
-
-    private val usbPref = bool("downloads_on_usb", false)
-    override val downloadsOnUsb = usbPref.first
-    override suspend fun setDownloadsOnUsb(enabled: Boolean) = usbPref.second(enabled)
-
-    private val USB_FOLDER_KEY = stringPreferencesKey("usb_folder")
-    override val usbFolder: Flow<String?> = context.dataStore.data.map { it[USB_FOLDER_KEY] }
-    override suspend fun setUsbFolder(uri: String?) {
-        context.dataStore.edit { if (uri == null) it.remove(USB_FOLDER_KEY) else it[USB_FOLDER_KEY] = uri }
-    }
-
-    private val CARD_ROOT_KEY = stringPreferencesKey("card_root")
-    override val cardRoot: Flow<String?> = context.dataStore.data.map { it[CARD_ROOT_KEY] }
-    override suspend fun setCardRoot(path: String?) {
-        context.dataStore.edit { if (path == null) it.remove(CARD_ROOT_KEY) else it[CARD_ROOT_KEY] = path }
-    }
 
     private val autoCheckUpdatesPref = bool("auto_check_updates", SettingsRepository.DEFAULT_AUTO_CHECK_UPDATES)
     override val autoCheckUpdates = autoCheckUpdatesPref.first

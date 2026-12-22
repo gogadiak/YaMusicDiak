@@ -1,11 +1,6 @@
 package com.korenskoy.yandexmusic.data.reserve
 
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.Flow
-import com.korenskoy.yandexmusic.domain.repository.SettingsRepository
-import com.korenskoy.yandexmusic.data.download.CardStorage
 import android.annotation.SuppressLint
 import android.os.StatFs
 import kotlinx.coroutines.CompletableDeferred
@@ -104,44 +99,19 @@ object ReservePolicy {
         entries.sortedWith(compareBy({ heardLately(it.id) || it.playedAtMs != null }, { it.playedAtMs ?: it.addedAtMs }))
 }
 
-/** Where the reserve lives: a folder, and the key its files are encrypted with (null: plain, the phone's own cache). */
-class ReservePlace(val dir: File, val key: ByteArray? = null)
-
 /**
  * The road reserve: tracks saved ahead while the music plays, to fall back on when the link is weak or
- * gone. It lives in the app's cache, apart from the user's downloads, and rolls over by itself — or, chosen in the
- * settings, encrypted on the SD card or the flash drive of the downloads (a head unit with little memory).
+ * gone. It lives in the app's cache, apart from the user's downloads, and rolls over by itself.
  *
  * It only ever holds the ordinary stream the service offers this app, so its size stays predictable.
  */
 @Singleton
-class RoadReserve(
-    context: Context,
+class RoadReserve @Inject constructor(
+    @ApplicationContext context: Context,
     private val okHttpClient: OkHttpClient,
-    private val json: Json,
-    /** Wants the reserve on the drive. */
-    onDrive: Flow<Boolean> = flowOf(false),
-    /** The reserve's folder on the drive with its key; null — no drive to write to (taken out, no key). */
-    private val drivePlace: () -> ReservePlace? = { null }
+    private val json: Json
 ) {
-    @Inject
-    constructor(
-        @ApplicationContext context: Context,
-        okHttpClient: OkHttpClient,
-        json: Json,
-        settings: SettingsRepository,
-        card: CardStorage
-    ) : this(context, okHttpClient, json, settings.roadReserveOnDrive, {
-        val root = card.cardRoot()
-        val key = card.key()
-        if (root != null && key != null) ReservePlace(File(root, "road_reserve"), key) else null
-    })
-
-    private val internal = ReservePlace(File(context.cacheDir, "road_reserve"))
-
-    @Volatile
-    private var place = internal
-    private val dir: File get() = place.dir
+    private val dir = File(context.cacheDir, "road_reserve")
     private val indexFile: File get() = File(dir, "index.json")
     private val mutex = Mutex()
     private val inFlightWrites = ConcurrentHashMap.newKeySet<String>()
@@ -153,7 +123,7 @@ class RoadReserve(
         inFlightWrites.remove(trackId)
     }
 
-    fun tempDirFor(): File = place.dir.apply { mkdirs() }
+    fun tempDirFor(): File = dir.apply { mkdirs() }
 
     private val _entries = MutableStateFlow<Map<String, ReserveEntry>>(emptyMap())
     val entries: StateFlow<Map<String, ReserveEntry>> = _entries.asStateFlow()
@@ -163,55 +133,16 @@ class RoadReserve(
 
     /** Nothing is written before the index is read: reading it clears files the index does not know. */
     private val loaded = CompletableDeferred<Unit>()
-    @Volatile
-    private var lastWanted = false
 
     init {
         scope.launch {
             try {
-                mutex.withLock {
-                    lastWanted = runCatching { onDrive.first() }.getOrDefault(false)
-                    val initial = placeFor(lastWanted)
-                    load(initial)
-                    place = initial
-                }
+                mutex.withLock { load() }
             } finally {
                 loaded.complete(Unit)
             }
-            // Moved between the phone and the drive: it starts afresh there, what was on the old place goes
-            onDrive.distinctUntilChanged().collect { wanted ->
-                lastWanted = wanted
-                mutex.withLock {
-                    val next = placeFor(wanted)
-                    if (next.dir == place.dir) return@withLock
-                    runCatching { place.dir.listFiles()?.forEach { it.delete() } }
-                    // Update entries/usedBytes before flipping volatile `place` so `onDrive` observers never see stale entries
-                    load(next)
-                    place = next
-                }
-            }
         }
     }
-
-    /** Re-checks whether the removable drive became available (mounted after boot/sleep) and switches to it. */
-    fun refreshPlace() {
-        scope.launch {
-            loaded.await()
-            mutex.withLock {
-                val next = placeFor(lastWanted)
-                if (next.dir == place.dir) return@withLock
-                load(next)
-                place = next
-            }
-        }
-    }
-
-    /** The drive when wanted and there (with a key to encrypt with), else the phone's cache. */
-    private fun placeFor(wanted: Boolean): ReservePlace =
-        if (wanted) runCatching { drivePlace() }.getOrNull()?.takeIf { it.dir.isDirectory || it.dir.mkdirs() } ?: internal else internal
-
-    /** The reserve is encrypted on a drive now. */
-    val onDrive: Boolean get() = place.key != null
 
     fun has(trackId: String): Boolean = trackId in _entries.value
 
@@ -251,9 +182,8 @@ class RoadReserve(
         val id = track.idString
         loaded.await()
         if (!tryAcquireWrite(id)) return@withContext false
-        val target = place
-        val temp = File(target.dir, "$id.part")
-        target.dir.mkdirs()
+        val temp = File(dir, "$id.part")
+        dir.mkdirs()
         try {
             val rawUrl = stream.url
             val encrawKey = if (rawUrl.contains("#encraw_key=")) {
@@ -272,8 +202,7 @@ class RoadReserve(
                 val rawStream = body.byteStream()
                 val input = if (encrawKey != null) EncrawDecryptor.wrapInputStream(rawStream, encrawKey) else rawStream
                 input.use { streamIn ->
-                    val file = FileOutputStream(temp)
-                    (target.key?.let { CardStorage.encrypting(it, file) } ?: file).use { output ->
+                    FileOutputStream(temp).use { output ->
                         val buffer = ByteArray(BUFFER_BYTES)
                         while (true) {
                             ensureActive()
@@ -310,12 +239,7 @@ class RoadReserve(
                 temp.delete()
                 return@withContext false
             }
-            if (target !== place) {
-                // The place changed while it downloaded
-                temp.delete()
-                return@withContext false
-            }
-            adopt(track, temp, stream.quality, encrypted = target.key != null)
+            adopt(track, temp, stream.quality)
         } catch (e: CancellationException) {
             temp.delete()
             throw e
@@ -328,8 +252,8 @@ class RoadReserve(
         }
     }
 
-    /** Takes the finished [temp] file in as the copy of [track]; a plain one is encrypted when the reserve is on a drive. */
-    internal suspend fun adopt(track: TrackDetailsDto, temp: File, quality: StreamQuality, encrypted: Boolean = false): Boolean {
+    /** Takes the finished [temp] file in as the copy of [track]. */
+    internal suspend fun adopt(track: TrackDetailsDto, temp: File, quality: StreamQuality): Boolean {
         loaded.await()
         dir.mkdirs()
         val file = fileFor(track.idString)
@@ -337,9 +261,7 @@ class RoadReserve(
             temp.delete()
             return false
         }
-        val key = place.key
-        val ready = if (key != null && !encrypted) encryptInto(key, temp, file) else moveFile(temp, file)
-        if (!ready) {
+        if (!moveFile(temp, file)) {
             temp.delete()
             file.delete()
             return false
@@ -396,23 +318,14 @@ class RoadReserve(
         publish(_entries.value - ids.toSet())
     }
 
-    /** On a drive "<id>.enc": the player reads such a file through the downloads' decryption. */
-    private fun fileFor(trackId: String, target: ReservePlace = place) =
-        File(target.dir, "$trackId." + if (target.key != null) CardStorage.EXTENSION else "audio")
+    private fun fileFor(trackId: String) = File(dir, "$trackId.audio")
 
-    private fun encryptInto(key: ByteArray, plain: File, target: File): Boolean = runCatching {
-        plain.inputStream().use { input -> CardStorage.encrypting(key, FileOutputStream(target)).use { input.copyTo(it) } }
-        plain.delete()
-        true
-    }.onFailure { Log.w(TAG, "Could not encrypt ${plain.name}", it) }.getOrDefault(false)
-
-    private fun load(target: ReservePlace = place) {
-        val targetIndex = File(target.dir, "index.json")
-        val saved = runCatching { json.decodeFromString<List<ReserveEntry>>(targetIndex.readText()) }.getOrDefault(emptyList())
-        val present = saved.filter { fileFor(it.id, target).isFile }.associateBy { it.id }
+    private fun load() {
+        val saved = runCatching { json.decodeFromString<List<ReserveEntry>>(indexFile.readText()) }.getOrDefault(emptyList())
+        val present = saved.filter { fileFor(it.id).isFile }.associateBy { it.id }
         // Temp files of a download that did not finish (.part / .tmp), and files the index lost track of
-        target.dir.listFiles()?.filter {
-            it != targetIndex && (it.extension == "part" || it.extension == "tmp" || it.nameWithoutExtension !in present)
+        dir.listFiles()?.filter {
+            it != indexFile && (it.extension == "part" || it.extension == "tmp" || it.nameWithoutExtension !in present)
         }?.forEach { it.delete() }
         _entries.value = present
         _usedBytes.value = present.values.sumOf { it.sizeBytes }

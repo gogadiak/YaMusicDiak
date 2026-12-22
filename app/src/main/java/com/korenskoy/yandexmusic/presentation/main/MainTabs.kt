@@ -5,13 +5,8 @@ import com.korenskoy.yandexmusic.presentation.car.CarSearch
 import androidx.activity.compose.LocalActivity
 import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
-import com.korenskoy.yandexmusic.data.player.VoicePhrase
-import androidx.compose.runtime.LaunchedEffect
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
-import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneSheet
-import com.korenskoy.yandexmusic.data.download.OfflineState
-import com.korenskoy.yandexmusic.data.download.OfflineCollection
 import com.korenskoy.yandexmusic.presentation.car.CAR_QUEUE_LIMIT
 import com.korenskoy.yandexmusic.data.player.PlaybackQueue
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
@@ -264,11 +259,9 @@ internal fun settingsHost(
             onSkipAiChange = settingsVm::setSkipAi,
             onReserveChange = settingsVm::setReserveMb,
             onClearReserve = settingsVm::clearReserve,
-            onReservePlaceChange = settingsVm::setReserveOnDrive,
             onAutoDownloadChange = settingsVm::setAutoDownload,
             onDownloadAll = { viewModel.downloadAllLikedTracks() },
             onUpgradeDownloads = settingsVm::upgradeDownloads,
-            onDownloadsOnCardChange = settingsVm::setDownloadsOnCard,
             onClearDownloads = { viewModel.clearMusicCache() },
             onStartPageChange = settingsVm::setStartPage,
             onExpandPlayerChange = settingsVm::setExpandPlayer,
@@ -278,10 +271,6 @@ internal fun settingsHost(
             onCarUnderCoverChange = settingsVm::setCarUnderCover,
             onMiniOnWaveChange = settingsVm::setMiniOnWave,
             onCarLayoutChange = settingsVm::setCarLayout,
-            onStoragePlaceChange = settingsVm::setStoragePlace,
-            onUsbFolderChosen = settingsVm::useUsbFolder,
-            onDriveChosen = settingsVm::useDrive,
-            onCheckPath = settingsVm::checkStoragePath,
             onUiScaleAutoChange = settingsVm::setUiScaleAuto,
             onUiScaleManualChange = settingsVm::setUiScaleManual,
             onAnimationModeChange = settingsVm::setAnimationMode,
@@ -294,8 +283,7 @@ internal fun settingsHost(
             onPauseOnHeadUnitSleepChange = settingsVm::setPauseOnHeadUnitSleep,
             onCensorBypassChange = settingsVm::setCensorBypassEnabled,
             onRefreshCensorBypass = settingsVm::refreshCensorBypass,
-            onSafeInsetsChange = settingsVm::setSafeInsets,
-            onClearStorageError = settingsVm::clearStorageError
+            onSafeInsetsChange = settingsVm::setSafeInsets
         )
     }
     return settings to settingsActions

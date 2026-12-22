@@ -7,7 +7,6 @@ import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.domain.model.StartMusic
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
-import com.korenskoy.yandexmusic.domain.model.ThemePolicy
 import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -92,10 +91,6 @@ interface SettingsRepository {
     val bluetoothAutoplay: Flow<Boolean>
     suspend fun setBluetoothAutoplay(enabled: Boolean)
 
-    /** The road reserve on the downloads' SD card or flash drive (encrypted) instead of the phone's memory. */
-    val roadReserveOnDrive: Flow<Boolean>
-    suspend fun setRoadReserveOnDrive(onDrive: Boolean)
-
     /** Open the app when the device (the head unit) starts. Off unless switched on. */
     val autoStartWithDevice: Flow<Boolean>
     suspend fun setAutoStartWithDevice(enabled: Boolean)
@@ -111,25 +106,6 @@ interface SettingsRepository {
     /** "Не прерывать музыку": on an uneven link, copies from the cache and a light stream instead of stops. */
     val smoothPlayback: Flow<Boolean>
     suspend fun setSmoothPlayback(enabled: Boolean)
-
-    /** Downloads on the removable SD card (encrypted) instead of the internal storage. */
-    val downloadsOnSdCard: Flow<Boolean>
-    suspend fun setDownloadsOnSdCard(enabled: Boolean)
-
-    /** New downloads go to the folder picked on a USB flash drive (wins over the SD card). */
-    val downloadsOnUsb: Flow<Boolean>
-    suspend fun setDownloadsOnUsb(enabled: Boolean)
-
-    /** The folder on the flash drive picked in the system window (a tree uri); null until one was. */
-    val usbFolder: Flow<String?>
-    suspend fun setUsbFolder(uri: String?)
-
-    /**
-     * The removable drive's folder chosen without the system window (from the drives found, or typed); null —
-     * the first removable drive, as before.
-     */
-    val cardRoot: Flow<String?>
-    suspend fun setCardRoot(path: String?)
 
     val themeMode: Flow<AppThemeMode>
     suspend fun setThemeMode(mode: AppThemeMode)

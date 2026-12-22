@@ -1,10 +1,5 @@
 package com.korenskoy.yandexmusic.presentation
 
-import com.korenskoy.yandexmusic.presentation.main.components.DockScrim
-import androidx.compose.ui.Alignment
-import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
-import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
-import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.data.player.LinkState
 import androidx.compose.ui.test.performTouchInput
@@ -43,11 +38,9 @@ import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageState
-import com.korenskoy.yandexmusic.presentation.main.OpenedPlaylist
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
-import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassBottomBar
 import com.korenskoy.yandexmusic.presentation.main.components.LocalTrackMenu
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
 import com.korenskoy.yandexmusic.presentation.main.components.TrackItem
@@ -217,8 +210,7 @@ class ScreenshotTest {
     private val settingsState = com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState(
         accountName = "Тестовый Аккаунт", hasPlus = true, defaultAccountName = null, crashReports = 0,
         crossfadeSeconds = 3, reserveMb = 100, reserveUsedBytes = 64L * 1024 * 1024, autoDownload = true, cacheSizeBytes = 1_288_000_000L,
-        equalizerAvailable = true,
-        storage = com.korenskoy.yandexmusic.data.download.StorageStatus(cardAvailable = true, onCard = false, cardFreeBytes = 21_400_000_000L)
+        equalizerAvailable = true
     )
 
     private fun settings(name: String, page: com.korenskoy.yandexmusic.presentation.main.components.SettingsPage? = null, state: com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState = settingsState) {

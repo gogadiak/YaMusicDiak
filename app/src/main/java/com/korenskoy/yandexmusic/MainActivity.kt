@@ -28,7 +28,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -59,7 +58,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.google.common.util.concurrent.ListenableFuture
-import com.korenskoy.yandexmusic.data.download.DownloadStorage
 import com.korenskoy.yandexmusic.data.player.AppPresence
 import com.korenskoy.yandexmusic.data.player.MediaLibraryTree
 import com.korenskoy.yandexmusic.data.player.MusicService
@@ -92,9 +90,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
-
-    @Inject
-    lateinit var downloadStorage: DownloadStorage
 
     /** Incremented on each "open the player" request (notification tap); MainScreen reacts to changes. */
     private var openPlayerSignal by mutableIntStateOf(0)
@@ -378,7 +373,6 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppPresence.visibleActivities++
-        downloadStorage.refresh()
         val token = SessionToken(this, ComponentName(this, MusicService::class.java))
         controllerFuture = MediaController.Builder(this, token).buildAsync()
     }

@@ -4,8 +4,6 @@ import androidx.work.workDataOf
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.NotificationChannelCompat
 import com.korenskoy.yandexmusic.data.player.SoundMode
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -69,10 +67,9 @@ class LikedTracksDownloadWorker(
         try {
             for ((index, track) in tracks.withIndex()) {
                 if (isStopped) break
-                val minFree = if (downloads.isExternalDestination()) MIN_FREE_EXTERNAL_BYTES else MIN_FREE_INTERNAL_BYTES
-                val free = downloads.targetFreeBytes()
-                if (free != null && free < minFree) {
-                    downloads.reportError(applicationContext.getString(R.string.download_error_no_space))
+                val free = downloads.freeBytes()
+                if (free != null && free < MIN_FREE_BYTES) {
+                    android.util.Log.w("LikedTracksDownloadWorker", "No room for downloads: $free bytes left")
                     return Result.failure()
                 }
                 val title = track.title.orEmpty()
@@ -147,8 +144,7 @@ class LikedTracksDownloadWorker(
         const val KEY_DONE = "done"
         const val KEY_FAILED = "failed"
         private const val CHANNEL_ID = "yandex_music_lite_downloads"
-        private const val MIN_FREE_EXTERNAL_BYTES = 64L * 1024L * 1024L
-        private const val MIN_FREE_INTERNAL_BYTES = 128L * 1024L * 1024L
+        private const val MIN_FREE_BYTES = 128L * 1024L * 1024L
         private const val NOTIFICATION_ID = 4201
     }
 }

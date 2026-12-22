@@ -81,10 +81,9 @@ internal class ReserveKeeper(
                 askedForMore = false
                 continue
             }
-            val minFree = if (reserve.onDrive) MIN_FREE_DRIVE_BYTES else MIN_FREE_BYTES
             val free = reserve.freeBytes()
             val (hardKeep, softKeep) = keepWindow()
-            if ((free in 1L until minFree) ||
+            if ((free in 1L until MIN_FREE_BYTES) ||
                 !reserve.makeRoomWithWindow(limitBytes, estBytes, hardKeep, softKeep, allowEvictSoft = false)
             ) {
                 delay(IDLE_MS)
@@ -138,7 +137,6 @@ internal class ReserveKeeper(
         const val BETWEEN_TRACKS_MS = 1_000L
         const val AFTER_FAILURE_MS = 30_000L
         const val MIN_FREE_BYTES = 128L * 1024L * 1024L
-        const val MIN_FREE_DRIVE_BYTES = 64L * 1024L * 1024L
         const val UPCOMING_KEEP_COUNT = 2
         const val FLAC_ESTIMATE_BYTES = 30L * 1024L * 1024L
         const val COMPATIBLE_ESTIMATE_BYTES = 6L * 1024L * 1024L

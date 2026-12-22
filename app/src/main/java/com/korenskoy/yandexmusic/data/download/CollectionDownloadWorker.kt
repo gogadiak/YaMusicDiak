@@ -2,8 +2,6 @@ package com.korenskoy.yandexmusic.data.download
 
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.NotificationChannelCompat
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -53,10 +51,9 @@ class CollectionDownloadWorker(
             var saved = 0
             for (track in missing) {
                 if (isStopped || collections.get(key) == null) return Result.success()
-                val minFree = if (downloads.isExternalDestination()) MIN_FREE_EXTERNAL_BYTES else MIN_FREE_INTERNAL_BYTES
-                val free = downloads.targetFreeBytes()
-                if (free != null && free < minFree) {
-                    downloads.reportError(applicationContext.getString(R.string.download_error_no_space))
+                val free = downloads.freeBytes()
+                if (free != null && free < MIN_FREE_BYTES) {
+                    android.util.Log.w("CollectionDownloadWorker", "No room for downloads: $free bytes left")
                     return Result.failure()
                 }
                 val done = collection.trackIds.distinct().count { it in downloads.downloadedTrackIds.value }
@@ -107,8 +104,7 @@ class CollectionDownloadWorker(
         const val KEY_TOTAL = "total"
         const val KEY_CURRENT = "current"
         private const val CHANNEL_ID = "yandex_music_lite_downloads"
-        private const val MIN_FREE_EXTERNAL_BYTES = 64L * 1024L * 1024L
-        private const val MIN_FREE_INTERNAL_BYTES = 128L * 1024L * 1024L
+        private const val MIN_FREE_BYTES = 128L * 1024L * 1024L
         private const val NOTIFICATION_BASE = 5000
     }
 }
