@@ -31,7 +31,6 @@ import com.korenskoy.yandexmusic.data.download.RemoveOutcome
 import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import com.korenskoy.yandexmusic.data.download.OfflineCollection
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import com.korenskoy.yandexmusic.data.download.OfflineRules
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.player.TrackReactions
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
@@ -139,7 +138,7 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** "Скачанные": liked tracks on the device, then the kept playlists' and albums'. */
-    val downloadedTracks: StateFlow<List<TrackDetailsDto>> = offline.downloaded.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val downloadedTracks: StateFlow<List<TrackDetailsDto>> = offline.downloaded().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // region Music on the device
 

@@ -45,7 +45,7 @@ class OfflineDownloads @Inject constructor(
     val all: Flow<List<OfflineCollection>> = collections.all
 
     /** «Скачанные»: one list for the car's tile, its browser and the music without a connection. */
-    val downloaded: Flow<List<TrackDetailsDto>> =
+    fun downloaded(): Flow<List<TrackDetailsDto>> =
         combine(library.likedTracks, collections.all, downloads.downloadedTrackIds, OfflineRules::downloadedTracks)
 
     /** [downloaded] as it is this moment. */
