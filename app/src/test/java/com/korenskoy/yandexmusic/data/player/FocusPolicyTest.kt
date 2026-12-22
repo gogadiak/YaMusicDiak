@@ -155,4 +155,48 @@ class FocusPolicyTest {
         assertTrue(focus.hasFocus)
         assertFalse(focus.lostForAWhile)
     }
+
+    /** 1.0.3: a navigator's phrase, a pause while it spoke, the car asleep before "the sound is yours again" came. */
+    private fun quietNow(): Boolean = world.done.lastOrNull { it.startsWith("duck") } == "duck true"
+
+    @Test
+    fun aPauseDuringANavigatorsPhraseDoesNotLeaveTheMusicQuiet() {
+        start()
+        changed(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        world.playing = false
+        focus.onWantsToPlay(false)
+        start()
+        assertFalse(quietNow())
+    }
+
+    @Test
+    fun aCallRightAfterANavigatorsPhraseDoesNotLeaveTheMusicQuiet() {
+        start()
+        changed(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        changed(AUDIOFOCUS_LOSS_TRANSIENT)
+        start()
+        assertFalse(quietNow())
+    }
+
+    @Test
+    fun playAfterASleepSoundsInFullThoughTheNavigatorNeverSaidItWasDone() {
+        start()
+        changed(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        assertTrue(focus.requestBeforePlay())
+        assertFalse(quietNow())
+    }
+
+    @Test
+    fun aServiceStartedAfreshPlaysInFullWhateverTheOldOneLeft() {
+        world.duck(true)
+        start()
+        assertFalse(quietNow())
+    }
+
+    @Test
+    fun theMusicStaysQuietWhileTheNavigatorSpeaks() {
+        start()
+        changed(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        assertTrue(quietNow())
+    }
 }
