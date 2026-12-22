@@ -24,6 +24,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -98,6 +99,14 @@ class AdditionsLogicTest {
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
     private val voice = VoiceSearch(SearchRepository(api, json), CatalogRepository(api), RadioRepository(ApplicationProvider.getApplicationContext()))
+
+    @Test
+    fun whatIsDownloadedIsAskedForInWords() {
+        assertTrue(VoicePhrase.asksForDownloaded("включи скачанное"))
+        assertTrue(VoicePhrase.asksForDownloaded("поставь скачанные треки, пожалуйста"))
+        assertFalse("a song called so is a search", VoicePhrase.asksForDownloaded("включи песню скачанное"))
+        assertFalse(VoicePhrase.asksForDownloaded("включи кино"))
+    }
 
     private fun ids(pick: VoiceSearch.Pick) = (pick as VoiceSearch.Pick.Tracks).tracks.map { it.idString }
 

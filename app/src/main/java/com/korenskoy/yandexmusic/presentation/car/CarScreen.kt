@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -18,8 +17,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.toArtist
 import com.korenskoy.yandexmusic.presentation.hifi.toAlbum
 import com.korenskoy.yandexmusic.presentation.hifi.showsExplicit
 import com.korenskoy.yandexmusic.presentation.hifi.TrackHeadline
-import com.korenskoy.yandexmusic.presentation.hifi.ShrinkToFit
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -37,7 +34,6 @@ import androidx.compose.material.icons.rounded.Lyrics
 import com.korenskoy.yandexmusic.presentation.hifi.rememberLyrics
 import com.korenskoy.yandexmusic.presentation.hifi.rememberAiMark
 import com.korenskoy.yandexmusic.presentation.hifi.AiChip
-import androidx.compose.material.icons.rounded.Mic
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.material3.LocalTextStyle
@@ -52,7 +48,6 @@ import com.korenskoy.yandexmusic.utils.russianQuantityString
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -90,7 +85,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -98,7 +92,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -181,7 +174,7 @@ fun carSourceOf(source: PlaylistSource, isRadio: Boolean): CarSource? = when {
     source == PlaylistSource.VIBE -> CarSource.WAVE
     source == PlaylistSource.LIBRARY -> CarSource.LIKED
     source == PlaylistSource.TRENDS -> CarSource.HITS
-    source == PlaylistSource.DEVICE || source == PlaylistSource.DOWNLOADED -> CarSource.DOWNLOADED
+    source == PlaylistSource.DOWNLOADED -> CarSource.DOWNLOADED
     else -> null
 }
 
@@ -563,7 +556,7 @@ fun CarScreen(
             val pillHeight = u(56f)
             val pillFont = u.sp(18f)
             // Standing on a phone three pills and more go without icons: each says its whole name
-            val pills = (if (trackWaveSeed != null && onWave) 2 else listOf(currentTrack?.let { !it.isRadio && !it.isLocal } == true, onWave).count { it }) +
+            val pills = (if (trackWaveSeed != null && onWave) 2 else listOf(currentTrack?.let { !it.isRadio } == true, onWave).count { it }) +
                 listOf(lyrics?.offered == true).count { it }
             val icons = lyingShape || pills < 3 || maxWidth.value / u.factor >= WIDE_STANDING_ROW
             if (trackWaveSeed != null && onWave) {
@@ -571,7 +564,7 @@ fun CarScreen(
                 WavePill(Icons.Rounded.Tune, stringResource(R.string.wave_tune_short), modifier = pill, showIcon = icons, active = !waveTuning.isDefault, height = pillHeight, fontSize = pillFont,
                     onClick = openTune, description = stringResource(R.string.wave_tune_title))
             } else {
-                currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { track ->
+                currentTrack?.takeIf { !it.isRadio }?.let { track ->
                     WavePill(Icons.Rounded.Waves, stringResource(R.string.wave_by_track), modifier = pill, showIcon = icons, active = false, height = pillHeight, fontSize = pillFont, onClick = { onTrackWave(track) })
                 }
                 if (onWave) {
@@ -602,7 +595,7 @@ fun CarScreen(
                     onClick = onBackToMyWave
                 )
             } else {
-                currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { track ->
+                currentTrack?.takeIf { !it.isRadio }?.let { track ->
                     CarHeaderIconPill(
                         icon = Icons.Rounded.Waves,
                         description = stringResource(R.string.wave_by_track),
@@ -648,7 +641,7 @@ fun CarScreen(
             repeatMode = repeatMode, onCycleRepeat = onCycleRepeat,
             shuffled = shuffled, onToggleShuffle = onToggleShuffle,
             showRepeatAndShuffle = showRepeatAndShuffle,
-            onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
+            onShare = currentTrack?.takeIf { !it.isRadio }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
             panelOpen = queueOpen || listOpen || stationsOpen || playlistsOpen || searchOpen
         ) else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             // Standing/split compacts wave controls into row 1 so cover keeps height and bottom dock never clips
@@ -701,7 +694,7 @@ fun CarScreen(
                             repeatMode = repeatMode, onCycleRepeat = onCycleRepeat,
                             shuffled = shuffled, onToggleShuffle = onToggleShuffle,
                             showRepeatAndShuffle = showRepeatAndShuffle,
-                            onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } }
+                            onShare = currentTrack?.takeIf { !it.isRadio }?.let { tr -> onShareClick?.let { share -> { share(tr) } } }
                         )
                     }
                     val middle: @Composable () -> Unit = {
@@ -746,7 +739,7 @@ fun CarScreen(
                             repeatMode = repeatMode, onCycleRepeat = onCycleRepeat,
                             shuffled = shuffled, onToggleShuffle = onToggleShuffle,
                             showRepeatAndShuffle = showRepeatAndShuffle,
-                            onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } }
+                            onShare = currentTrack?.takeIf { !it.isRadio }?.let { tr -> onShareClick?.let { share -> { share(tr) } } }
                         )
                     }
                     // The cover alone, and under it the covers of what comes next: nothing lies on the cover
@@ -872,7 +865,7 @@ fun CarScreen(
                         repeatMode = repeatMode, onCycleRepeat = onCycleRepeat,
                         shuffled = shuffled, onToggleShuffle = onToggleShuffle,
                         showRepeatAndShuffle = showRepeatAndShuffle,
-                        onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
+                        onShare = currentTrack?.takeIf { !it.isRadio }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
                         beforeDock = when {
                             isRadio && radio != null && !stationsOpen -> { { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { StationsPill(u, radio.favourites.size, onClick = openStations) } } }
                             isRadio || tuneOpen || listOpen || playlistsOpen || searchOpen -> null
@@ -926,7 +919,7 @@ fun CarScreen(
                             repeatMode = repeatMode, onCycleRepeat = onCycleRepeat,
                             shuffled = shuffled, onToggleShuffle = onToggleShuffle,
                             showRepeatAndShuffle = showRepeatAndShuffle,
-                            onShare = currentTrack?.takeIf { !it.isRadio && !it.isLocal }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
+                            onShare = currentTrack?.takeIf { !it.isRadio }?.let { tr -> onShareClick?.let { share -> { share(tr) } } },
                             beforeDock = beforeDockSlot
                         )
                     }.map { it.measure(driverMeasureConstraints) }
@@ -1447,8 +1440,6 @@ private fun GaugeCluster(
     // The five side by side at their least gaps, and the three alone: what a row must hold
     val five = 2 * sideSize + 2 * skipSize + ringSize + 4 * GAUGE_MIN_GAP
     val three = 2 * skipSize + ringSize + 2 * GAUGE_MIN_GAP
-    // The user's own file: nothing to like or dislike, the knobs keep their places
-    val canReact = track?.isLocal != true
     BoxWithConstraints(modifier) {
         val wide = constraints.hasBoundedWidth
         val tall = availableHeight != null || constraints.hasBoundedHeight
@@ -1458,31 +1449,23 @@ private fun GaugeCluster(
         // play and forward alone take the width — in one row the five came out at 9 mm (1.15 feedback)
         val oneRow = minOf(grow, if (wide) maxWidth / u(five) else grow, if (tall) heightBudget / u(ringSize + 4f) else grow)
         val twoRowsGrow = minOf(grow, if (wide) maxWidth / u(three) else grow, if (tall) heightBudget / u(ringSize + 4f + GAUGE_MIN_GAP + sideSize) else grow)
-        val twoRows = canReact && twoRowsGrow >= oneRow * GAUGE_TWO_ROWS_GAIN
+        val twoRows = twoRowsGrow >= oneRow * GAUGE_TWO_ROWS_GAIN
         val g = (if (twoRows) twoRowsGrow else oneRow).coerceAtLeast(GAUGE_LEAST)
         val k = Scale(u.factor * g)
         val palette = HiFi.palette
         val dislike: @Composable () -> Unit = {
-            if (canReact) {
-                GlassRound(k(sideSize), stringResource(R.string.cd_ne_nravitsya), onDislike) {
-                    Icon(Icons.Rounded.HeartBroken, contentDescription = null, tint = palette.textPrimary.copy(alpha = 0.88f), modifier = Modifier.size(k(sideIcon)))
-                }
-            } else {
-                Spacer(Modifier.size(k(sideSize)))
+            GlassRound(k(sideSize), stringResource(R.string.cd_ne_nravitsya), onDislike) {
+                Icon(Icons.Rounded.HeartBroken, contentDescription = null, tint = palette.textPrimary.copy(alpha = 0.88f), modifier = Modifier.size(k(sideIcon)))
             }
         }
         val like: @Composable () -> Unit = {
-            if (canReact) {
-                GlassRound(k(sideSize), stringResource(R.string.cd_nravitsya), onLike) {
-                    Icon(
-                        if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        tint = if (isLiked) palette.love else palette.textPrimary.copy(alpha = 0.88f),
-                        modifier = Modifier.size(k(sideIcon))
-                    )
-                }
-            } else {
-                Spacer(Modifier.size(k(sideSize)))
+            GlassRound(k(sideSize), stringResource(R.string.cd_nravitsya), onLike) {
+                Icon(
+                    if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = null,
+                    tint = if (isLiked) palette.love else palette.textPrimary.copy(alpha = 0.88f),
+                    modifier = Modifier.size(k(sideIcon))
+                )
             }
         }
         val transport: @Composable () -> Unit = {

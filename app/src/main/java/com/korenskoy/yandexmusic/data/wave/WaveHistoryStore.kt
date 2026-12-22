@@ -54,7 +54,7 @@ class WaveHistoryStore @Inject constructor(
         artist: String?,
         atMs: Long = System.currentTimeMillis()
     ) = withContext(Dispatchers.IO) {
-        if (id.isBlank() || id.startsWith("radio_") || id.startsWith("local_")) return@withContext
+        if (id.isBlank() || id.startsWith("radio_")) return@withContext
         val updated = synchronized(this@WaveHistoryStore) {
             val active = loadActiveEntries(accountKey, atMs)
                 .filterNot { it.id == id }

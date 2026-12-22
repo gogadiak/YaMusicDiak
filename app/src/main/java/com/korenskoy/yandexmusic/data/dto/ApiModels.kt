@@ -131,8 +131,6 @@ data class TrackDetailsDto(
     @SerialName("contentWarning") val contentWarning: String? = null,
     /** False: the service has no stream of this track (taken out of the catalogue); null when it did not say. */
     @SerialName("available") val available: Boolean? = null,
-    /** A file of the user's own music (content://); kept with the session, so it plays again after a restart. */
-    @SerialName("localUri") val localUri: String? = null,
     /** Whether the open "supplement" method has the words of the track; null when the server did not say. */
     @SerialName("lyricsAvailable") val lyricsAvailable: Boolean? = null,
     /** The newer words, only behind a signed method this app does not use: read, never relied on. */
@@ -147,10 +145,6 @@ data class TrackDetailsDto(
      */
     val hasLyrics: Boolean?
         get() = lyricsAvailable
-
-    /** The user's own music on the device, not a track of the service: no likes, no wave, nothing sent anywhere. */
-    val isLocal: Boolean
-        get() = localUri != null || idString.startsWith("local_")
 
     /** Marked 18+ by the service. */
     val isExplicit: Boolean

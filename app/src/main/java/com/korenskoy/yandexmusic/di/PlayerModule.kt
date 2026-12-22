@@ -158,11 +158,11 @@ object PlayerModule {
     }
 
     /**
-     * A fresh link for a track of the service whose link ran out: the same way as for its start. Not for a station,
-     * the user's own file or a FLAC stream (those keep the usual recovery).
+     * A fresh link for a track of the service whose link ran out: the same way as for its start. Not for a station
+     * or a FLAC stream (those keep the usual recovery).
      */
     private fun renewedLink(preloadManager: TrackPreloadManager, trackId: String): Uri? {
-        if (trackId.startsWith("radio_") || trackId.startsWith("local_")) return null
+        if (trackId.startsWith("radio_")) return null
         if (preloadManager.qualityOf(trackId)?.isLossless == true) return null
         return runBlocking {
             withTimeoutOrNull(RENEW_TIMEOUT_MS) {
@@ -229,7 +229,6 @@ object PlayerModule {
             .apply { addAnalyticsListener(eqListener) }
         return PlayerRepositoryImpl(
             playerA, playerB, downloadManager, preloadManager, wakeLockHelper, journal,
-            readArtwork = { uri -> context.contentResolver.openInputStream(uri.toUri())?.use { it.readBytes() } },
             flows = flows,
             outputRoute = { AudioOutputs.current(context) },
             fetchArtwork = { coverUrl ->

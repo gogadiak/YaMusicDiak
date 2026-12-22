@@ -5,8 +5,6 @@ import com.korenskoy.yandexmusic.domain.model.RepeatMode
 /** Where the current queue came from. */
 enum class PlaylistSource {
     LIBRARY, VIBE, SEARCH, TRENDS, RADIO, NONE,
-    /** The user's own music on the device ("Музыка с устройства"). */
-    DEVICE,
     /** YaMusikDiak: «Скачанные» — what is downloaded, so the car lights its own tile, not «Любимое». */
     DOWNLOADED
 }
@@ -98,7 +96,7 @@ object PlaybackQueue {
         else -> NextAction.FallbackLibrary
     }
 
-    /** Repeat/shuffle controls apply to all finite collections (liked/downloaded, device, playlists/albums/search/trends), not live Radio or infinite Wave. */
+    /** Repeat/shuffle controls apply to all finite collections (liked/downloaded, playlists/albums/search/trends), not live Radio or infinite Wave. */
     fun supportsRepeatAndShuffle(source: PlaylistSource, isRadio: Boolean): Boolean =
         !isRadio && source != PlaylistSource.VIBE && source != PlaylistSource.RADIO && source != PlaylistSource.NONE
 

@@ -201,11 +201,6 @@
     <string name="voice_search">Голосовой поиск</string>
     <string name="settings_ui_scale_car_note">В «В авто» размер подбирается под экран сам: на широкой магнитоле — своя раскладка с крупным плеером.</string>
     <string name="voice_prompt">Скажите, что включить</string>
-    <string name="voice_playing">«%1$s» — играет «%2$s»</string>
-    <string name="voice_playing_more">«%1$s» — играет «%2$s» · ещё %3$s в очереди</string>
-    <string name="voice_station">«%1$s» — играет %2$s</string>
-    <string name="voice_nothing">По запросу «%1$s» ничего не нашлось</string>
-    <string name="voice_failed">Не удалось найти: нет связи с сервером</string>
     <string name="track_download">Скачать на устройство</string>
     <string name="track_download_stop">Скачивается. Остановить</string>
     <string name="track_on_device">Скачан. Убрать с устройства</string>
@@ -271,12 +266,6 @@
     <string name="journal_why_sounds">поток зазвучал</string>
     <string name="journal_why_server_answered">сервер ответил</string>
     <string name="settings_reserve_size">Размер кэша</string>
-    <string name="settings_reserve_place">Где хранить кэш</string>
-    <string name="settings_reserve_place_memory">Память</string>
-    <string name="settings_reserve_place_card">SD-карта</string>
-    <string name="settings_reserve_place_usb">Флешка</string>
-    <string name="settings_reserve_place_hint">На карте и флешке кэш зашифрован, как и скачанное. При смене места он собирается заново.</string>
-    <string name="settings_reserve_place_gone">Накопитель не найден: пока он не вставлен, кэш хранится в памяти.</string>
     <string name="settings_reserve_hint">Треки читаются через кэш в выбранном качестве, следующие подгружаются заранее. При нехватке места старые прослушанные вытесняются, оставляя запас назад.</string>
     <string name="settings_reserve_off">Выкл</string>
     <string name="settings_reserve_mb">%1$d МБ</string>
@@ -577,12 +566,6 @@
     <string name="car_list_all">Весь список</string>
     <string name="car_queue_and_list">Очередь и весь список</string>
     <!-- Music on the device: the phone, the SD card, flash drives -->
-    <string name="local_title">Музыка с устройства</string>
-    <string name="local_unknown_artist">Неизвестный исполнитель</string>
-    <string name="local_folder_root">Весь накопитель</string>
-    <string name="local_source_phone">Телефон</string>
-    <string name="local_source_sd">SD-карта</string>
-    <string name="local_source_flash">Флешка</string>
     <string name="local_where_phone">телефон</string>
     <string name="local_where_sd">SD-карта</string>
     <string name="local_where_flash">флешка</string>
@@ -610,29 +593,15 @@
     <string name="local_add_folder_hint">Не видно флешку? На некоторых магнитолах она не попадает в общий список — тогда помогает «Добавить папку».</string>
     <string name="local_folders_added">Добавленные папки</string>
     <string name="local_folder_remove_cd">Убрать папку «%1$s» из списка</string>
-    <string name="local_folder_added">Папка «%1$s» добавлена</string>
-    <string name="local_folder_failed">Не удалось открыть папку</string>
     <string name="local_no_folder_picker">На этом устройстве нет системного окна выбора папки</string>
     <string name="local_empty_title">Музыки на устройстве не найдено</string>
     <string name="local_empty_message">Положите MP3, FLAC или другие аудиофайлы в память телефона, на карту или флешку — они появятся здесь сами.</string>
     <string name="local_reading">Читаем папки…</string>
     <string name="local_back_to_folders">Ко всем папкам</string>
-    <string name="quality_local_known">%1$s · %2$d кбит/с · с устройства</string>
-    <string name="quality_local_format">%1$s · с устройства</string>
-    <string name="quality_local">С устройства</string>
-    <string name="msg_local_unavailable">Файлы недоступны: флешка или карта отключена</string>
     <string name="car_downloads_caption">Всё, что играет без интернета</string>
     <string name="car_downloads_in_app">В приложении</string>
-    <string name="car_downloads_in_app_none">Пока ничего не скачано</string>
     <string name="car_downloads_folders">Папки</string>
     <string name="car_downloads_folders_flash">Папки на флешке</string>
-    <string name="auto_downloaded_in_app">Скачано в приложении</string>
-    <string name="voice_downloaded">«%1$s» — играет скачанное</string>
-    <string name="voice_device_none">«%1$s» — такой музыки на устройстве нет</string>
-    <string name="voice_device_all">«%1$s» — играет музыка с устройства</string>
-    <string name="voice_device_phone">«%1$s» — играет музыка с телефона</string>
-    <string name="voice_device_sd">«%1$s» — играет музыка с карты</string>
-    <string name="voice_device_flash">«%1$s» — играет музыка с флешки</string>
     <!-- Music made with AI -->
     <string name="ai_mark">ИИ</string>
     <string name="ai_mark_cd">Создан с использованием ИИ</string>
@@ -963,8 +932,6 @@
     <string name="update_link_copied">Ссылка на обновление скопирована</string>
     <string name="update_share_apk">Открыть / поделиться APK</string>
     <string name="update_err_settings_unavailable">Настройки установки на этом устройстве недоступны — сохраните APK в «Загрузки» или откройте через проводник</string>
-    <string name="download_error_no_space">Недостаточно свободного места на выбранном накопителе</string>
-    <string name="settings_storage_move_failed">Не удалось перенести часть треков — проверьте место и права накопителя</string>
     <string name="settings_storage_internal_note">В памяти устройства свободно %1$s.</string>
     <string name="settings_storage_internal_ready">В памяти устройства. Также доступен накопитель: %1$s (%2$s свободно).</string>
     <string name="settings_storage_path_readonly">Накопитель подключён только для чтения (EROFS)</string>

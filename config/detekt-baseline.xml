@@ -26,8 +26,6 @@
     <ID>TooGenericExceptionCaught:AccountSessionManager.kt$AccountSessionManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AuthRepositoryImpl.kt$AuthRepositoryImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AuthScreen.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CardStorage.kt$CardStorage.Companion$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CardStorage.kt$EncryptedFileDataSource$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CatalogViewModel.kt$CatalogViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DownloadInfoParser.kt$DownloadInfoParser$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GitHubUpdateManager.kt$GitHubUpdateManager$e: Exception</ID>
@@ -48,7 +46,6 @@
     <ID>TooGenericExceptionCaught:TrackDownloadManager.kt$TrackDownloadManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TrackPreloadManager.kt$TrackPreloadManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TrackReactions.kt$TrackReactions$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UsbStorage.kt$UsbStorage$e: Exception</ID>
     <ID>TooGenericExceptionCaught:UserPlaylistsRepository.kt$UserPlaylistsRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WaveQueue.kt$WaveQueue$e: Exception</ID>
     <ID>UnusedParameter:FullScreenPlayer.kt$onCloseAndClear: () -&gt; Unit</ID>

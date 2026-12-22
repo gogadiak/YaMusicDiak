@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
@@ -30,10 +29,10 @@ class TrackLinks(val onArtist: (TrackDetailsDto) -> Unit, val onAlbum: (TrackDet
 val LocalTrackLinks = staticCompositionLocalOf<TrackLinks?> { null }
 
 /** A track of the service with an artist page to go to (not a station, not the user's own file). */
-fun TrackDetailsDto.hasArtistPage(): Boolean = !isRadio && !isLocal && artists.any { it.idString != null }
+fun TrackDetailsDto.hasArtistPage(): Boolean = !isRadio && artists.any { it.idString != null }
 
 /** A track of the service with an album page to go to. */
-fun TrackDetailsDto.hasAlbumPage(): Boolean = !isRadio && !isLocal && albums.firstOrNull()?.let { it.id is JsonPrimitive } == true
+fun TrackDetailsDto.hasAlbumPage(): Boolean = !isRadio && albums.firstOrNull()?.let { it.id is JsonPrimitive } == true
 
 /** The artist's name, tapped: the artist's page (with several, a short choice first). */
 @Composable

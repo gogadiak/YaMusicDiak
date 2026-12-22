@@ -9,18 +9,7 @@ import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.presentation.hifi.LyricsUi
 import com.korenskoy.yandexmusic.data.lyrics.Lyrics
 import android.content.res.Resources
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
-import java.io.IOException
-import android.util.Log
-import com.korenskoy.yandexmusic.data.player.VoiceSearch
 import com.korenskoy.yandexmusic.data.ai.AiMarks
-import com.korenskoy.yandexmusic.data.player.VoicePhrase
-import com.korenskoy.yandexmusic.data.local.LocalMusicRepository
-import com.korenskoy.yandexmusic.data.local.LocalRules
-import com.korenskoy.yandexmusic.data.local.LocalSource
-import com.korenskoy.yandexmusic.data.local.LocalTrack
-import android.net.Uri
 import com.korenskoy.yandexmusic.R
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,7 +26,6 @@ import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import com.korenskoy.yandexmusic.domain.model.WaveTuning
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import com.korenskoy.yandexmusic.presentation.main.components.MainTab
@@ -93,9 +81,7 @@ class MainViewModel @Inject constructor(
     private val reactions: TrackReactions,
     private val playRequests: PlayRequests,
     private val offline: OfflineDownloads,
-    private val voiceSearch: VoiceSearch,
     albums: LikedAlbumsRepository,
-    private val localMusic: LocalMusicRepository,
     private val ai: AiMarks,
     lyrics: Lyrics
 ) : ViewModel() {
@@ -140,61 +126,6 @@ class MainViewModel @Inject constructor(
     /** "Скачанные": liked tracks on the device, then the kept playlists' and albums'. */
     val downloadedTracks: StateFlow<List<TrackDetailsDto>> = offline.downloaded().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    // region Music on the device
-
-    /** "Музыка с устройства": the phone's, the SD card's and the flash drives' own music. */
-    val localLibrary: StateFlow<LocalMusicRepository.Library> = localMusic.library
-    val localSeen: StateFlow<Boolean> = localMusic.seen
-
-    fun localTrack(track: LocalTrack): TrackDetailsDto = localMusic.toDto(track)
-
-    /** A track of the device's own music, with [queue] after it. */
-    fun playLocal(track: LocalTrack, queue: List<LocalTrack>) {
-        playRequests.userStarted()
-        playbackController.playOnDevice(track.id, localMusic.toDtos(queue))
-    }
-
-    /** "Слушать" / "Перемешать" for what the page shows. */
-    fun playLocalAll(queue: List<LocalTrack>, shuffle: Boolean) {
-        val order = if (shuffle) queue.shuffled() else queue
-        val first = order.firstOrNull() ?: return
-        playRequests.userStarted()
-        playbackController.playOnDevice(
-            trackId = first.id,
-            playlist = localMusic.toDtos(order),
-            shuffled = shuffle,
-            originalOrder = if (shuffle) localMusic.toDtos(queue) else null
-        )
-    }
-
-    /**
-     * The car: all the music on the device, folder by folder as it lies on the drive, or one folder by its key.
-     * @return false when there is none.
-     */
-    fun playDevice(folderKey: String? = null, only: LocalSource? = null): Boolean {
-        val tracks = localMusic.library.value.tracks.filter { only == null || it.source == only }
-        val folders = LocalRules.folders(tracks)
-        val queue = if (folderKey != null) folders.firstOrNull { it.key == folderKey }?.tracks.orEmpty() else folders.flatMap { it.tracks }
-        val first = queue.firstOrNull() ?: return false
-        playLocal(first, queue)
-        return true
-    }
-
-    fun onLocalAccessChanged() = localMusic.onAccessMaybeChanged()
-    fun markLocalSeen() = localMusic.markSeen()
-    fun removeLocalFolder(uri: String) = localMusic.removeFolder(uri)
-    fun localPickerStart(): Uri? = localMusic.pickerStart()
-
-    /** A folder picked in the system's window: kept, read, and said so. */
-    fun addLocalFolder(uri: Uri) {
-        val ok = localMusic.addFolder(uri)
-        val name = uri.let { runCatching { android.provider.DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
-            ?.let { LocalRules.placeOfDocument(it).second.trimEnd('/').substringAfterLast('/') }.orEmpty()
-        _trackMessages.tryEmit(if (ok) UiMessage(R.string.local_folder_added, listOf(name)) else UiMessage(R.string.local_folder_failed))
-    }
-
-    // endregion
-
     val steeringWheelOnLeft: StateFlow<Boolean> = settingsRepository.steeringWheelOnLeft
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_STEERING_WHEEL_ON_LEFT)
     val linkState = playbackController.linkState
@@ -211,16 +142,11 @@ class MainViewModel @Inject constructor(
     /** The playing track on the device: the player's download button. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val currentTrackOffline: StateFlow<TrackOfflineState> = playbackController.currentTrack
-        .flatMapLatest { track -> if (track == null || track.isRadio || track.isLocal) flowOf(TrackOfflineState.NONE) else offline.trackState(track.idString) }
+        .flatMapLatest { track -> if (track == null || track.isRadio) flowOf(TrackOfflineState.NONE) else offline.trackState(track.idString) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackOfflineState.NONE)
 
     /** A track's place on the device, for its menu. */
     fun trackOffline(trackId: String): Flow<TrackOfflineState> = offline.trackState(trackId)
-
-    private fun voiceFailed(e: Exception) {
-        Log.w("MainViewModel", "Voice search failed", e)
-        _trackMessages.tryEmit(UiMessage(R.string.voice_failed))
-    }
 
     /** A message for the snackbar: a text and what goes into it (a track's title, a phrase). */
     data class UiMessage(@param:StringRes val text: Int, val args: List<String> = emptyList()) {
@@ -261,70 +187,6 @@ class MainViewModel @Inject constructor(
                 RemoveOutcome.KEPT_BY_AUTO_DOWNLOAD -> R.string.track_kept_by_auto_download
             }
             _trackMessages.tryEmit(UiMessage(text, listOf(track.title.orEmpty())))
-        }
-    }
-
-    /**
-     * The car's microphone: what was said plays at once, without a list to pick from while driving — a named
-     * station, or what the search thinks was meant; a message says what plays.
-     */
-    fun playByVoice(phrase: String) {
-        viewModelScope.launch {
-            val pick = try {
-                voiceSearch.pick(phrase)
-            } catch (e: IOException) {
-                voiceFailed(e)
-                return@launch
-            } catch (e: HttpException) {
-                voiceFailed(e)
-                return@launch
-            } catch (e: SerializationException) {
-                voiceFailed(e)
-                return@launch
-            }
-            when (pick) {
-                is VoiceSearch.Pick.Station -> {
-                    playRequests.userStarted()
-                    playbackController.playRadioStation(pick.station)
-                    _trackMessages.tryEmit(UiMessage(R.string.voice_station, listOf(pick.query, pick.station.name)))
-                }
-                is VoiceSearch.Pick.Tracks -> {
-                    val first = pick.tracks.first()
-                    playRequests.userStarted()
-                    playbackController.playTrack(first.idString, pick.tracks, PlaylistSource.SEARCH)
-                    val more = pick.tracks.size - 1
-                    _trackMessages.tryEmit(
-                        if (more > 0) UiMessage(R.string.voice_playing_more, listOf(pick.query, first.title.orEmpty(), more.toString()))
-                        else UiMessage(R.string.voice_playing, listOf(pick.query, first.title.orEmpty()))
-                    )
-                }
-                is VoiceSearch.Pick.Nothing -> _trackMessages.tryEmit(UiMessage(R.string.voice_nothing, listOf(pick.query)))
-                is VoiceSearch.Pick.Offline -> playOffline(pick)
-            }
-        }
-    }
-    private fun playOffline(pick: VoiceSearch.Pick.Offline) {
-        val phrase = pick.query
-        when (pick.target) {
-            VoicePhrase.Offline.DOWNLOADED -> if (downloadedTracks.value.isNotEmpty()) {
-                playDownloaded()
-                _trackMessages.tryEmit(UiMessage(R.string.voice_downloaded, listOf(phrase)))
-            } else {
-                _trackMessages.tryEmit(UiMessage(R.string.car_downloads_in_app_none))
-            }
-            else -> {
-                val (only, what) = when (pick.target) {
-                    VoicePhrase.Offline.PHONE -> LocalSource.PHONE to R.string.voice_device_phone
-                    VoicePhrase.Offline.SD -> LocalSource.SD to R.string.voice_device_sd
-                    VoicePhrase.Offline.FLASH -> LocalSource.FLASH to R.string.voice_device_flash
-                    else -> null to R.string.voice_device_all
-                }
-                if (playDevice(only = only)) {
-                    _trackMessages.tryEmit(UiMessage(what, listOf(phrase)))
-                } else {
-                    _trackMessages.tryEmit(UiMessage(R.string.voice_device_none, listOf(phrase)))
-                }
-            }
         }
     }
 

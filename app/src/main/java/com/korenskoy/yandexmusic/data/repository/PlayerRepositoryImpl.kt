@@ -15,7 +15,6 @@ import com.korenskoy.yandexmusic.data.player.StopCause
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.common.util.UnstableApi
 import androidx.annotation.OptIn
-import com.korenskoy.yandexmusic.data.local.LocalArtProvider
 import androidx.media3.common.PlaybackException
 import com.korenskoy.yandexmusic.data.player.PlaybackJournal
 import com.korenskoy.yandexmusic.data.player.PlaybackWakeLockHelper
@@ -65,8 +64,6 @@ class PlayerRepositoryImpl(
     private val preloadManager: TrackPreloadManager,
     private val wakeLockHelper: PlaybackWakeLockHelper,
     private val journal: PlaybackJournal = PlaybackJournal(),
-    /** Reads a cover of the user's own music (this app's own address) as a picture. */
-    private val readArtwork: (String) -> ByteArray? = { null },
     /** When each player last handed sound on to the output (A, B); empty — not watched. */
     private val flows: List<AudioFlow> = emptyList(),
     /** Where the sound goes now, for the journal. */
@@ -77,7 +74,7 @@ class PlayerRepositoryImpl(
     private val boostRefs: List<AtomicReference<BoostConfig>> = emptyList()
 ) : PlayerRepository {
 
-    private val mediaItems by lazy { TrackMediaItemFactory(scope, readArtwork, fetchArtwork) }
+    private val mediaItems by lazy { TrackMediaItemFactory(scope, fetchArtwork) }
 
     // The output that stops taking sound and the position that jumps back: what the journal could not see
     private val outputMonitor = OutputMonitor(flows, outputRoute, journal)
@@ -360,8 +357,6 @@ class PlayerRepositoryImpl(
     override fun getPlayer(): Player = activePlayer
 
     private suspend fun resolvePlayUri(trackId: String, url: String): String? {
-        // The user's own music: the file itself, never a link of the service
-        if (trackId.startsWith("local_")) return url.takeIf { it.isNotBlank() }
         if (com.korenskoy.yandexmusic.data.censor.CensorBypassRepository.isBypassUrl(url)) return url
         val local = withContext(Dispatchers.IO) { preloadManager.playableCopy(trackId)?.toUri()?.toString() }
         if (local != null) return local
@@ -872,7 +867,7 @@ private fun evaluateTransitionTriggers(
     if (duration <= 8_000L || position <= 0L) return false to false
     val remaining = duration - position
     val scheme = player.currentMediaItem?.localConfiguration?.uri?.scheme
-    val isLocalSource = scheme == "file" || scheme == "content"
+    val isLocalSource = scheme == "file"
     val prepareThreshold = if (isLocalSource) {
         PlayerRepositoryImpl.PREPARE_LOCAL_STANDBY_THRESHOLD_MS
     } else {
@@ -1084,7 +1079,6 @@ private fun buildPlayerEventListener(
 
 private class TrackMediaItemFactory(
     private val scope: CoroutineScope,
-    private val readArtwork: (String) -> ByteArray?,
     private val fetchArtwork: suspend (String) -> ByteArray?
 ) {
     private val artworkCache = LruCache<String, ByteArray>(24)
@@ -1103,15 +1097,9 @@ private class TrackMediaItemFactory(
             .setDisplayTitle(title ?: "Unknown Track")
             .setArtist(artist ?: "Unknown Artist")
         if (!albumTitle.isNullOrBlank()) metadata.setAlbumTitle(albumTitle)
-        // The cover of the user's own file is this app's alone: the system panel would fail to open its address
-        // (and Android 11's SystemUI falls over on it), so it goes as the picture itself
-        if (LocalArtProvider.isOurs(coverUrl)) {
-            localArtwork(coverUrl)?.let { metadata.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
-        } else {
-            metadata.setArtworkUri(coverUrl?.toUri())
-            if (coverUrl != null && (coverUrl.startsWith("https://") || coverUrl.startsWith("http://"))) {
-                remoteArtwork(coverUrl)?.let { metadata.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
-            }
+        metadata.setArtworkUri(coverUrl?.toUri())
+        if (coverUrl != null && (coverUrl.startsWith("https://") || coverUrl.startsWith("http://"))) {
+            remoteArtwork(coverUrl)?.let { metadata.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
         }
         val mediaMetadata = metadata.build()
         return MediaItem.Builder()
@@ -1121,10 +1109,6 @@ private class TrackMediaItemFactory(
             .setUri(uri)
             .setMediaMetadata(mediaMetadata)
             .build()
-    }
-
-    private suspend fun localArtwork(coverUrl: String?): ByteArray? = withContext(Dispatchers.IO) {
-        runCatching { coverUrl?.let(readArtwork) }.getOrNull()
     }
 
     private fun remoteArtwork(coverUrl: String): ByteArray? {

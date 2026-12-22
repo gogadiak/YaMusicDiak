@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -89,7 +88,7 @@ class TrackLyrics(
 @Composable
 fun rememberLyrics(track: TrackDetailsDto?): TrackLyrics? {
     val ui = LocalLyrics.current
-    val id = track?.takeIf { LyricsRules.canHave(it) || (!it.isRadio && !it.isLocal && ui.hasOverride(it.idString)) }?.idString ?: return null
+    val id = track?.takeIf { LyricsRules.canHave(it) || (!it.isRadio && ui.hasOverride(it.idString)) }?.idString ?: return null
     var attempt by remember(id) { mutableIntStateOf(0) }
     // One state per track: a new track starts from what is known about it in the same frame, never from the last one's words
     val state = remember(id) { mutableStateOf(ui.known(id)) }

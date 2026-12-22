@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,7 +92,6 @@ fun playerSourceLabelRes(source: PlaylistSource, isRadio: Boolean): Int? = when 
     source == PlaylistSource.VIBE -> R.string.car_source_wave
     source == PlaylistSource.TRENDS -> R.string.car_source_hits
     source == PlaylistSource.LIBRARY -> R.string.library_title
-    source == PlaylistSource.DEVICE -> R.string.local_title
     source == PlaylistSource.DOWNLOADED -> R.string.library_downloaded
     else -> null
 }
@@ -217,7 +215,7 @@ fun FullScreenPlayer(
             onSleepTimer = onSleepTimer,
             onSleepAtEndOfTrack = onSleepAtEndOfTrack,
             onCancelSleepTimer = onCancelSleepTimer,
-            onShare = onShareClick?.takeUnless { track.isRadio || track.isLocal }
+            onShare = onShareClick?.takeUnless { track.isRadio }
         )
         SleepTimerCaption(state = sleepTimer)
     }
@@ -263,7 +261,6 @@ fun FullScreenPlayer(
             streamQuality = rawQuality,
             isOriginalVersion = isOriginalVersion,
             isRadio = track.isRadio,
-            isLocal = track.isLocal,
             originalLabel = originalLabel
         )
         @OptIn(ExperimentalLayoutApi::class)
@@ -364,7 +361,6 @@ fun FullScreenPlayer(
             isPlaying = isPlaying,
             isLiked = isLiked,
             isRadio = track.isRadio,
-            canReact = !track.isLocal,
             compact = compact,
             onDislike = onDislikeClick,
             onPrev = onPrevClick,
@@ -484,7 +480,7 @@ fun FullScreenPlayer(
                 }
                 Box(Modifier.width(PLAYER_STRIP_CONTROLS)) {
                     PlayerControls(
-                        isPlaying = isPlaying, isLiked = isLiked, isRadio = track.isRadio, canReact = !track.isLocal, compact = true,
+                        isPlaying = isPlaying, isLiked = isLiked, isRadio = track.isRadio, compact = true,
                         onDislike = onDislikeClick, onPrev = onPrevClick, onPlayPause = onPlayPauseClick, onNext = onNextClick, onLike = onToggleLike
                     )
                 }

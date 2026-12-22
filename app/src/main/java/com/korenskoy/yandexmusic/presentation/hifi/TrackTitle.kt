@@ -114,7 +114,7 @@ private const val EXPLICIT_WIDTH = 1.18f
 private const val EXPLICIT_LETTER = 0.7f
 
 /** A track of the service marked explicit by Yandex (not a station, not the user's own file). */
-val TrackDetailsDto.showsExplicit: Boolean get() = isExplicit && !isRadio && !isLocal
+val TrackDetailsDto.showsExplicit: Boolean get() = isExplicit && !isRadio
 
 /**
  * A track's title on one line in a list, a card, a menu or the mini player: the "E" plate right after it for an

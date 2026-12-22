@@ -19,7 +19,6 @@ import com.korenskoy.yandexmusic.data.dto.RotorSequenceItemDto
 import com.korenskoy.yandexmusic.data.dto.RotorSessionNewRequest
 import com.korenskoy.yandexmusic.data.dto.RotorSessionResponseDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.local.LocalMusicRepository
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager
@@ -133,7 +132,6 @@ internal class PlaybackWorld {
             networkMonitor = monitor,
             reserve = RoadReserve(context, client, json),
             journal = PlaybackJournal(now = { 10_000L }),
-            localMusic = LocalMusicRepository(context, { emptyList() }, null, { false }, observe = false),
             aiMarks = AiMarks({ AiMarks.Answer.None }, null),
             censorBypass = CensorBypassRepository(),
             audioFocusBridge = AudioFocusBridge(context),

@@ -45,7 +45,7 @@ val LocalAiMarks = compositionLocalOf { AiMarksUi() }
 @Composable
 fun rememberAiMark(track: TrackDetailsDto?): String? {
     val ui = LocalAiMarks.current
-    val id = track?.idString?.takeIf { !track.isLocal && !track.isRadio && AiRules.isAskable(it) } ?: return null
+    val id = track?.idString?.takeIf { !track.isRadio && AiRules.isAskable(it) } ?: return null
     DisposableEffect(id) {
         ui.want(id)
         onDispose { ui.unwant(id) }

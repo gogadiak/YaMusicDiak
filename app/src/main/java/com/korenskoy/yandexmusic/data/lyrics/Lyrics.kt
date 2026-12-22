@@ -46,7 +46,7 @@ object LyricsRules {
 
     /** A catalogue track Yandex did not say "no words" about: not a station, not the user's own file. */
     fun canHave(track: TrackDetailsDto): Boolean =
-        !track.isRadio && !track.isLocal &&
+        !track.isRadio &&
         (track.hasLyrics != false || track.lyricsInfo?.hasAvailableSyncLyrics == true) &&
         AiRules.isAskable(track.idString)
 

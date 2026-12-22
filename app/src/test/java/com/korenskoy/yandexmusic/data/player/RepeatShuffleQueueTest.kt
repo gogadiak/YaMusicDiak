@@ -11,7 +11,7 @@ class RepeatShuffleQueueTest {
     @Test
     fun repeatAndShuffleSupportedForAllFiniteCollectionsButNotWaveOrRadio() {
         assertTrue(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.LIBRARY, isRadio = false))
-        assertTrue(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.DEVICE, isRadio = false))
+        assertTrue(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.DOWNLOADED, isRadio = false))
         assertTrue(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.TRENDS, isRadio = false))
         assertTrue(PlaybackQueue.supportsRepeatAndShuffle(PlaylistSource.SEARCH, isRadio = false))
 
@@ -51,7 +51,7 @@ class RepeatShuffleQueueTest {
         val offAtEnd = PlaybackQueue.nextActionForRepeat(
             queue = queue,
             currentIndex = 2,
-            source = PlaylistSource.DEVICE,
+            source = PlaylistSource.DOWNLOADED,
             repeatMode = RepeatMode.OFF,
             isAuto = true,
             skip = { false }

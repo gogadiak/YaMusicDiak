@@ -454,10 +454,9 @@ internal fun resolveOriginalChips(
     streamQuality: String?,
     isOriginalVersion: Boolean,
     isRadio: Boolean,
-    isLocal: Boolean,
     originalLabel: String
 ): Pair<String?, Boolean> {
-    if (!isOriginalVersion || isRadio || isLocal) return streamQuality to false
+    if (!isOriginalVersion || isRadio) return streamQuality to false
     val hasRealQuality = !streamQuality.isNullOrBlank() && !streamQuality.equals(originalLabel, ignoreCase = true)
     return if (hasRealQuality) streamQuality to true else null to true
 }
@@ -485,7 +484,7 @@ internal fun TitleRow(
 ) {
     val palette = HiFi.palette
     val lite = LocalHiFiLite.current
-    val showOnlineActions = !track.isRadio && !track.isLocal
+    val showOnlineActions = !track.isRadio
     val showLyrics = showOnlineActions && lyrics?.offered == true
     val showDownload = showOnlineActions && offline != null
     val showTrackWave = showOnlineActions && onTrackWave != null

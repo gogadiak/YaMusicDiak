@@ -39,7 +39,7 @@ class ProtectedCacheWindow @Inject constructor() {
         collectAdjacentIds(playlist, currentId, soft)
         // Fallback/cross-queue recent tracks (up to 3 back)
         recentTrackIds.takeLast(PREV_WINDOW + 1)
-            .filter { it != currentId && !it.startsWith("radio_") && !it.startsWith("local_") }
+            .filter { it != currentId && !it.startsWith("radio_") }
             .forEach { soft += it }
 
         hardKeepIds = hard
@@ -47,7 +47,7 @@ class ProtectedCacheWindow @Inject constructor() {
     }
 
     private fun recordMeta(track: TrackDetailsDto) {
-        if (track.isLocal || track.isRadio) return
+        if (track.isRadio) return
         if (metaById.size >= MAX_META_CACHE && !metaById.containsKey(track.idString)) return
         metaById[track.idString] = track
     }
@@ -65,7 +65,7 @@ class ProtectedCacheWindow @Inject constructor() {
         for (i in fromPrev..toNext) {
             if (i == idx) continue
             val candidate = playlist[i]
-            if (!candidate.isLocal && !candidate.isRadio) out += candidate.idString
+            if (!candidate.isRadio) out += candidate.idString
         }
     }
 

@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import com.korenskoy.yandexmusic.utils.currentWindowSizeDp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.korenskoy.yandexmusic.presentation.hifi.AppDialog
 import androidx.compose.ui.window.DialogProperties
@@ -256,7 +254,7 @@ fun TrackContextMenu(
                     }
                 }
             } else {
-                if (onTrackWave != null && !track.isRadio && !track.isLocal) {
+                if (onTrackWave != null && !track.isRadio) {
                     ContextMenuItem(Icons.Rounded.Waves, stringResource(R.string.wave_by_track)) {
                         onTrackWave()
                         onDismiss()
@@ -266,14 +264,11 @@ fun TrackContextMenu(
                     onPlayNext()
                     onDismiss()
                 }
-                // The user's own file is not in the service: it cannot go into a playlist there
-                if (!track.isLocal) {
-                    ContextMenuItem(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.track_context_menu_dobavit_v_pleylist)) {
-                        picking = true
-                    }
+                ContextMenuItem(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.track_context_menu_dobavit_v_pleylist)) {
+                    picking = true
                 }
                 // One track on the device, out of a long liked list: a download, or taking it off again
-                if (offline != null && !track.isRadio && !track.isLocal) {
+                if (offline != null && !track.isRadio) {
                     if (offline == TrackOfflineState.NONE) {
                         ContextMenuItem(Icons.Rounded.Download, stringResource(R.string.track_download)) {
                             onDownload()
@@ -312,7 +307,7 @@ fun TrackContextMenu(
                     onToggleLike()
                     onDismiss()
                 }
-                if (onShare != null && !track.isRadio && !track.isLocal) {
+                if (onShare != null && !track.isRadio) {
                     ContextMenuItem(Icons.Rounded.Share, stringResource(R.string.share_track_title)) {
                         onShare()
                         onDismiss()

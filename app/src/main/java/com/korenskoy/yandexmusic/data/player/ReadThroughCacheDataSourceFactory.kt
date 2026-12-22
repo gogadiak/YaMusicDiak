@@ -119,7 +119,7 @@ class ReadThroughCacheDataSourceFactory(
             if (scheme != "http" && scheme != "https") return
             if (dataSpec.position != 0L || dataSpec.length != C.LENGTH_UNSET.toLong()) return
             val trackId = dataSpec.key?.takeIf { it.isNotBlank() } ?: return
-            if (trackId.startsWith("radio_") || trackId.startsWith("local_")) return
+            if (trackId.startsWith("radio_")) return
             val path = dataSpec.uri.path?.lowercase().orEmpty()
             if (path.endsWith(".m3u8")) return
             val limitBytes = protectedWindow.limitBytes

@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -93,7 +92,7 @@ class CarPlaylists(
 }
 
 /** Only a track of the catalogue goes into a playlist: not a station, not a file of the user's own. */
-internal fun canAddToPlaylist(track: TrackDetailsDto?): Boolean = track != null && !track.isRadio && !track.isLocal
+internal fun canAddToPlaylist(track: TrackDetailsDto?): Boolean = track != null && !track.isRadio
 
 /** The round «В плейлист» beside the track's title; metal while its panel is open. */
 @Composable

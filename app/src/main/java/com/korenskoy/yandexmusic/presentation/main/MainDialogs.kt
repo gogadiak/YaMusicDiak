@@ -13,7 +13,6 @@ import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.updater.UpdateCheckResult
-import com.korenskoy.yandexmusic.presentation.account.AccountViewModel
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogViewModel
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogDialog
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogViewModel
@@ -64,7 +63,7 @@ internal fun TrackMenuHost(
         onCreatePlaylist = { playlistsVm.create(it, thenAdd = track) },
         onRemoveFromPlaylist = { request.playlist?.let { playlistsVm.removeTrack(it, track.idString) } },
         onTrackWave = { viewModel.startTrackWave(track) },
-        offline = offline.takeUnless { track.isRadio || track.isLocal },
+        offline = offline.takeUnless { track.isRadio },
         onDownload = { viewModel.downloadTrack(track) },
         onRemoveDownload = { viewModel.removeTrackFromDevice(track) },
         onShare = onShare?.let { share -> { share(track) } },
