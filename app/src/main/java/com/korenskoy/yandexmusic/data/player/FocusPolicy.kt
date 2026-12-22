@@ -58,16 +58,15 @@ class FocusPolicy(private val actions: Actions) {
                 hasFocus = false
                 lostForAWhile = false
                 resumeOnGain = false
-                isDucked = false
+                fullSound()
                 lastGainWasFromDuckOnly = false
-                actions.duck(false)
                 if (actions.wantsToPlay()) actions.pause(StopCause.FOCUS_LOST)
                 actions.abandon()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasFocus = false
                 lostForAWhile = true
-                isDucked = false
+                fullSound()
                 lastGainWasFromDuckOnly = false
                 // Already waiting to come back (a second loss in a row) or output-blip handover stays waiting
                 if (actions.wantsToPlay() || actions.wasRecentlyInterruptedByOutput()) {
@@ -84,9 +83,8 @@ class FocusPolicy(private val actions: Actions) {
                 val cameFromDuckOnly = isDucked && !resumeOnGain && !lostForAWhile
                 hasFocus = true
                 lostForAWhile = false
-                isDucked = false
+                fullSound()
                 lastGainWasFromDuckOnly = cameFromDuckOnly
-                actions.duck(false)
                 if (resumeOnGain) {
                     resumeOnGain = false
                     actions.resume()
@@ -101,6 +99,8 @@ class FocusPolicy(private val actions: Actions) {
     /** Asks for focus synchronously before starting playback; returns true when sound may play now. */
     @Synchronized
     fun requestBeforePlay(): Boolean {
+        // A car asleep never hears that the navigator is done: asked to play, the music does not wait for it
+        if (hasFocus && isDucked) fullSound()
         onWantsToPlay(true)
         return hasFocus
     }
@@ -118,7 +118,7 @@ class FocusPolicy(private val actions: Actions) {
             AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
                 hasFocus = true
                 lostForAWhile = false
-                isDucked = false
+                fullSound()
                 // Playing already: nothing to bring back later
                 resumeOnGain = false
             }
@@ -145,8 +145,14 @@ class FocusPolicy(private val actions: Actions) {
     fun abandon() {
         hasFocus = false
         lostForAWhile = false
-        isDucked = false
+        fullSound()
         actions.abandon()
+    }
+
+    /** Nobody speaks over the music any more. The player outlives the service: it is told every time, not only when ducked here. */
+    private fun fullSound() {
+        isDucked = false
+        actions.duck(false)
     }
 
     companion object {
