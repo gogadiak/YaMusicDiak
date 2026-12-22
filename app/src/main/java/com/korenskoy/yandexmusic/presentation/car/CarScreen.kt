@@ -311,6 +311,7 @@ fun CarScreen(
     }
 
     val playPause = { if (!isPlaying && currentTrack == null) onPlayMyVibe() else onPlayPauseClick() }
+    val latestPlayPause by androidx.compose.runtime.rememberUpdatedState(playPause)
     val isRadio = currentTrack?.isRadio == true
     val withQueue = underCover == CarUnderCover.QUEUE
     val wideShown = remember { WideShown() }
@@ -354,7 +355,7 @@ fun CarScreen(
         else stringResource(R.string.car_source_radio)
         CarSource.HITS -> stringResource(R.string.car_source_hits)
         CarSource.DOWNLOADED -> stringResource(R.string.library_downloaded)
-        else -> ""
+        null -> if (source == PlaylistSource.SEARCH) stringResource(R.string.search_title) else ""
     }
     val coverUrl = currentTrack?.coverUri.toCoverUrl(CoverSize.Medium)
     val tint = LocalArtworkTint.current
@@ -430,7 +431,7 @@ fun CarScreen(
                     onDragCancel = { travelled = 0f }
                 ) { _, dragAmount -> travelled += dragAmount }
             }
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { playPause() }) }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { latestPlayPause() }) }
     ) {
         // Scale the 1280×720 (landscape) or 600×1200 (portrait: cover, track, controls, the "next" row, sources)
         // layout to this head unit. Standing, the height is what runs out (the Geely's 960×1280): count only what
