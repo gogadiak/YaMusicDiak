@@ -12,6 +12,7 @@ import com.korenskoy.yandexmusic.data.cache.PlaybackStateStore
 import com.korenskoy.yandexmusic.data.cache.PlaylistCacheManager
 import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.data.download.AutoDownloadBaseline
+import com.korenskoy.yandexmusic.data.download.DownloadScheduler
 import com.korenskoy.yandexmusic.data.download.OfflineCollections
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
 import com.korenskoy.yandexmusic.data.dto.ResponseWrapper
@@ -25,6 +26,7 @@ import com.korenskoy.yandexmusic.data.network.TrackPreloadManager
 import com.korenskoy.yandexmusic.data.network.YandexMusicApi
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
+import com.korenskoy.yandexmusic.data.repository.SettingsRepositoryImpl
 import com.korenskoy.yandexmusic.data.reserve.ProtectedCacheWindow
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.data.wave.WaveHistoryStore
@@ -45,6 +47,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
 import org.robolectric.Shadows.shadowOf
@@ -72,6 +75,14 @@ internal class PlaybackWorld {
     /** Albums and single tracks downloaded, whether liked or not. */
     val collections = OfflineCollections(context)
     val stations = RadioRepository(context)
+    private val api = WaveApi()
+    /** The likes, as the running process holds them. */
+    lateinit var library: LibraryRepository
+        private set
+    lateinit var offline: OfflineDownloads
+        private set
+    private lateinit var downloads: TrackDownloadManager
+    private lateinit var monitor: NetworkMonitor
     /** What the wave's server offers. */
     var waveOffers: List<TrackDetailsDto> = emptyList()
 
@@ -101,6 +112,15 @@ internal class PlaybackWorld {
         return controller
     }
 
+    fun isOnDevice(id: String): Boolean = File(context.filesDir, "tracks/$id.mp3").exists()
+
+    /** The file leaves the disk in the background. */
+    suspend fun awaitGone(id: String) = withTimeout(NEVER_MS) { while (isOnDevice(id)) yield() }
+
+    /** The heart of the running [app], with the settings as they are on a fresh install. */
+    fun heartOf(app: PlaybackController) =
+        TrackReactions(library, stations, app, downloads, DownloadScheduler(context, monitor), SettingsRepositoryImpl(context), offline)
+
     /** The session on the disk once it is as [wanted]: it is written in the background. */
     suspend fun savedSession(wanted: (PlaybackSnapshot) -> Boolean): PlaybackSnapshot = withTimeout(NEVER_MS) {
         var saved = sessions.load()
@@ -113,11 +133,11 @@ internal class PlaybackWorld {
 
     private fun newController(): PlaybackController {
         val client = OkHttpClient()
-        val api = WaveApi()
-        val downloads = TrackDownloadManager(context, client)
+        downloads = TrackDownloadManager(context, client)
         val soundMode = SoundMode(flowOf(false), {}, { true })
-        val monitor = NetworkMonitor(context)
-        val library = LibraryRepository(api, auth, cache)
+        monitor = NetworkMonitor(context)
+        library = LibraryRepository(api, auth, cache)
+        offline = OfflineDownloads(context, collections, downloads, library, settings(), AutoDownloadBaseline(context))
         return PlaybackController(
             context = context,
             api = api,
@@ -140,7 +160,7 @@ internal class PlaybackWorld {
             protectedWindow = ProtectedCacheWindow(),
             soundMode = soundMode,
             library = library,
-            offline = OfflineDownloads(context, collections, downloads, library, settings(), AutoDownloadBaseline(context))
+            offline = offline
         )
     }
 
@@ -153,6 +173,9 @@ internal class PlaybackWorld {
     }
 
     private inner class WaveApi : YandexMusicApi by standIn({ name, _ -> throw UnsupportedOperationException(name) }) {
+        override suspend fun likeTrack(userId: String, trackIds: String) = ResponseWrapper<JsonElement>(result = JsonPrimitive("ok"))
+        override suspend fun unlikeTrack(userId: String, trackIds: String) = ResponseWrapper<JsonElement>(result = JsonPrimitive("ok"))
+
         override suspend fun createRotorSession(body: RotorSessionNewRequest): ResponseWrapper<RotorSessionResponseDto> =
             ResponseWrapper(
                 result = RotorSessionResponseDto(
