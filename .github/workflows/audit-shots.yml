@@ -31,3 +31,17 @@ jobs:
           for f in app/build/leopard/*.png; do convert "$f" -quality 88 "mockup/leopard/$(basename "${f%.png}").jpg" || python3 -c "print('no convert')"; done
           git config user.name "github-actions" && git config user.email "actions@github.com"
           git add mockup/leopard && git commit -m "Renders [skip ci]" && git push
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - run: chmod +x gradlew
+      - run: ./gradlew :app:lintDebug --no-daemon --continue
+      - if: always()
+        run: cat app/build/reports/lint-results-debug.txt | head -1500
