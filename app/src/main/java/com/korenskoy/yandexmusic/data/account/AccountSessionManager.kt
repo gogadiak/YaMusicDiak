@@ -122,12 +122,12 @@ class AccountSessionManager @Inject constructor(
     /** Likes only; new likes are downloaded when auto-download is on, those taken back on another device leave this one. */
     suspend fun syncLikes() {
         libraryRepository.loadCached()
-        val before = libraryRepository.likedIds.value
+        val before = libraryRepository.likedTracks.value
         val changed = libraryRepository.syncLikes()
-        // An empty answer never wipes the downloads
-        if (changed && libraryRepository.likedIds.value.isNotEmpty()) offline.deleteUnkept(before)
-        if (!settingsRepository.autoDownloadLikedTracks.first()) return
         val liked = libraryRepository.likedTracks.value
+        // An empty answer never wipes the downloads
+        if (changed && liked.isNotEmpty()) offline.deleteUnkept(before.map { it.idString })
+        if (!settingsRepository.autoDownloadLikedTracks.first()) return
         when {
             // On since before "only the new likes": what is liked now is the start, nothing is fetched now
             autoDownloadBaseline.get() == null -> if (liked.isNotEmpty()) autoDownloadBaseline.set(liked.map { it.idString })
