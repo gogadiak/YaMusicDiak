@@ -28,7 +28,7 @@ val yandexSalt = if (rawSalt.isNullOrBlank()) {
 }
 
 // Sign-in by a code or QR on the phone (devices without WebView) needs the secret of the client the app signs in as.
-// YaMusikDiak: the Yandex Music client's secret is public (MarshalX/yandex-music-api, yandex_music/_client/device_auth.py),
+// DiakMusic: the Yandex Music client's secret is public (MarshalX/yandex-music-api, yandex_music/_client/device_auth.py),
 // so it is the default here; local.properties or the CI secret can still override it.
 val deviceSecret = (localProperties.getProperty("YANDEX_DEVICE_SECRET") ?: System.getenv("YANDEX_DEVICE_SECRET"))
     ?.trim()?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() }
@@ -69,7 +69,7 @@ android {
         buildConfigField("String", "YANDEX_DEVICE_SECRET", "\"$deviceSecret\"")
 
         ndk {
-            abiFilters.add("arm64-v8a") // YaMusikDiak: the head unit is arm64
+            abiFilters.add("arm64-v8a") // DiakMusic: the head unit is arm64
         }
     }
 

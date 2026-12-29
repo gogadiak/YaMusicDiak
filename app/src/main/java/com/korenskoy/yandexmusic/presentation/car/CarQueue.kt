@@ -120,7 +120,7 @@ internal fun CarQueuePanel(
     loading: Boolean,
     onClick: (TrackDetailsDto) -> Unit,
     onClose: () -> Unit,
-    /** YaMusikDiak: «Очередь | Весь список» in place of the title; null — the title and the caption. */
+    /** DiakMusic: «Очередь | Весь список» in place of the title; null — the title and the caption. */
     tabs: (@Composable RowScope.() -> Unit)? = null
 ) {
     val palette = HiFi.palette
@@ -185,7 +185,7 @@ internal fun CarNextList(
     upcoming: List<TrackDetailsDto>,
     loading: Boolean,
     onClick: (TrackDetailsDto) -> Unit,
-    /** YaMusikDiak: «Список ›» at the end of the header; null — no such button. */
+    /** DiakMusic: «Список ›» at the end of the header; null — no such button. */
     onListClick: (() -> Unit)? = null
 ) {
     val palette = HiFi.palette
@@ -307,7 +307,7 @@ internal fun NextRow(
     maxWidth: Dp = Dp.Infinity,
     onClick: (TrackDetailsDto) -> Unit,
     onCaptionClick: (() -> Unit)? = null,
-    /** YaMusikDiak: «Список ›» at the right of the caption; null — none. */
+    /** DiakMusic: «Список ›» at the right of the caption; null — none. */
     onListClick: (() -> Unit)? = null
 ) {
     if (tracks.isEmpty() && !loading) return

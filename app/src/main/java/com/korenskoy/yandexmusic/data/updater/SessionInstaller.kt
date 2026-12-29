@@ -205,8 +205,8 @@ class SessionInstaller @Inject constructor(@ApplicationContext private val conte
         private const val APK_MIME = "application/vnd.android.package-archive"
         const val ACTION_STATUS = "com.korenskoy.yandexmusic.UPDATE_INSTALL_STATUS"
 
-        /** "YandexMusicLite-1.14.5.apk": what the user finds in «Загрузки». */
-        fun fileNameFor(versionName: String): String = "YandexMusicLite-${versionName.removePrefix("v")}.apk"
+        /** "DiakMusic-1.0.4.apk": what the user finds in «Загрузки». */
+        fun fileNameFor(versionName: String): String = "DiakMusic-${versionName.removePrefix("v")}.apk"
     }
 }
 

@@ -7,7 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * YaMusikDiak: the «original versions» feature is switched off for good. Upstream it downloaded an index, and then
+ * DiakMusic: the «original versions» feature is switched off for good. Upstream it downloaded an index, and then
  * tracks and lyrics, from a third-party GitHub repository (fcensor-data) every six hours. This build never makes those
  * requests: the class keeps its shape for its callers and answers «nothing» to every question.
  */

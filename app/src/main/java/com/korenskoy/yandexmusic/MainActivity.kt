@@ -214,7 +214,7 @@ class MainActivity : ComponentActivity() {
     private fun AppRoot() {
         // Scale the whole UI for screens whose reported density is wrong (dense car head units):
         // the app cannot change the system density, so it overrides its own instead.
-        // YaMusikDiak: the one screen («В авто») picks its size itself; there is no manual scale any more
+        // DiakMusic: the one screen («В авто») picks its size itself; there is no manual scale any more
         val uiScaleAuto = true
         val uiScaleManual = SettingsRepository.DEFAULT_UI_SCALE
         val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle(initialValue = AppThemeMode.DARK)

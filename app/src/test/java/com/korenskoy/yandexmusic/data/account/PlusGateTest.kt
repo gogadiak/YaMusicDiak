@@ -29,7 +29,7 @@ class PlusGateTest {
 
     @Test
     fun theSavedUpdateIsNamedForItsVersion() {
-        assertEquals("YandexMusicLite-1.14.5.apk", SessionInstaller.fileNameFor("1.14.5"))
-        assertEquals("YandexMusicLite-1.14.5.apk", SessionInstaller.fileNameFor("v1.14.5"))
+        assertEquals("DiakMusic-1.14.5.apk", SessionInstaller.fileNameFor("1.14.5"))
+        assertEquals("DiakMusic-1.14.5.apk", SessionInstaller.fileNameFor("v1.14.5"))
     }
 }

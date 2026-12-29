@@ -212,7 +212,7 @@ fun CarScreen(
     upcoming: List<TrackDetailsDto> = emptyList(),
     upcomingLoading: Boolean = false,
     onUpcomingClick: (TrackDetailsDto) -> Unit = {},
-    /** YaMusikDiak: the whole list that plays («Любимое», «Скачанные», «Хиты»…) for «Список»; empty — no such button. */
+    /** DiakMusic: the whole list that plays («Любимое», «Скачанные», «Хиты»…) for «Список»; empty — no such button. */
     fullList: List<TrackDetailsDto> = emptyList(),
     /** A tap on a track of [fullList]: it plays, the list goes on after it. */
     onListTrackClick: (TrackDetailsDto) -> Unit = onUpcomingClick,
@@ -233,7 +233,7 @@ fun CarScreen(
     initialQueueOpen: Boolean = false,
     /** Opens the same settings as on "Моя музыка"; null — no button. */
     onOpenSettings: (() -> Unit)? = null,
-    /** YaMusikDiak: «Поиск» in the header; null — no search (a preview). */
+    /** DiakMusic: «Поиск» in the header; null — no search (a preview). */
     search: CarSearch? = null,
     initialSearchOpen: Boolean = false,
     initialLyricsOpen: Boolean = false,
@@ -254,7 +254,7 @@ fun CarScreen(
     val palette = HiFi.palette
     var tuneOpen by rememberSaveable { mutableStateOf(initialTuneOpen) }
     var queueOpen by rememberSaveable { mutableStateOf(initialQueueOpen) }
-    // YaMusikDiak: «Список» — the whole list that plays, over the cover's place like «Очередь»
+    // DiakMusic: «Список» — the whole list that plays, over the cover's place like «Очередь»
     var listOpen by rememberSaveable { mutableStateOf(initialListOpen) }
     var searchOpen by rememberSaveable { mutableStateOf(initialSearchOpen && search != null) }
     BackHandler(enabled = searchOpen) { searchOpen = false }
@@ -321,7 +321,7 @@ fun CarScreen(
     val canList = !isRadio && source != PlaylistSource.VIBE && fullList.isNotEmpty()
     LaunchedEffect(canList) { if (!canList) listOpen = false }
     val openList = { tuneOpen = false; queueOpen = false; lyricsOpen = false; stationsOpen = false; searchOpen = false; listOpen = true }
-    // YaMusikDiak: «Очередь» and «Весь список» are two tabs of one panel; the tab chosen last opens next time
+    // DiakMusic: «Очередь» and «Весь список» are two tabs of one panel; the tab chosen last opens next time
     val carContext = LocalContext.current
     val carPrefs = remember(carContext) { carContext.getSharedPreferences(CAR_UI_PREFS, Context.MODE_PRIVATE) }
     var listTab by rememberSaveable { mutableStateOf(carPrefs.getBoolean(CAR_LIST_TAB, false)) }
@@ -1179,7 +1179,7 @@ private fun CarHeader(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // YaMusikDiak: the only screen — no «back» and no «В АВТО»; the settings first, the search beside them
+        // DiakMusic: the only screen — no «back» and no «В АВТО»; the settings first, the search beside them
         var first = true
         if (onOpenSettings != null) {
             first = false
@@ -1353,7 +1353,7 @@ private fun DriverPanel(
                         }
                     }
                 }
-                // YaMusikDiak: two buttons by the title; repeat and shuffle went under the timeline, the title keeps its room
+                // DiakMusic: two buttons by the title; repeat and shuffle went under the timeline, the title keeps its room
                 if (onShare != null || onAddToPlaylist != null) {
                     Spacer(Modifier.width(u(14f)))
                     val btnSize = u(if (compactDock) 52f else 66f)
@@ -1865,7 +1865,7 @@ private fun GlassRound(size: Dp, description: String, onClick: () -> Unit, conte
 @Composable
 private fun Dock(u: Scale, items: List<DockItem>, active: CarSource?, compact: Boolean, narrow: Boolean = false) {
     val palette = HiFi.palette
-    // YaMusikDiak: the playing source is seen out of the corner of an eye — dark: metal with the cover's colour on its
+    // DiakMusic: the playing source is seen out of the corner of an eye — dark: metal with the cover's colour on its
     // icon and a bar under it; light: a dark tile (white on white was too alike)
     val mark = dockMarkColor(LocalArtworkTint.current.primary, palette.isDark)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u(if (narrow) 8f else 12f))) {
@@ -2016,6 +2016,6 @@ internal val LocalCoverWords = compositionLocalOf { CoverWords(null) {} }
 /** Standing, a screen at least this wide (in the car's design units) keeps the icons on a row of three pills and more. */
 private const val WIDE_STANDING_ROW = 820f
 
-/** YaMusikDiak: the car screen's own small memory (the queue panel's last tab). */
+/** DiakMusic: the car screen's own small memory (the queue panel's last tab). */
 private const val CAR_UI_PREFS = "car_ui"
 private const val CAR_LIST_TAB = "list_tab"

@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 
-/** YaMusikDiak 1.0.3: BYD Friend presses Play in the garage — no connection yet, and the app has no window. */
+/** DiakMusic 1.0.3: BYD Friend presses Play in the garage — no connection yet, and the app has no window. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)

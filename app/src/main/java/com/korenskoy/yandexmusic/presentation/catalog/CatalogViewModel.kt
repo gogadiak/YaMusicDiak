@@ -137,10 +137,10 @@ class CatalogViewModel @Inject constructor(
         playbackController.playTrack(start, queue, PlaylistSource.SEARCH)
     }
 
-    /** YaMusikDiak's search: an artist found plays his popular tracks at once, without opening his page. */
+    /** DiakMusic's search: an artist found plays his popular tracks at once, without opening his page. */
     fun playArtist(id: String) = playLoaded("artist $id") { repository.artist(id).popularTracks }
 
-    /** YaMusikDiak's search: an album found plays from its first track. */
+    /** DiakMusic's search: an album found plays from its first track. */
     fun playAlbum(id: String) = playLoaded("album $id") { repository.album(id).tracks }
 
     private fun playLoaded(what: String, tracks: suspend () -> List<TrackDetailsDto>) {

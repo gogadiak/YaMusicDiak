@@ -285,6 +285,7 @@ fun SettingsSheet(
                                 SectionNavItem(SettingsPage.PLAYBACK, stringResource(R.string.settings_section_playback), playbackSummary(state), open == SettingsPage.PLAYBACK || open.parent == SettingsPage.PLAYBACK) { pageName = it.name }
                                 SectionNavItem(SettingsPage.INTERFACE, stringResource(R.string.settings_section_interface), interfaceSummary(state), open == SettingsPage.INTERFACE) { pageName = it.name }
                                 SectionNavItem(SettingsPage.ABOUT, stringResource(R.string.settings_group_about), aboutSummary(), open == SettingsPage.ABOUT || open.parent == SettingsPage.ABOUT) { pageName = it.name }
+                                CheckForUpdates(state, pageActions)
                             }
                             Spacer(Modifier.width(16.dp))
                             AnimatedContent(
@@ -325,7 +326,7 @@ fun SettingsSheet(
                                     .navigationBarsPadding()
                                     .padding(start = 16.dp, end = 16.dp, bottom = 28.dp)
                             ) {
-                                if (shown == null) RootPage(state) { pageName = it.name }
+                                if (shown == null) RootPage(state, pageActions) { pageName = it.name }
                                 else SettingsPageContent(shown, state, pageActions) { pageName = it.name }
                             }
                         }
@@ -430,7 +431,7 @@ private fun aboutSummary(): String = stringResource(R.string.settings_version, B
 // endregion
 
 @Composable
-private fun ColumnScope.RootPage(state: SettingsUiState, onOpen: (SettingsPage) -> Unit) {
+private fun ColumnScope.RootPage(state: SettingsUiState, actions: SettingsActions, onOpen: (SettingsPage) -> Unit) {
     val palette = HiFi.palette
     Spacer(Modifier.heightIn(min = 14.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.cardFill)) {
@@ -442,11 +443,26 @@ private fun ColumnScope.RootPage(state: SettingsUiState, onOpen: (SettingsPage) 
         SectionRow(SettingsPage.INTERFACE, stringResource(R.string.settings_section_interface), interfaceSummary(state), onOpen)
         SectionRow(SettingsPage.ABOUT, stringResource(R.string.settings_group_about), aboutSummary(), onOpen)
     }
+    CheckForUpdates(state, actions)
     Text(
-        "YANDEX MUSIC LITE",
+        stringResource(R.string.app_name).uppercase(),
         style = HiFiType.SectionCaps.copy(color = palette.textPrimary.copy(alpha = 0.40f), fontSize = 12.sp),
         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 28.dp)
     )
+}
+
+/** One tap from the gear: a new version is found, downloaded and installed from here, no flash drive needed. */
+@Composable
+private fun ColumnScope.CheckForUpdates(state: SettingsUiState, actions: SettingsActions) {
+    SettingsGroup(null) {
+        SettingsRow(
+            icon = Icons.Rounded.Update,
+            title = stringResource(R.string.settings_check_updates_now),
+            subtitle = state.updateStatus ?: stringResource(R.string.settings_check_updates_now_hint, BuildConfig.VERSION_NAME),
+            chevron = false,
+            onClick = actions.onCheckForUpdates
+        )
+    }
 }
 
 @Composable
@@ -525,7 +541,7 @@ private fun SubPageHeader(page: SettingsPage, onBack: () -> Unit) {
 @Composable
 private fun ColumnScope.AccountPage(state: SettingsUiState, actions: SettingsActions) {
     SettingsGroup(stringResource(R.string.settings_g_profile)) {
-        // YaMusikDiak: one account — no switching, no second profile
+        // DiakMusic: one account — no switching, no second profile
         AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = null)
     }
     SettingsGroup(null) {
@@ -585,7 +601,7 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
         val palette = HiFi.palette
         SwitchRow(Icons.Rounded.Timeline, stringResource(R.string.settings_smooth), stringResource(R.string.settings_smooth_hint), state.smoothPlayback, actions.onSmoothPlaybackChange)
         RoadReserveRows(state.reserveMb, actions.onReserveChange, state.reserveUsedBytes, actions.onClearReserve, state.compatibleSound)
-        // YaMusikDiak: the cache lives in the head unit's own memory, never on a card or a flash drive
+        // DiakMusic: the cache lives in the head unit's own memory, never on a card or a flash drive
         // Nothing to play from while the link is uneven: said where the choice is made
         if (state.smoothPlayback && state.reserveMb == 0) {
             Text(
@@ -612,7 +628,7 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
             subtitle = stringResource(R.string.settings_upgrade_downloads_hint),
             onClick = actions.onUpgradeDownloads
         )
-        // YaMusikDiak: downloads stay in the head unit's own memory (no card, no flash drive)
+        // DiakMusic: downloads stay in the head unit's own memory (no card, no flash drive)
         SettingsRow(
             icon = Icons.Rounded.Storage,
             title = stringResource(R.string.settings_storage),
@@ -630,7 +646,7 @@ private fun ColumnScope.PlaybackPage(state: SettingsUiState, actions: SettingsAc
 
 @Composable
 private fun ColumnScope.InterfacePage(state: SettingsUiState, actions: SettingsActions) {
-    // YaMusikDiak: one screen — nothing to open on, no mini-player or full player to set up
+    // DiakMusic: one screen — nothing to open on, no mini-player or full player to set up
     SettingsGroup(stringResource(R.string.settings_group_screen)) {
         SegmentedRow(Icons.Rounded.DirectionsCar, stringResource(R.string.settings_steering)) {
             HiFiSegmented(

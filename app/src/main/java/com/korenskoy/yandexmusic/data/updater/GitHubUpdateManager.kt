@@ -66,7 +66,7 @@ class GitHubUpdateManager @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
     // GitHub repository endpoint
-    private val repoOwner = "gogadiak"  // YaMusikDiak: own builds only, never the upstream author's
+    private val repoOwner = "gogadiak"  // DiakMusic: own builds only, never the upstream author's
     private val repoName = "YaMusicDiak"
     private val releasesApiUrl = "https://api.github.com/repos/$repoOwner/$repoName/releases/latest"
 
@@ -104,7 +104,7 @@ class GitHubUpdateManager @Inject constructor(
             }.getOrDefault(0L)
             UpdateCheckResult.UpdateAvailable(
                 versionName = remoteVersion,
-                title = "Yandex Music Lite $tag",
+                title = "DiakMusic $remoteVersion",
                 changelog = context.getString(R.string.update_notes_default),
                 apkDownloadUrl = apkUrl,
                 apkSizeBytes = size
@@ -127,9 +127,6 @@ class GitHubUpdateManager @Inject constructor(
 
             val release = okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    if (response.code == 404) {
-                        return@withContext UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
-                    }
                     return@withContext UpdateCheckResult.Error("HTTP ${response.code}: ${response.message}")
                 }
 
@@ -146,7 +143,7 @@ class GitHubUpdateManager @Inject constructor(
 
                 UpdateCheckResult.UpdateAvailable(
                     versionName = remoteVersion,
-                    title = release.name ?: "Yandex Music Lite v$remoteVersion",
+                    title = release.name ?: "DiakMusic $remoteVersion",
                     changelog = cleanChangelog(release.body ?: "", context.getString(R.string.update_notes_default)),
                     apkDownloadUrl = apkAsset.browserDownloadUrl,
                     apkSizeBytes = apkAsset.size,
@@ -510,7 +507,7 @@ class GitHubUpdateManager @Inject constructor(
     }
 
     companion object {
-        /** The name every release's APK has (release.yml). */
+        /** The name every release's APK has, whatever the app is called: 1.0.3 and older look for it (build.yml). */
         const val APK_NAME = "YandexMusicLite.apk"
 
         /** The tag in a release page's address (…/releases/tag/v1.15.0); null for anything else. Pure; unit-tested. */
@@ -534,7 +531,7 @@ class GitHubUpdateManager @Inject constructor(
                 .filterNot { it.contains("github.com", ignoreCase = true) && it.contains("/compare/") }
                 .filterNot { it.startsWith("## What's Changed", ignoreCase = true) }
                 // The window's own header already names the app and the version
-                .filterNot { it.trim().matches(Regex("#{1,6}\\s*Yandex Music Lite\\s+v?[0-9][0-9.]*", RegexOption.IGNORE_CASE)) }
+                .filterNot { it.trim().matches(Regex("#{1,6}\\s*(?:DiakMusic|Yandex Music Lite)\\s+v?[0-9][0-9.]*", RegexOption.IGNORE_CASE)) }
                 .map { line ->
                     line.trim().replace(Regex("^#{1,6}\\s*"), "").replace("**", "")
                         .replace(Regex("by @[a-zA-Z0-9_-]+ in https://\\S+"), "")

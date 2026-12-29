@@ -76,7 +76,7 @@ import com.korenskoy.yandexmusic.utils.CoverSize
 import com.korenskoy.yandexmusic.utils.cover
 
 /**
- * YaMusikDiak: «Поиск» in the car — the only screen of the app. What the search found and what a tap does: a track
+ * DiakMusic: «Поиск» in the car — the only screen of the app. What the search found and what a tap does: a track
  * plays with the other tracks found after it, an artist plays his popular tracks, an album plays from its start.
  */
 class CarSearch(
