@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import com.korenskoy.yandexmusic.data.updater.InstallState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.geometry.Offset
-import java.util.Locale
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
@@ -52,13 +51,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.korenskoy.yandexmusic.presentation.hifi.AppDialog
 import androidx.compose.ui.window.DialogProperties
 import com.korenskoy.yandexmusic.data.updater.UpdateCheckResult
+import com.korenskoy.yandexmusic.presentation.main.components.formatSize
 
 import androidx.compose.material.icons.filled.Settings
 
@@ -225,9 +224,8 @@ fun UpdateDialog(
 
                 if (updateInfo.apkSizeBytes > 0) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    val sizeMb = String.format(Locale.US, "%.2f", updateInfo.apkSizeBytes / (1024f * 1024f))
                     Text(
-                        text = stringResource(R.string.update_file_size, sizeMb),
+                        text = stringResource(R.string.update_file_size, formatSize(updateInfo.apkSizeBytes)),
                         color = palette.textTertiary,
                         fontSize = 11.sp
                     )
