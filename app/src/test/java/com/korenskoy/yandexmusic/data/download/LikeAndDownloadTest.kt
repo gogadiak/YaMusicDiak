@@ -1,8 +1,8 @@
 package com.korenskoy.yandexmusic.data.download
 
 import android.app.Application
-import androidx.work.Configuration
 import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.korenskoy.yandexmusic.data.player.PlaybackWorld
 import com.korenskoy.yandexmusic.data.player.PlaybackWorld.Companion.awaitState
 import com.korenskoy.yandexmusic.data.player.PlaybackWorld.Companion.onMain
@@ -23,7 +23,7 @@ class LikeAndDownloadTest {
     private val world = PlaybackWorld()
 
     @Before
-    fun setUp() = WorkManager.initialize(world.context, Configuration.Builder().build())
+    fun setUp() = WorkManagerTestInitHelper.initializeTestWorkManager(world.context)
 
     @Test
     fun aLikeAsksForTheFileAndTakenBackRemovesIt() = runBlocking {

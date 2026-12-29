@@ -442,7 +442,8 @@ class PlayerRepositoryImpl(
         val reusePreloaded = preloadedTrackId == trackId &&
             incoming.currentMediaItem?.mediaId == trackId &&
             incoming.playerError == null &&
-            incoming.playbackState != Player.STATE_IDLE
+            incoming.playbackState != Player.STATE_IDLE &&
+            incoming.playbackState != Player.STATE_ENDED // an ended one would neither sound nor report its end again
         preloadedTrackId = null
 
         if (reusePreloaded) {
@@ -651,15 +652,23 @@ class PlayerRepositoryImpl(
     }
 
     override fun pause() {
+        cancelPendingPlay()
         fadeJob?.cancel()
         finishCrossfadeNow(restoreActiveVolume = true)
         activePlayer.pause()
         refreshPlaybackState()
     }
 
+    /** A track still waiting for its address or for the last crossfade to end would start sounding after the pause. */
+    private fun cancelPendingPlay() {
+        playJob?.cancel()
+        playJob = null
+    }
+
     private var fadeJob: Job? = null
 
     override fun fadeOutAndPause(durationMs: Long) {
+        cancelPendingPlay()
         fadeJob?.cancel()
         fadeJob = scope.launch {
             finishCrossfadeNow(restoreActiveVolume = false)
