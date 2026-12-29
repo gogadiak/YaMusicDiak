@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
+import com.korenskoy.yandexmusic.data.account.AccountSessionManager
 import com.korenskoy.yandexmusic.data.ai.AiMarks
 import com.korenskoy.yandexmusic.data.cache.PlaybackSnapshot
 import com.korenskoy.yandexmusic.data.cache.PlaybackStateStore
@@ -15,18 +16,23 @@ import com.korenskoy.yandexmusic.data.download.AutoDownloadBaseline
 import com.korenskoy.yandexmusic.data.download.DownloadScheduler
 import com.korenskoy.yandexmusic.data.download.OfflineCollections
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
+import com.korenskoy.yandexmusic.data.download.OfflineSync
+import com.korenskoy.yandexmusic.data.dto.LibraryTrackDto
 import com.korenskoy.yandexmusic.data.dto.ResponseWrapper
 import com.korenskoy.yandexmusic.data.dto.RotorSequenceItemDto
 import com.korenskoy.yandexmusic.data.dto.RotorSessionNewRequest
 import com.korenskoy.yandexmusic.data.dto.RotorSessionResponseDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
+import com.korenskoy.yandexmusic.data.dto.TracksResponseDto
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.network.TrackPreloadManager
 import com.korenskoy.yandexmusic.data.network.YandexMusicApi
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
+import com.korenskoy.yandexmusic.data.repository.LikedAlbumsRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
 import com.korenskoy.yandexmusic.data.repository.SettingsRepositoryImpl
+import com.korenskoy.yandexmusic.data.repository.UserPlaylistsRepository
 import com.korenskoy.yandexmusic.data.reserve.ProtectedCacheWindow
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.data.wave.WaveHistoryStore
@@ -81,8 +87,8 @@ internal class PlaybackWorld {
         private set
     lateinit var offline: OfflineDownloads
         private set
-    private lateinit var downloads: TrackDownloadManager
     private lateinit var monitor: NetworkMonitor
+    private var serverLikes: List<String> = emptyList()
     /** What the wave's server offers. */
     var waveOffers: List<TrackDetailsDto> = emptyList()
 
@@ -119,7 +125,18 @@ internal class PlaybackWorld {
 
     /** The heart of the running [app], with the settings as they are on a fresh install. */
     fun heartOf(app: PlaybackController) =
-        TrackReactions(library, stations, app, downloads, DownloadScheduler(context, monitor), SettingsRepositoryImpl(context), offline)
+        TrackReactions(library, stations, app, DownloadScheduler(context, monitor), SettingsRepositoryImpl(context), offline)
+
+    /** The likes as the server has them now, brought to the running [app]. */
+    suspend fun syncLikes(app: PlaybackController, onServer: List<String>) {
+        serverLikes = onServer
+        val playlists = UserPlaylistsRepository(api, auth, library, cache)
+        AccountSessionManager(
+            api, auth, settings(), app, library, playlists, LikedAlbumsRepository(api, auth, library, cache), monitor, cache,
+            TrackDownloadManager(context, OkHttpClient()), DownloadScheduler(context, monitor), offline,
+            OfflineSync(offline, collections, playlists), AutoDownloadBaseline(context), { OkHttpClient() }
+        ).syncLikes()
+    }
 
     /** The session on the disk once it is as [wanted]: it is written in the background. */
     suspend fun savedSession(wanted: (PlaybackSnapshot) -> Boolean): PlaybackSnapshot = withTimeout(NEVER_MS) {
@@ -133,7 +150,7 @@ internal class PlaybackWorld {
 
     private fun newController(): PlaybackController {
         val client = OkHttpClient()
-        downloads = TrackDownloadManager(context, client)
+        val downloads = TrackDownloadManager(context, client)
         val soundMode = SoundMode(flowOf(false), {}, { true })
         monitor = NetworkMonitor(context)
         library = LibraryRepository(api, auth, cache)
@@ -175,6 +192,9 @@ internal class PlaybackWorld {
     private inner class WaveApi : YandexMusicApi by standIn({ name, _ -> throw UnsupportedOperationException(name) }) {
         override suspend fun likeTrack(userId: String, trackIds: String) = ResponseWrapper<JsonElement>(result = JsonPrimitive("ok"))
         override suspend fun unlikeTrack(userId: String, trackIds: String) = ResponseWrapper<JsonElement>(result = JsonPrimitive("ok"))
+
+        override suspend fun getLikedTracks(userId: String, richTracks: Boolean) =
+            ResponseWrapper(result = TracksResponseDto(directTracks = serverLikes.map { LibraryTrackDto(id = JsonPrimitive(it)) }))
 
         override suspend fun createRotorSession(body: RotorSessionNewRequest): ResponseWrapper<RotorSessionResponseDto> =
             ResponseWrapper(

@@ -43,7 +43,7 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override val autoDownloadLikedTracks: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[AUTO_DOWNLOAD_KEY] ?: false
+        prefs[AUTO_DOWNLOAD_KEY] ?: SettingsRepository.DEFAULT_AUTO_DOWNLOAD_LIKED
     }
 
     override val crossfadeSeconds: Flow<Int> = context.dataStore.data.map { prefs ->

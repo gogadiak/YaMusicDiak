@@ -42,6 +42,7 @@ class LikedTracksDownloadWorker(
         fun preloadManager(): TrackPreloadManager
         fun soundMode(): SoundMode
         fun autoDownloadBaseline(): AutoDownloadBaseline
+        fun offlineDownloads(): OfflineDownloads
     }
 
     private val deps = EntryPointAccessors.fromApplication(context.applicationContext, Dependencies::class.java)
@@ -93,6 +94,8 @@ class LikedTracksDownloadWorker(
                     }
                 }
                 if (!ok) failed++
+                // The like was taken back while the file was on its way: nothing keeps it
+                deps.offlineDownloads().deleteUnkept(listOf(track.idString))
             }
         } finally {
             if (single == null) downloads.setDownloadProgress(null)

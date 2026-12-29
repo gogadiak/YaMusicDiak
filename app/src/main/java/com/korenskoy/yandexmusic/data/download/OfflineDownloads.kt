@@ -54,9 +54,6 @@ class OfflineDownloads @Inject constructor(
 
     fun keptTrackIds(): Set<String> = collections.keptTrackIds()
 
-    /** True when the file of [trackId] must stay although it is no longer liked. */
-    fun keepsFile(trackId: String): Boolean = trackId in collections.keptTrackIds()
-
     /** Keeps [collection] on the device: saves its list and downloads what is missing. */
     suspend fun download(collection: OfflineCollection) {
         collections.save(collection)
@@ -171,7 +168,8 @@ class OfflineDownloads @Inject constructor(
         OfflineRules.stateOf(collection, running != null, running?.progress?.getString(CollectionDownloadWorker.KEY_CURRENT), downloaded, bytes)
     }.flowOn(Dispatchers.IO).distinctUntilChanged()
 
-    private suspend fun deleteUnkept(candidates: Collection<String>) {
+    /** Takes the files of [candidates] off the device, but for the liked ones and those of a kept playlist or album. */
+    suspend fun deleteUnkept(candidates: Collection<String>) {
         val liked = library.likedTracks.value.mapTo(mutableSetOf()) { it.idString }
         val stillKept = OfflineRules.kept(collections.all.value, liked)
         OfflineRules.toDelete(candidates, stillKept).forEach { id ->

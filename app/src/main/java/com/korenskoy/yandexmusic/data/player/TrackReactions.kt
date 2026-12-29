@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.launchIn
 import com.korenskoy.yandexmusic.data.download.DownloadScheduler
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
 import com.korenskoy.yandexmusic.domain.repository.SettingsRepository
@@ -33,7 +32,6 @@ class TrackReactions @Inject constructor(
     private val libraryRepository: LibraryRepository,
     private val radioRepository: RadioRepository,
     private val playbackController: PlaybackController,
-    private val downloadManager: TrackDownloadManager,
     private val downloadScheduler: DownloadScheduler,
     private val settingsRepository: SettingsRepository,
     private val offline: OfflineDownloads
@@ -55,7 +53,7 @@ class TrackReactions @Inject constructor(
     fun isLiked(track: TrackDetailsDto): Boolean =
         if (track.isRadio) stationId(track) in favoriteStationIds.value else track.idString in likedTrackIds.value
 
-    /** The heart: like / unlike a track (a new like is downloaded when auto-download is on), favourite a station. */
+    /** The heart: like / unlike a track (a new like is downloaded, taken back it leaves the device), favourite a station. */
     fun toggleLike(track: TrackDetailsDto) {
         if (track.isRadio) {
             scope.launch { radioRepository.toggleFavorite(stationId(track)) }
@@ -66,8 +64,8 @@ class TrackReactions @Inject constructor(
         libraryRepository.setLiked(track, like) { ok ->
             if (!ok) return@setLiked
             scope.launch {
-                // A track of a kept playlist stays on the device without the like
-                if (!like) { if (!offline.keepsFile(trackId)) downloadManager.removeTrack(trackId) }
+                // A track of a kept playlist or album stays on the device without the like
+                if (!like) offline.removeTrackFromDevice(trackId)
                 else if (settingsRepository.autoDownloadLikedTracks.first()) downloadScheduler.downloadTrack(trackId)
             }
         }
@@ -81,7 +79,7 @@ class TrackReactions @Inject constructor(
         }
         libraryRepository.dislike(track)
         playbackController.onTrackDisliked(track.idString)
-        scope.launch { if (!offline.keepsFile(track.idString)) downloadManager.removeTrack(track.idString) }
+        scope.launch { offline.removeTrackFromDevice(track.idString) }
     }
 
     private suspend fun flushPendingReactions() {

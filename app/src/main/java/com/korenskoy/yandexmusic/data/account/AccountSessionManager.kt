@@ -119,10 +119,13 @@ class AccountSessionManager @Inject constructor(
 
     private val clock: () -> Long = SystemClock::elapsedRealtime
 
-    /** Likes only; new likes are downloaded when auto-download is on. */
+    /** Likes only; new likes are downloaded when auto-download is on, those taken back on another device leave this one. */
     suspend fun syncLikes() {
         libraryRepository.loadCached()
+        val before = libraryRepository.likedIds.value
         val changed = libraryRepository.syncLikes()
+        // An empty answer never wipes the downloads
+        if (changed && libraryRepository.likedIds.value.isNotEmpty()) offline.deleteUnkept(before)
         if (!settingsRepository.autoDownloadLikedTracks.first()) return
         val liked = libraryRepository.likedTracks.value
         when {
