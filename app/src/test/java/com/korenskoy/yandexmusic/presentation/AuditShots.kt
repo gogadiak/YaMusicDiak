@@ -121,14 +121,14 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
                     onTrackWave = {}, offline = com.korenskoy.yandexmusic.data.download.TrackOfflineState.DONE, onShare = {}
                 )
             }
-            "album" -> CatalogPageScreen(
+            "album" -> AppScale(windowDensity()) { CatalogPageScreen(
                 CatalogPageState(CatalogPage.Album("2", "Группа крови"), album = album, isLoading = false), "1", true, setOf("1"), 24.dp, catalog, downloadedTrackIds = setOf("1", "3")
-            )
-            "artist" -> CatalogPageScreen(
+            ) }
+            "artist" -> AppScale(windowDensity()) { CatalogPageScreen(
                 CatalogPageState(
                     CatalogPage.Artist("7", "Кино"), artist = ArtistBriefDto(ArtistDto(id = JsonPrimitive(7), name = "Кино"), tracks, listOf(album, album.copy(id = JsonPrimitive(3), title = "Звезда по имени Солнце"))), isLoading = false
                 ), "1", true, setOf("1"), 24.dp, catalog
-            )
+            ) }
             "noplus" -> NoPlusScreen("George", false, {}, {}, {})
         }
     }
