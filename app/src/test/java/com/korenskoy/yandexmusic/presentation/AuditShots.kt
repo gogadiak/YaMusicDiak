@@ -58,7 +58,7 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
 
     private fun track(id: String, title: String, artist: String = "Кино") = TrackDetailsDto(
         id = JsonPrimitive(id), title = title, artists = listOf(ArtistDto(id = JsonPrimitive(7), name = artist)), durationMs = 215_000,
-        albums = listOf(AlbumDto(id = JsonPrimitive(2), title = "Группа крови"))
+        albums = listOf(TrackAlbumDto(id = JsonPrimitive(2), title = "Группа крови"))
     )
 
     private val tracks = listOf(
