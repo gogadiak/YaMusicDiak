@@ -1,0 +1,33 @@
+name: Audit shots
+
+# Branch audit-shots only: renders «В авто» at 2560×1440 for the HTML mockup; no APK, no release.
+on:
+  push:
+    branches: [audit-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - run: chmod +x gradlew
+      - run: sudo apt-get install -y -q imagemagick >/dev/null
+      - name: Render
+        env:
+          LEOPARD_SHOTS: '1'
+        run: ./gradlew testDebugUnitTest --no-daemon --continue --tests 'com.korenskoy.yandexmusic.presentation.LeopardShots' --tests 'com.korenskoy.yandexmusic.presentation.AuditShots'
+      - name: Commit the renders to this branch
+        if: always()
+        run: |
+          mkdir -p mockup/leopard
+          for f in app/build/leopard/*.png; do convert "$f" -quality 88 "mockup/leopard/$(basename "${f%.png}").jpg" || python3 -c "print('no convert')"; done
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add mockup/leopard && git commit -m "Renders [skip ci]" && git push

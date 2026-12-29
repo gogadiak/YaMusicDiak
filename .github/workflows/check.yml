@@ -3,7 +3,7 @@ name: Check (work branches)
 # Any branch but main: compile and run the unit tests; no APK, no release.
 on:
   push:
-    branches-ignore: [main, mockup-shots]
+    branches-ignore: [main, mockup-shots, audit-shots]
 
 jobs:
   check:
