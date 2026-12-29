@@ -151,7 +151,7 @@ fun UpdateDialog(
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = stringResource(R.string.cache_menu_yandex_music_lite),
+                                text = stringResource(R.string.app_name),
                                 color = palette.textSecondary,
                                 fontSize = 12.sp
                             )

@@ -24,7 +24,7 @@ internal fun CarTimeline(
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    /** YaMusikDiak: between the two times (repeat and shuffle); null — the times alone. */
+    /** DiakMusic: between the two times (repeat and shuffle); null — the times alone. */
     middle: (@Composable () -> Unit)? = null
 ) {
     var scrub by remember(durationMs) { mutableStateOf<Float?>(null) }

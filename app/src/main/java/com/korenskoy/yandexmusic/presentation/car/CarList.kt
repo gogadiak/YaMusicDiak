@@ -46,7 +46,7 @@ import com.korenskoy.yandexmusic.presentation.hifi.hifiAnodized
 import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
 import com.korenskoy.yandexmusic.utils.russianQuantityString
 
-/* YaMusikDiak: «Список» — the whole list that plays («Любимое», «Скачанные», «Хиты», an album…), not only what is next. */
+/* DiakMusic: «Список» — the whole list that plays («Любимое», «Скачанные», «Хиты», an album…), not only what is next. */
 
 /** Where the list opens: a little above the playing track, so the one before it is in sight too. Pure; unit-tested. */
 fun carListStartIndex(tracks: List<TrackDetailsDto>, currentId: String?): Int {
@@ -148,7 +148,7 @@ internal fun CarListPanel(
     current: TrackDetailsDto?,
     onClick: (TrackDetailsDto) -> Unit,
     onClose: () -> Unit,
-    /** YaMusikDiak: «Очередь | Весь список» in place of the title; null — the title. */
+    /** DiakMusic: «Очередь | Весь список» in place of the title; null — the title. */
     tabs: (@Composable RowScope.() -> Unit)? = null
 ) {
     val palette = HiFi.palette

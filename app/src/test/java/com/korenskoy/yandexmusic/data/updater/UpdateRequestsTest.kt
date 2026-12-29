@@ -39,14 +39,15 @@ class UpdateRequestsTest {
     private val sent = mutableListOf<Request>()
 
     /** Answers instead of the network, after every interceptor of the client has run. */
-    private fun OkHttpClient.answering(body: String) = newBuilder()
+    private fun OkHttpClient.answering(body: String, codeOf: (host: String) -> Int = { 200 }) = newBuilder()
         .addInterceptor(Interceptor { chain ->
             sent += chain.request()
             Response.Builder()
                 .request(chain.request())
                 .protocol(Protocol.HTTP_1_1)
-                .code(200)
+                .code(codeOf(chain.request().url.host))
                 .message("OK")
+                .header("Location", "https://github.com/gogadiak/YaMusicDiak/releases/tag/v99.0.0")
                 .body(body.toResponseBody("application/octet-stream".toMediaType()))
                 .build()
         })
@@ -87,6 +88,17 @@ class UpdateRequestsTest {
         assertNull(request.header("X-Yandex-Music-Client"))
         assertEquals("YandexMusicLite-Android", request.header("User-Agent"))
         assertEquals("application/vnd.github.v3+json", request.header("Accept"))
+    }
+
+    /** GitHub's API answering "not found" is not "the latest version is installed": its release page is asked. */
+    @Test
+    fun anUnhelpfulApiLeavesTheReleasePage() = runBlocking {
+        val manager = GitHubUpdateManager(context, update.answering("") { host -> if (host == "api.github.com") 404 else 302 })
+
+        val result = manager.checkForUpdates()
+
+        assertEquals("99.0.0", (result as UpdateCheckResult.UpdateAvailable).versionName)
+        assertEquals("https://github.com/gogadiak/YaMusicDiak/releases/download/v99.0.0/YandexMusicLite.apk", result.apkDownloadUrl)
     }
 
     @Test

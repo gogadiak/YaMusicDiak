@@ -88,7 +88,7 @@ import com.korenskoy.yandexmusic.utils.toCoverUrl
 import kotlinx.coroutines.flow.merge
 
 /**
- * YaMusikDiak: the app's one screen — «В авто» — with what lies over it: an artist's or album's page opened from a
+ * DiakMusic: the app's one screen — «В авто» — with what lies over it: an artist's or album's page opened from a
  * track, the messages, and the dialogs. Only what all of them share is collected here (the playing track, play
  * state, likes).
  */

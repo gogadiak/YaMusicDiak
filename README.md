@@ -1,4 +1,4 @@
-# YaMusikDiak
+# DiakMusic
 
 Личная сборка плеера [Yandex Music Lite](https://github.com/KorenskoyR/YandexMusicLite) (автор KorenskoyR, лицензия GPL-3.0).
 

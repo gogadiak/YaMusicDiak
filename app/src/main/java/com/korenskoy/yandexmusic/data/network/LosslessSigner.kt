@@ -7,7 +7,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Generates HMAC-SHA256 request signatures for file-info and lyrics endpoints.
- * YaMusikDiak: the public client keys stay in the code (as before 1.17.2), so the build needs no extra secrets.
+ * DiakMusic: the public client keys stay in the code (as before 1.17.2), so the build needs no extra secrets.
  */
 object LosslessSigner {
 

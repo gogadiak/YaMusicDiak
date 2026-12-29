@@ -156,7 +156,7 @@ interface SettingsRepository {
         const val MIN_UI_SCALE = 0.5f
         const val MAX_UI_SCALE = 2.0f
         const val DEFAULT_AUTO_CHECK_UPDATES = true
-        /** YaMusikDiak: a like downloads the track unless it is switched off. */
+        /** DiakMusic: a like downloads the track unless it is switched off. */
         const val DEFAULT_AUTO_DOWNLOAD_LIKED = true
         const val DEFAULT_ROAD_RESERVE_MB = 100
         val ROAD_RESERVE_SIZES_MB = listOf(0, 100, 300, 500, 1024)

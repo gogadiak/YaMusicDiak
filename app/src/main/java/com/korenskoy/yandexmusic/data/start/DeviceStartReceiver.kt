@@ -121,7 +121,7 @@ class DeviceStartReceiver : BroadcastReceiver() {
             val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.autostart_title))
+                .setContentTitle(context.getString(R.string.app_name))
                 .setContentText(context.getString(R.string.autostart_text))
                 .setContentIntent(tap)
                 .setAutoCancel(true)

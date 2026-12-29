@@ -5,7 +5,7 @@ import com.korenskoy.yandexmusic.domain.model.RepeatMode
 /** Where the current queue came from. */
 enum class PlaylistSource {
     LIBRARY, VIBE, SEARCH, TRENDS, RADIO, NONE,
-    /** YaMusikDiak: «Скачанные» — what is downloaded, so the car lights its own tile, not «Любимое». */
+    /** DiakMusic: «Скачанные» — what is downloaded, so the car lights its own tile, not «Любимое». */
     DOWNLOADED
 }
 
