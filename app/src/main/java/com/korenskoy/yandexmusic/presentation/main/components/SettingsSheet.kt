@@ -119,6 +119,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.korenskoy.yandexmusic.presentation.hifi.AppDialog
@@ -285,7 +286,7 @@ fun SettingsSheet(
                                 SectionNavItem(SettingsPage.PLAYBACK, stringResource(R.string.settings_section_playback), playbackSummary(state), open == SettingsPage.PLAYBACK || open.parent == SettingsPage.PLAYBACK) { pageName = it.name }
                                 SectionNavItem(SettingsPage.INTERFACE, stringResource(R.string.settings_section_interface), interfaceSummary(state), open == SettingsPage.INTERFACE) { pageName = it.name }
                                 SectionNavItem(SettingsPage.ABOUT, stringResource(R.string.settings_group_about), aboutSummary(), open == SettingsPage.ABOUT || open.parent == SettingsPage.ABOUT) { pageName = it.name }
-                                CheckForUpdates(state, pageActions)
+                                CheckForUpdates(state, pageActions, inset = 12.dp)
                             }
                             Spacer(Modifier.width(16.dp))
                             AnimatedContent(
@@ -443,7 +444,7 @@ private fun ColumnScope.RootPage(state: SettingsUiState, actions: SettingsAction
         SectionRow(SettingsPage.INTERFACE, stringResource(R.string.settings_section_interface), interfaceSummary(state), onOpen)
         SectionRow(SettingsPage.ABOUT, stringResource(R.string.settings_group_about), aboutSummary(), onOpen)
     }
-    CheckForUpdates(state, actions)
+    CheckForUpdates(state, actions, inset = 14.dp)
     Text(
         stringResource(R.string.app_name).uppercase(),
         style = HiFiType.SectionCaps.copy(color = palette.textPrimary.copy(alpha = 0.40f), fontSize = 12.sp),
@@ -453,15 +454,28 @@ private fun ColumnScope.RootPage(state: SettingsUiState, actions: SettingsAction
 
 /** One tap from the gear: a new version is found, downloaded and installed from here, no flash drive needed. */
 @Composable
-private fun ColumnScope.CheckForUpdates(state: SettingsUiState, actions: SettingsActions) {
+private fun ColumnScope.CheckForUpdates(state: SettingsUiState, actions: SettingsActions, inset: Dp) {
+    val palette = HiFi.palette
     SettingsGroup(null) {
-        SettingsRow(
-            icon = Icons.Rounded.Update,
-            title = stringResource(R.string.settings_check_updates_now),
-            subtitle = state.updateStatus ?: stringResource(R.string.settings_check_updates_now_hint, BuildConfig.VERSION_NAME),
-            chevron = false,
-            onClick = actions.onCheckForUpdates
-        )
+        // Its icon and words stand under those of the sections above
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .clickable(role = Role.Button, onClick = actions.onCheckForUpdates)
+                .padding(horizontal = inset, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconPlaque(Icons.Rounded.Update, size = 40.dp)
+            Spacer(Modifier.width(inset))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_check_updates_now), color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    state.updateStatus ?: stringResource(R.string.settings_check_updates_now_hint, BuildConfig.VERSION_NAME),
+                    color = palette.textTertiary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 

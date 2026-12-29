@@ -264,7 +264,7 @@
     <string name="update_status_download_failed">Не удалось скачать: %1$s</string>
     <string name="update_status_package_failed">Файл обновления не подходит: %1$s</string>
     <string name="update_status_reinstall">Обновление подписано другим ключом: нужна разовая чистая переустановка.</string>
-    <string name="update_file_size">Размер файла: ~%1$s МБ</string>
+    <string name="update_file_size">Размер файла: %1$s</string>
     <string name="update_open_installer">Открыть установщик</string>
     <string name="update_install">Установить</string>
     <string name="notification_channel_description">Уведомления плеера DiakMusic</string>
