@@ -13,6 +13,7 @@ object Adaptive {
     /** A cover card is never smaller than this: its title and artist stay readable. */
     const val MIN_CELL_DP = 170
     const val GRID_GAP_DP = 14
+    private const val WINDOW_SHORT_SIDE_DP = 600f
     private const val MIN_COLUMNS = 2
     private const val MAX_COLUMNS = 8
 
@@ -29,6 +30,13 @@ object Adaptive {
      * cover grows with it, but never a strip across the whole screen.
      */
     fun standingColumn(windowWidthDp: Int): Dp = (windowWidthDp * STANDING_SHARE).dp.coerceIn(560.dp, 680.dp)
+
+    /**
+     * How much bigger than the app itself its windows (settings, the update, a track's menu) and an artist's or album's
+     * page are drawn. Their sizes are a phone's, read from a hand; on a head unit they are read from the driver's seat,
+     * so there they are laid out as on a screen [WINDOW_SHORT_SIDE_DP] high whatever its real size.
+     */
+    fun windowScale(shortSideDp: Float): Float = (shortSideDp / WINDOW_SHORT_SIDE_DP).coerceIn(1f, 1.5f)
 
     /** The wave's knob: a share of the window's short side, from a small phone's size to a tablet's. */
     fun waveKnob(shortSideDp: Float, landscape: Boolean): Dp =

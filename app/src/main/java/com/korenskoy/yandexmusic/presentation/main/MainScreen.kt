@@ -71,6 +71,7 @@ import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogViewModel
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogViewModel
+import com.korenskoy.yandexmusic.presentation.hifi.AppScale
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
@@ -79,6 +80,7 @@ import com.korenskoy.yandexmusic.presentation.hifi.LocalHiFiLite
 import com.korenskoy.yandexmusic.presentation.hifi.TintMath
 import com.korenskoy.yandexmusic.presentation.hifi.rememberArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.rememberHiFiLite
+import com.korenskoy.yandexmusic.presentation.hifi.windowDensity
 import com.korenskoy.yandexmusic.presentation.main.components.LocalTrackMenu
 import com.korenskoy.yandexmusic.presentation.main.components.TrackMenuLauncher
 import com.korenskoy.yandexmusic.presentation.radio.RadioViewModel
@@ -228,23 +230,25 @@ fun MainScreen(
                 if (catalogTop != null) {
                     Box(Modifier.fillMaxSize()) {
                         HiFiBackdrop(coverUrl = coverForTint)
-                        Box(Modifier.fillMaxSize().windowInsetsPadding(sideInsets)) {
-                            val albumId = (catalogTop.page as? CatalogPage.Album)?.id
-                            val albumOffline by remember(albumId) {
-                                albumId?.let(catalogVm::offlineState) ?: kotlinx.coroutines.flow.flowOf(OfflineState.None)
-                            }.collectAsStateWithLifecycle(OfflineState.None)
-                            val downloadedIds by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
-                            CatalogPageScreen(
-                                state = catalogTop,
-                                currentTrackId = now.trackId,
-                                isPlaying = isPlaying,
-                                likedTrackIds = likedTrackIds,
-                                contentBottom = 24.dp,
-                                actions = catalogActions,
-                                downloadedTrackIds = downloadedIds,
-                                offline = albumOffline,
-                                albumLiked = catalogTop.album?.idString?.let { it in likedAlbumIds } == true
-                            )
+                        AppScale(windowDensity()) {
+                            Box(Modifier.fillMaxSize().windowInsetsPadding(sideInsets)) {
+                                val albumId = (catalogTop.page as? CatalogPage.Album)?.id
+                                val albumOffline by remember(albumId) {
+                                    albumId?.let(catalogVm::offlineState) ?: kotlinx.coroutines.flow.flowOf(OfflineState.None)
+                                }.collectAsStateWithLifecycle(OfflineState.None)
+                                val downloadedIds by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
+                                CatalogPageScreen(
+                                    state = catalogTop,
+                                    currentTrackId = now.trackId,
+                                    isPlaying = isPlaying,
+                                    likedTrackIds = likedTrackIds,
+                                    contentBottom = 24.dp,
+                                    actions = catalogActions,
+                                    downloadedTrackIds = downloadedIds,
+                                    offline = albumOffline,
+                                    albumLiked = catalogTop.album?.idString?.let { it in likedAlbumIds } == true
+                                )
+                            }
                         }
                     }
                 } else {

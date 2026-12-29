@@ -57,7 +57,7 @@ jobs:
             echo "::error::Forbidden file inside the APK"; exit 1
           fi
           mkdir -p out
-          cp "$APK" out/YandexMusicLite.apk   # the name the in-app updater looks for
+          cp "$APK" out/YandexMusicLite.apk   # the name the in-app updater looks for, in 1.0.3 and older too: never renamed
           cp "$APK" "out/DiakMusic-$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts).apk"
 
       # 1.0.0 is DiakMusic's first release: the test build before it goes, or the updater would offer it as newer
@@ -72,7 +72,8 @@ jobs:
         run: |
           VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           TAG="v$VER"
-          NOTES="DiakMusic $VER, commit ${GITHUB_SHA::7}. Personal build of Yandex Music Lite (KorenskoyR, GPL-3.0)."
+          # «Что нового» of the in-app update window: written for every version in release-notes.md
+          NOTES="$(cat release-notes.md)"$'\n\n'"Сборка ${GITHUB_SHA::7} на основе Yandex Music Lite (KorenskoyR, GPL-3.0)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/*.apk --clobber
             gh release edit "$TAG" --notes "$NOTES" --latest

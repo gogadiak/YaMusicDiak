@@ -1374,7 +1374,9 @@ private fun DriverPanel(
                 // A timeline without digits under the gauge; radio is live and shows the on-air line
                 if (isRadio) CarLiveLine(u, Modifier.padding(top = u(10f)))
                 else CarTimeline(
-                    u, progress, durationMs, isPlaying, onSeek, Modifier.padding(top = u(10f)),
+                    u, progress, durationMs, isPlaying, onSeek,
+                    // Without the buttons between them the times stood right on the sources (the wave)
+                    Modifier.padding(top = u(10f), bottom = u(if (showDock && !showRepeatAndShuffle) 12f else 0f)),
                     middle = if (showRepeatAndShuffle) {
                         {
                             Row(horizontalArrangement = Arrangement.spacedBy(u(12f)), verticalAlignment = Alignment.CenterVertically) {

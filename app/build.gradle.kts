@@ -60,8 +60,8 @@ android {
         applicationId = "io.github.gogadiak.yamusikdiak"
         minSdk = 25
         targetSdk = 36
-        versionCode = 72
-        versionName = "1.0.3"
+        versionCode = 73
+        versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
