@@ -24,8 +24,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
 import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import com.korenskoy.yandexmusic.presentation.hifi.AppScale
+import com.korenskoy.yandexmusic.presentation.hifi.windowDensity
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiDialogDefaults
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.ui.platform.LocalContext
@@ -152,7 +152,7 @@ fun TrackContextMenu(
     val scope = rememberCoroutineScope()
     // A tap outside or a swipe down closes the menu; Back goes one step back (handled below, because the
     // sheet's own Back would hide it first)
-    val appDensity = LocalDensity.current
+    val density = windowDensity()
     // A low screen on its side (a flat head unit): a panel at the side, the whole height of it, so every item
     // can be reached; anywhere else the sheet from the bottom. Both scroll when the items do not fit
     val window = currentWindowSizeDp()
@@ -363,7 +363,7 @@ fun TrackContextMenu(
             properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
         ) {
             com.korenskoy.yandexmusic.presentation.hifi.SyncDialogWindowSystemBars()
-            AppScale(appDensity) {
+            AppScale(density) {
                 Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                     menuBody()
                 }

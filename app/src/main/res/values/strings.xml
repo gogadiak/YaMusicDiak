@@ -63,8 +63,8 @@
     <string name="update_dostupno_obnovlenie">Доступно обновление</string>
     <string name="update_chto_novogo_v_etoy">Что нового в этой версии:</string>
     <string name="update_zagruzka_paketa">Загрузка пакета…</string>
-    <string name="update_perehod_na_ofitsialnyy_reliz">Переход на официальный релиз</string>
-    <string name="update_etot_reliz_podpisan_ofitsialnym">Этот релиз подписан официальным постоянным ключом. Android запрещает установку поверх тестовой сборки. Пожалуйста, удалите текущую версию приложения и установите скачанный APK. Все данные медиатеки и кэш сохранятся, а последующие обновления будут устанавливаться автоматически.</string>
+    <string name="update_perehod_na_ofitsialnyy_reliz">Другой ключ подписи</string>
+    <string name="update_etot_reliz_podpisan_ofitsialnym">Этот релиз подписан другим ключом, и Android не поставит его поверх. Сохраните файл, удалите приложение и установите файл заново: войти в аккаунт и скачать треки придётся ещё раз.</string>
     <string name="update_trebuetsya_odin_raz_razreshit">Требуется один раз разрешить установку обновлений в настройках Android (нажмите здесь)</string>
     <string name="update_pozzhe">Позже</string>
     <string name="update_sohranit_apk">Сохранить APK</string>
@@ -102,7 +102,7 @@
     <string name="sleep_caption_end_of_track">Сон в конце трека</string>
     <string name="auto_my_wave">Моя волна</string>
     <string name="auto_my_wave_subtitle">Бесконечный поток под ваш вкус</string>
-    <string name="auto_liked">Мне нравится</string>
+    <string name="auto_liked">Любимое</string>
     <string name="auto_downloaded">Скачанные</string>
     <string name="auto_radio">Радио</string>
     <string name="playlist_load_failed">Не удалось загрузить плейлист</string>
@@ -112,8 +112,8 @@
     <string name="cd_track_menu">Ещё</string>
     <string name="cd_playlist_menu">Действия с плейлистом</string>
     <string name="track_menu_remove_from_playlist">Убрать из плейлиста</string>
-    <string name="track_menu_like">Добавить в «Мне нравится»</string>
-    <string name="track_menu_unlike">Убрать из «Мне нравится»</string>
+    <string name="track_menu_like">Добавить в «Любимое»</string>
+    <string name="track_menu_unlike">Убрать из «Любимого»</string>
     <string name="track_menu_play_next_done">Трек будет следующим</string>
     <string name="playlist_new">Новый плейлист</string>
     <string name="playlist_name_hint">Название</string>
@@ -192,7 +192,7 @@
     <string name="library_title">Моя музыка</string>
     <string name="library_listen">Слушать</string>
     <string name="library_shuffle">Перемешать</string>
-    <string name="library_liked">Мне нравится</string>
+    <string name="library_liked">Любимое</string>
     <string name="library_downloaded">Скачанные</string>
     <string name="library_playlists_row">Плейлисты</string>
     <string name="library_playlists_mine">Мои</string>
@@ -205,13 +205,13 @@
     <string name="track_on_device">Скачан. Убрать с устройства</string>
     <string name="track_remove_from_device">Убрать с устройства</string>
     <string name="track_remove_title">Убрать с устройства?</string>
-    <string name="track_remove_message">«%1$s» больше не будет играть без сети. В «Мне нравится» и плейлистах трек останется.</string>
+    <string name="track_remove_message">«%1$s» больше не будет играть без сети. В «Любимом» и плейлистах трек останется.</string>
     <string name="track_remove_confirm">Убрать</string>
     <string name="track_remove_cancel">Оставить</string>
     <string name="track_download_started">«%1$s» скачивается — появится в «Скачанных»</string>
     <string name="track_removed">«%1$s» убран с устройства</string>
     <string name="track_kept_by_collection">«%1$s» остаётся: он в скачанном плейлисте или альбоме</string>
-    <string name="track_kept_by_auto_download">«%1$s» остаётся: включено «Автоскачивание» для «Мне нравится»</string>
+    <string name="track_kept_by_auto_download">«%1$s» остаётся: треки из «Любимого» хранятся на устройстве. Снимите лайк, чтобы убрать</string>
     <string name="library_playlists_saved">Сохранённые</string>
     <string name="library_albums_row">Альбомы</string>
     <string name="library_albums_empty_title">Альбомов пока нет</string>
@@ -312,13 +312,13 @@
     <string name="settings_add_account">Войти в другой аккаунт</string>
     <string name="settings_logout">Выйти из аккаунта</string>
     <string name="settings_logout_confirm_title">Выйти из аккаунта?</string>
-    <string name="settings_logout_confirm_text">Данные и кэш этого профиля будут удалены с устройства. Другие сохранённые профили останутся.</string>
+    <string name="settings_logout_confirm_text">Данные и кэш этого профиля будут удалены с устройства.</string>
     <string name="settings_crossfade">Кроссфейд</string>
     <string name="settings_crossfade_off">Выкл.</string>
     <string name="settings_crossfade_seconds">%1$d с</string>
-    <string name="settings_auto_download">Автоскачивание</string>
-    <string name="settings_auto_download_hint">Сохранять офлайн новые «Мне нравится»</string>
-    <string name="settings_download_all">Скачать всю коллекцию</string>
+    <string name="settings_auto_download">Скачивать «Любимое»</string>
+    <string name="settings_auto_download_hint">Лайк скачивает трек в память, снятие лайка удаляет его</string>
+    <string name="settings_download_all">Скачать всё «Любимое»</string>
     <string name="settings_storage">Хранилище</string>
     <string name="settings_storage_value">Скачано %1$s</string>
     <string name="settings_clear">Очистить</string>
@@ -372,7 +372,7 @@
     <string name="update_status_check_failed">Не удалось проверить: %1$s</string>
     <string name="update_status_download_failed">Не удалось скачать: %1$s</string>
     <string name="update_status_package_failed">Файл обновления не подходит: %1$s</string>
-    <string name="update_status_reinstall">Обновление готово. Из‑за смены ключа подписи на официальный нужна разовая чистая переустановка.</string>
+    <string name="update_status_reinstall">Обновление подписано другим ключом: нужна разовая чистая переустановка.</string>
     <string name="update_file_size">Размер файла: ~%1$s МБ</string>
     <string name="update_open_installer">Открыть установщик</string>
     <string name="update_install">Установить</string>
@@ -386,7 +386,7 @@
     <string name="tab_car">В авто</string>
     <string name="radio_live_frequency">Прямой эфир • %1$s</string>
     <string name="search_nothing_found_hint">Попробуйте написать иначе или короче.</string>
-    <string name="notification_unlike">Убрать из «Мне нравится»</string>
+    <string name="notification_unlike">Убрать из «Любимого»</string>
     <string name="notification_station_favorite">Станцию в избранное</string>
     <string name="notification_station_unfavorite">Убрать станцию из избранного</string>
     <string name="update_skip_version">Пропустить эту версию</string>
@@ -424,7 +424,7 @@
     <string name="settings_start_music_off">Не включать</string>
     <string name="settings_start_music_continue">Продолжить</string>
     <string name="settings_start_music_wave">Моя волна</string>
-    <string name="settings_start_music_note">Играет сразу, без нажатия на «Пуск». Вместе с «Открывать: В авто» в разделе «Интерфейс» магнитола включает «Мою волну» сама.</string>
+    <string name="settings_start_music_note">Играет сразу, без нажатия на «Пуск».</string>
     <string name="settings_bluetooth">Bluetooth машины</string>
     <string name="settings_bluetooth_hint">Включать музыку при подключении к машине, пока приложение запущено</string>
     <string name="settings_autostart">Запуск с устройством</string>
@@ -434,7 +434,7 @@
     <string name="autostart_text">Нажмите, чтобы открыть</string>
     <string name="settings_explicit">Без ненормативной лексики</string>
     <string name="settings_explicit_hint">Пропускать треки 18+ в волне и при переходе к следующему</string>
-    <string name="settings_wave_tuning_note">Характер, настроение и язык «Моей волны» — на экране волны.</string>
+    <string name="settings_wave_tuning_note">Характер, настроение и язык «Моей волны» — кнопка «Настроить» вверху экрана, пока играет волна.</string>
     <string name="settings_storage_place">Где хранить</string>
     <string name="settings_storage_card">SD-карта</string>
     <string name="settings_storage_card_note">На карте свободно %1$s. Треки на ней зашифрованы и играют только в этом приложении.</string>
@@ -541,7 +541,7 @@
     <string name="offline_partly">Скачано %1$d из %2$d · %3$s</string>
     <string name="offline_done_hint">Новые треки скачаются сами</string>
     <string name="offline_remove_title">Удалить «%1$s» с устройства?</string>
-    <string name="offline_remove_text">Он останется в «Моей музыке» и будет играть из сети. Треки из «Мне нравится» и других скачанных плейлистов останутся на устройстве.</string>
+    <string name="offline_remove_text">Он останется в вашей медиатеке Яндекс Музыки и будет играть из сети. Треки из «Любимого» и других скачанных плейлистов останутся на устройстве.</string>
     <string name="offline_remove">Удалить</string>
     <string name="offline_on_device">Плейлисты на устройстве</string>
     <string name="offline_all_downloaded">Все скачанные треки</string>
@@ -608,7 +608,7 @@
     <string name="ai_menu_source">По данным Яндекс Музыки</string>
     <string name="settings_skip_ai">Пропускать музыку, созданную ИИ</string>
     <string name="settings_skip_ai_hint">Пропуск треков, которые Яндекс отметил как созданные с использованием ИИ</string>
-    <string name="settings_skip_ai_note">Такие треки игнорируются — в «Моей волне», в плейлистах, в машине. Трек, который вы выбрали сами, играет. Метка «ИИ» у «ИИ» треков отображается всегда.</string>
+    <string name="settings_skip_ai_note">Такие треки пропускаются в «Моей волне» и плейлистах. Трек, который вы выбрали сами, играет. Метка «ИИ» видна всегда.</string>
     <string name="lyrics_show">Текст песни</string>
     <string name="lyrics_hide">Скрыть текст</string>
     <string name="lyrics_short">Текст</string>
@@ -621,7 +621,7 @@
     <string name="settings_mini_portrait">Вертикально</string>
     <string name="settings_mini_landscape">Горизонтально</string>
     <string name="settings_mini_on_wave_hint">Там, где мини-плеер показан, кнопка «Плеер ›» не нужна и скрыта.</string>
-    <string name="settings_steering_hint">Управление — со стороны водителя. Лёжа полный плеер ставит обложку со стороны пассажира.</string>
+    <string name="settings_steering_hint">Кнопки управления — со стороны водителя, обложка — со стороны пассажира.</string>
     <string name="car_liked_shuffled">Любимое · перемешано</string>
     <string name="auth_phone_why_old">Компонент Android System WebView на этом устройстве устарел (версия %1$d), и окно входа Яндекса в нём не работает. Подтвердите вход на телефоне — это займёт минуту.</string>
     <string name="auth_webview_why_old">Окно входа Яндекса открывается через системный компонент Android System WebView, а на этом устройстве он устарел (версия %1$d) и страницу входа не показывает.</string>
@@ -757,7 +757,7 @@
     <string name="journal_maker_open">Открыть настройки телефона</string>
     <string name="journal_background_hint">Телефон ограничивает работу приложения в фоне — из-за этого звук может прерываться, а приложение закрываться. Разрешите приложению работать в фоне.</string>
     <string name="journal_allow_background">Разрешить работу в фоне</string>
-    <string name="msg_closed_in_background">Android закрыл приложение во время музыки. Разрешите ему работать в фоне: Настройки → Помощь → Журнал воспроизведения</string>
+    <string name="msg_closed_in_background">Android закрыл приложение во время музыки. Разрешите DiakMusic работать в фоне в настройках Android</string>
     <string name="journal_env_device">Телефон: %1$s, Android %2$s, приложение %3$s</string>
     <string name="journal_env_network">Сеть: %1$s</string>
     <string name="journal_env_wifi">Wi-Fi</string>
@@ -891,7 +891,7 @@
     <string name="track_link_artist">Открыть исполнителя</string>
     <string name="track_link_album">Открыть альбом</string>
     <string name="track_link_which_artist">Чья страница?</string>
-    <string name="download_all_nothing">Все треки «Мне нравится» уже на устройстве</string>
+    <string name="download_all_nothing">Всё «Любимое» уже на устройстве</string>
     <string name="search_top_chart">Топ-чарт</string>
     <string name="settings_fullscreen_mode">Полноэкранный режим</string>
     <string name="settings_fullscreen_mode_hint">Скрывать строку состояния и панель навигации</string>
@@ -912,7 +912,7 @@
     <string name="settings_original_versions">Оригинальные версии треков</string>
     <string name="settings_original_versions_desc">Подменять цензурированные треки и тексты на оригиналы · база обновляется автоматически</string>
     <string name="settings_original_versions_refresh">Обновить базу оригиналов</string>
-    <string name="settings_pause_hu_sleep">Пауза при выключении экрана ГУ</string>
+    <string name="settings_pause_hu_sleep">Пауза при выключении экрана</string>
     <string name="settings_pause_hu_sleep_desc">Останавливать музыку при выключении зажигания или экрана магнитолы</string>
     <string name="settings_safe_zone_title">Безопасная зона экрана</string>
     <string name="settings_safe_zone_desc">Дополнительные отступы от боковых панелей автомобиля (например, Li Auto)</string>

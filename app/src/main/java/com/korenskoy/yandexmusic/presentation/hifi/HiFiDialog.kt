@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.graphics.Brush
 import com.korenskoy.yandexmusic.utils.LocalExtraSafeInsets
 import com.korenskoy.yandexmusic.utils.LocalInterfaceScale
+import com.korenskoy.yandexmusic.utils.currentWindowSizePx
 import com.korenskoy.yandexmusic.utils.extraSafeInsetsPadding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.rememberScrollState
@@ -83,7 +84,8 @@ enum class HiFiDialogActionKind { Primary, Danger, Quiet }
  * A window over the app that keeps the app's own scale. A dialog is a separate window: Compose gives it the
  * system's density, so "Масштаб интерфейса" (the app's density) did not reach it — on a head unit that
  * reports a wrong density the update window, Settings and the questions were drawn at the system's size
- * (and cut off where the screen is short). The density the dialog is opened from is handed inside.
+ * (and cut off where the screen is short). The density the dialog is opened from is handed inside, a car's made bigger
+ * ([windowDensity]).
  */
 @Composable
 fun AppDialog(
@@ -91,13 +93,13 @@ fun AppDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit
 ) {
-    val appDensity = LocalDensity.current
+    val density = windowDensity()
     val appScale = LocalInterfaceScale.current
     val extraInsets = LocalExtraSafeInsets.current
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         SyncDialogWindowSystemBars()
         CompositionLocalProvider(
-            LocalDensity provides appDensity,
+            LocalDensity provides density,
             LocalInterfaceScale provides appScale,
             LocalExtraSafeInsets provides extraInsets
         ) {
@@ -110,6 +112,15 @@ fun AppDialog(
             }
         }
     }
+}
+
+/** The density a window over the app is drawn with: the app's own, bigger on a head unit ([Adaptive.windowScale]). */
+@Composable
+fun windowDensity(): Density {
+    val app = LocalDensity.current
+    val size = currentWindowSizePx()
+    val scale = Adaptive.windowScale(minOf(size.width, size.height) / app.density)
+    return Density(app.density * scale, app.fontScale)
 }
 
 /** Popups and sheets (menus, the track's sheet) are windows too: their content gets the app's scale back. */
