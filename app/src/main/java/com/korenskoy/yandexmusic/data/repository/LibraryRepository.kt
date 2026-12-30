@@ -22,14 +22,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The user's library (liked tracks) and the catalog charts, shared by all screens.
+ * The user's library (liked tracks) and the service's chart, shared by all screens.
  *
  * Every load is single-flight: concurrent callers join the request already running instead of starting
  * another one, so app start produces one sync instead of the 2-4 duplicated loads it used to.
@@ -52,30 +52,15 @@ class LibraryRepository @Inject constructor(
     private val _likedIds = MutableStateFlow<Set<String>>(emptySet())
     val likedIds: StateFlow<Set<String>> = _likedIds.asStateFlow()
 
-    private val _isSyncingLikes = MutableStateFlow(false)
     private val _likesSyncFailed = MutableStateFlow(false)
     /** The last sync of the likes failed (no network, server error); cleared by the next successful one. */
     val likesSyncFailed: StateFlow<Boolean> = _likesSyncFailed.asStateFlow()
-
-    private val _weeklyHits = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
-    val weeklyHits: StateFlow<List<TrackDetailsDto>> = _weeklyHits.asStateFlow()
-
-    private val _topChart = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
-
-    private val _trendTracks = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
-
-    private val _popularTracks = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
-    val popularTracks: StateFlow<List<TrackDetailsDto>> = _popularTracks.asStateFlow()
 
     private val likesMutex = Mutex()
     private val cacheMutex = Mutex()
     private val pendingMutex = Mutex()
     private var likesSync: Deferred<Boolean>? = null
-    private var chartsLoad: Deferred<Unit>? = null
-    private var chartsLoadedThisSession = false
     private var loadedFolder: String? = null
-    private var hitsPage = 1
-    private var trendsPage = 1
 
     private val activeFolder: String
         get() = authRepository.getActiveAccount()?.folderName ?: "default"
@@ -89,10 +74,6 @@ class LibraryRepository @Inject constructor(
         val cached = cacheManager.loadLikedTracks(folder)
         _likedTracks.value = cached
         _likedIds.value = cached.map { it.idString }.toSet()
-        if (_weeklyHits.value.isEmpty()) _weeklyHits.value = cacheManager.loadWeeklyHits()
-        if (_topChart.value.isEmpty()) _topChart.value = cacheManager.loadTopChart()
-        if (_trendTracks.value.isEmpty()) _trendTracks.value = cacheManager.loadTrendTracks()
-        if (_popularTracks.value.isEmpty()) _popularTracks.value = cacheManager.loadPopularTracks()
     }
 
     /**
@@ -108,7 +89,6 @@ class LibraryRepository @Inject constructor(
 
     private suspend fun doSyncLikes(): Boolean {
         if (authRepository.getToken().isNullOrEmpty()) return false
-        _isSyncingLikes.value = true
         try {
             loadCached()
             // First what was done without a connection, or the sync would take it back
@@ -168,8 +148,6 @@ class LibraryRepository @Inject constructor(
             Log.e(TAG, "Likes sync failed", e)
             _likesSyncFailed.value = true
             return false
-        } finally {
-            _isSyncingLikes.value = false
         }
     }
 
@@ -299,50 +277,22 @@ class LibraryRepository @Inject constructor(
         }
     }
 
-    /** Charts for the search screen. Loaded once per app session unless [force]d (pull to refresh). */
-    suspend fun refreshCharts(force: Boolean = false) {
-        if (chartsLoadedThisSession && !force) return
-        val running = likesMutex.withLock {
-            chartsLoad?.takeIf { it.isActive } ?: scope.async { doRefreshCharts() }.also { chartsLoad = it }
+    /** The service's chart, from the first place down: today's, or the last one seen when the server does not answer. */
+    suspend fun chart(): List<TrackDetailsDto> {
+        val today = try {
+            withTimeoutOrNull(CHART_WAIT_MS) { api.getChart() }?.result?.chart?.tracks.orEmpty()
+                .mapNotNull { it.track }
+                .distinctBy { it.idString }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "No chart from the server", e)
+            emptyList()
         }
-        running.await()
+        if (today.isEmpty()) return cacheManager.loadTopChart()
+        cacheManager.saveTopChart(today)
+        return today
     }
-
-    private suspend fun doRefreshCharts() = supervisorScope {
-        val chartDeferred = async { fetchTopChart() }
-        val hits = listOf("чарт", "топ 100").map { q -> async { searchTracks(q, 0) } }.flatMap { it.await() }.distinctBy { it.idString }
-        val trends = listOf("новинки", "премьеры").map { q -> async { searchTracks(q, 0) } }.flatMap { it.await() }.distinctBy { it.idString }
-        val chart = chartDeferred.await()
-        if (hits.isNotEmpty()) {
-            _weeklyHits.value = hits
-            cacheManager.saveWeeklyHits(hits)
-        }
-        if (chart.isNotEmpty()) {
-            _topChart.value = chart
-            cacheManager.saveTopChart(chart)
-        }
-        if (trends.isNotEmpty()) {
-            _trendTracks.value = trends
-            cacheManager.saveTrendTracks(trends)
-        }
-        val popular = trends.ifEmpty { hits }
-        if (popular.isNotEmpty()) {
-            _popularTracks.value = popular
-            cacheManager.savePopularTracks(popular)
-        }
-        hitsPage = 1
-        trendsPage = 1
-        chartsLoadedThisSession = hits.isNotEmpty() || trends.isNotEmpty() || chart.isNotEmpty()
-    }
-
-    private suspend fun fetchTopChart(): List<TrackDetailsDto> = runCatching {
-        api.getChart().result?.chart?.tracks.orEmpty()
-            .mapNotNull { it.track }
-            .distinctBy { it.idString }
-    }.getOrDefault(emptyList())
-
-    private suspend fun searchTracks(query: String, page: Int): List<TrackDetailsDto> =
-        runCatching { api.search(query, page = page).result?.tracks?.results.orEmpty() }.getOrDefault(emptyList())
 
     /** Account switch, logout or "clear cache": forget in-memory state of the previous account. */
     fun resetForAccountChange() {
@@ -383,5 +333,8 @@ class LibraryRepository @Inject constructor(
     private companion object {
         const val TAG = "LibraryRepository"
         const val METADATA_CHUNK = 100
+
+        /** «Хиты» wait for today's chart this long, then play the last one seen. */
+        const val CHART_WAIT_MS = 5_000L
     }
 }

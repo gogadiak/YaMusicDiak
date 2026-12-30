@@ -90,8 +90,7 @@ class TrackLinksTest {
             CompositionLocalProvider(LocalTrackLinks provides TrackLinks({ opened += "artist" }, { opened += "album" })) {
                 com.korenskoy.yandexmusic.presentation.car.CarScreen(
                     currentTrack = car, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
-                    onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                    onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = false
+                    onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = false
                 )
             }
         }

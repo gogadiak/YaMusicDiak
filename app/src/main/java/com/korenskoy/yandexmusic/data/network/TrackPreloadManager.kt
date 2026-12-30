@@ -125,26 +125,6 @@ class TrackPreloadManager(
     }
 
     /**
-     * The ordinary stream the service offers this app, for the road reserve: full tracks only (without a
-     * subscription there are just previews, so null), and only what download-info lists.
-     */
-    suspend fun resolveOrdinaryStream(trackId: String): ResolvedStream? = withContext(Dispatchers.IO) {
-        try {
-            val offered = api.getTrackDownloadInfo(trackId).result.orEmpty()
-            StreamVariants.ranked(offered).filter { !it.preview }.firstNotNullOfOrNull { variant ->
-                resolveXmlToStreamUrl(variant.downloadInfoUrl, variant.codec)?.let { url ->
-                    ResolvedStream(url, StreamQuality(variant.codec, variant.bitrateInKbps))
-                }
-            }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("TrackPreloadManager", "No ordinary stream for $trackId", e)
-            null
-        }
-    }
-
-    /**
      * A light ordinary stream for an uneven link: the best full-track variant not heavier than [maxKbps], else
      * the lightest one. Nothing is cached here: once the link is steady the chosen quality comes back.
      */

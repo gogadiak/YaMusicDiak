@@ -379,7 +379,6 @@ class LayoutSafetyTest {
     fun testLikedTracksZeroLikesSanitization() {
         val repo = File(sourceDir, "data/repository/LibraryRepository.kt").readText()
         assertFalse("must not call landing personal-playlists fallback", repo.contains("landing3?blocks=personal-playlists"))
-        assertFalse("must not call getPlaylistsListRaw fallback", repo.contains("getPlaylistsListRaw"))
         assertFalse("must not call liked playlists fallback", repo.contains("likes/playlists"))
         // Zero likes is a valid state: the (empty) server list replaces the cache instead of being ignored
         assertTrue("likes sync must store whatever list the server returned",

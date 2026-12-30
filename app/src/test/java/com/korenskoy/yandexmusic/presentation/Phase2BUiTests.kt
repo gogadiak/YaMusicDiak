@@ -3,7 +3,6 @@ package com.korenskoy.yandexmusic.presentation
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -44,7 +43,6 @@ import com.korenskoy.yandexmusic.utils.LocalAppWindowSize
 import com.korenskoy.yandexmusic.utils.clampExtraSafeInsetsPx
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -180,7 +178,6 @@ class Phase2BUiTests {
                             onPlayMyVibe = {},
                             onPlayFavorites = {},
                             onPlayHits = {},
-                            onPlayDownloaded = {},
                             onPlayRadio = {},
                             onExit = {},
                             isLandscape = false,
@@ -238,7 +235,6 @@ class Phase2BUiTests {
                             onPlayMyVibe = {},
                             onPlayFavorites = {},
                             onPlayHits = {},
-                            onPlayDownloaded = {},
                             onPlayRadio = {},
                             onExit = {},
                             isLandscape = true,

@@ -4,7 +4,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.showsExplicit
 import com.korenskoy.yandexmusic.presentation.hifi.ExplicitMark
 import com.korenskoy.yandexmusic.presentation.hifi.rememberAiMark
 import com.korenskoy.yandexmusic.presentation.hifi.AiChip
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiActivityIndicator
 import com.korenskoy.yandexmusic.utils.cover
 import com.korenskoy.yandexmusic.utils.CoverSize
 import androidx.compose.animation.core.LinearEasing
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
@@ -58,7 +56,9 @@ import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiType
+import com.korenskoy.yandexmusic.presentation.hifi.DownloadMark
 import com.korenskoy.yandexmusic.presentation.hifi.LocalHiFiLite
+import com.korenskoy.yandexmusic.presentation.hifi.OnDevice
 import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
 import com.korenskoy.yandexmusic.presentation.hifi.hifiPress
 import kotlin.math.sin
@@ -80,8 +80,7 @@ fun TrackItem(
     onLongClick: () -> Unit = {}
 ) {
     val menu = LocalTrackMenu.current
-    val menuPlaylist = LocalTrackMenuPlaylist.current
-    val openMenu: (() -> Unit)? = menu?.let { { it.open(track, menuPlaylist) } }
+    val openMenu: (() -> Unit)? = menu?.let { { it.open(track) } }
     val context = LocalContext.current
     val palette = HiFi.palette
 
@@ -152,23 +151,8 @@ fun TrackItem(
             }
         }
 
-        if (isDownloaded) {
-            Icon(
-                imageVector = Icons.Rounded.DownloadDone,
-                tint = palette.textSecondary,
-                contentDescription = stringResource(R.string.cd_skachan),
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-        } else if (isDownloading) {
-            val downloading = stringResource(R.string.cd_skachivaetsya)
-            HiFiActivityIndicator(
-                size = 16.dp,
-                color = palette.textPrimary.copy(alpha = 0.8f),
-                modifier = Modifier.semantics { contentDescription = downloading }
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-        }
+        val onDevice = if (isDownloaded) OnDevice.YES else if (isDownloading) OnDevice.COMING else OnDevice.NO
+        DownloadMark(onDevice, size = 18.dp, modifier = Modifier.padding(end = 10.dp))
 
         // A 44 dp touch area around the 34 dp glass circle
         val likeDescription = stringResource(R.string.cd_nravitsya)

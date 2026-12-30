@@ -155,6 +155,7 @@
     <string name="album_unlike">Убрать альбом из коллекции</string>
     <string name="album_like_failed">Не удалось изменить коллекцию: нет связи с сервером</string>
     <string name="library_settings">Настройки</string>
+    <string name="car_settings_update_cd">Настройки. Доступно обновление</string>
     <string name="search_title">Поиск</string>
     <string name="link_weak">Слабая связь</string>
     <string name="link_none">Нет связи</string>
@@ -475,8 +476,8 @@
     <string name="auth_code_strip_reset">Похоже, страница входа сбросилась. Войдите по коду</string>
     <string name="auth_code_strip_hint">Код на экране, подтверждение — на телефоне в ya.ru/device</string>
     <string name="auth_code_strip_button">Войти по коду</string>
-    <string name="auth_phone_why_chosen">Подтвердите вход на телефоне — это займёт минуту. Страница входа Яндекса остаётся доступна.</string>
-    <string name="auth_phone_back_to_page">Страница входа Яндекса</string>
+    <string name="auth_phone_why_chosen">Подтвердите вход на телефоне — это займёт минуту. Пароль на этом экране вводить не нужно.</string>
+    <string name="auth_phone_yandex_page">Войти на странице Яндекса</string>
     <string name="support_disclaimer">Неофициальный клиент. Не связан с ООО «Яндекс». Все права на контент и товарные знаки принадлежат правообладателям.</string>
     <string name="plus_title">Нужна подписка Яндекс Плюс</string>
     <string name="plus_why">DiakMusic работает с музыкой по подписке Яндекс Плюс. У аккаунта %1$s подписки сейчас нет — оформите её на сайте Яндекса, и приложение откроется само.</string>
@@ -575,6 +576,11 @@
     <string name="track_link_artist">Открыть исполнителя</string>
     <string name="track_link_album">Открыть альбом</string>
     <string name="track_link_which_artist">Чья страница?</string>
+    <string name="download_all_no_room">Скачано: %1$s. На остальное не хватает места в памяти машины</string>
+    <string name="car_downloads_all">Скачать всё</string>
+    <string name="car_downloads_stop">Остановить</string>
+    <string name="car_downloads_waiting">%1$s · ждёт интернета</string>
+    <string name="msg_hits_load_failed">Не удалось загрузить хиты. Проверьте подключение к интернету</string>
     <string name="download_all_nothing">Всё «Любимое» уже на устройстве</string>
     <string name="settings_fullscreen_mode">Полноэкранный режим</string>
     <string name="settings_fullscreen_mode_hint">Скрывать строку состояния и панель навигации</string>

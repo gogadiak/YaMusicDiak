@@ -2,6 +2,13 @@ package com.korenskoy.yandexmusic.presentation.update
 
 /** When the update window shows by itself, and what the status line says after a check. Pure; unit-tested. */
 object UpdatePolicy {
+    /** Whether an update waits to be installed: a newer version not skipped; a failed check changes nothing. */
+    fun waits(before: Boolean, available: String?, upToDate: Boolean, skipped: String?): Boolean = when {
+        available != null -> available != skipped
+        upToDate -> false
+        else -> before
+    }
+
     /** Whether a check may run: manual checks always run, silent/automatic checks respect the user's setting. */
     fun allowAutoCheck(autoCheckEnabled: Boolean, silent: Boolean): Boolean = !silent || autoCheckEnabled
 

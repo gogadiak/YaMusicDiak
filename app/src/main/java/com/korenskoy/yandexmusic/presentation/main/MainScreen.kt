@@ -9,8 +9,6 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import com.korenskoy.yandexmusic.data.download.OfflineState
-import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import androidx.compose.foundation.layout.asPaddingValues
 import kotlinx.coroutines.launch
@@ -89,7 +87,6 @@ fun MainScreen(
     launch: Long = 0L,
     accountVm: AccountViewModel = hiltViewModel(),
     searchVm: SearchViewModel = hiltViewModel(),
-    playlistsVm: PlaylistsViewModel = hiltViewModel(),
     radioVm: RadioViewModel = hiltViewModel(),
     updateVm: UpdateViewModel = hiltViewModel(),
     catalogVm: CatalogViewModel = hiltViewModel(),
@@ -121,10 +118,8 @@ fun MainScreen(
     val animationMode by viewModel.animationMode.collectAsStateWithLifecycle()
     var showCrashLog by remember { mutableStateOf(false) }
     var shareTrack by remember { mutableStateOf<TrackDetailsDto?>(null) }
-    var trackMenu by remember { mutableStateOf<TrackMenuRequest?>(null) }
-    val trackMenuLauncher = remember {
-        TrackMenuLauncher { track, playlist -> trackMenu = TrackMenuRequest(track, playlist, pickPlaylist = false) }
-    }
+    var trackMenu by remember { mutableStateOf<TrackDetailsDto?>(null) }
+    val trackMenuLauncher = remember { TrackMenuLauncher { trackMenu = it } }
     val catalogActions = remember(catalogVm, viewModel) {
         CatalogActions(
             onBack = { catalogVm.back() },
@@ -133,8 +128,6 @@ fun MainScreen(
             onOpenAlbum = { id, title -> catalogVm.openAlbum(id, title) },
             onPlay = { tracks, trackId, shuffle -> catalogVm.play(tracks, trackId, shuffle) },
             onToggleLike = { viewModel.toggleLike(it) },
-            onDownloadAlbum = { catalogVm.downloadAlbum(it) },
-            onRemoveAlbum = { catalogVm.removeAlbumFromDevice(it) },
             onToggleAlbumLike = { catalogVm.toggleAlbumLike(it) }
         )
     }
@@ -218,11 +211,8 @@ fun MainScreen(
                         HiFiBackdrop(coverUrl = coverForTint)
                         AppScale(windowDensity()) {
                             Box(Modifier.fillMaxSize().windowInsetsPadding(sideInsets)) {
-                                val albumId = (catalogTop.page as? CatalogPage.Album)?.id
-                                val albumOffline by remember(albumId) {
-                                    albumId?.let(catalogVm::offlineState) ?: kotlinx.coroutines.flow.flowOf(OfflineState.None)
-                                }.collectAsStateWithLifecycle(OfflineState.None)
                                 val downloadedIds by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
+                                val downloadingIds by viewModel.downloadingTrackIds.collectAsStateWithLifecycle()
                                 CatalogPageScreen(
                                     state = catalogTop,
                                     currentTrackId = now.trackId,
@@ -231,7 +221,7 @@ fun MainScreen(
                                     contentBottom = 24.dp,
                                     actions = catalogActions,
                                     downloadedTrackIds = downloadedIds,
-                                    offline = albumOffline,
+                                    downloadingTrackIds = downloadingIds,
                                     albumLiked = catalogTop.album?.idString?.let { it in likedAlbumIds } == true
                                 )
                             }
@@ -243,7 +233,6 @@ fun MainScreen(
                         onExit = { activity?.moveTaskToBack(true) },
                         accountVm = accountVm, updateVm = updateVm, crashVm = crashVm,
                         onOpenCrashLog = { showCrashLog = true },
-                        playlistsVm = playlistsVm,
                         searchVm = searchVm,
                         catalogVm = catalogVm,
                         onShare = { shareTrack = it }
@@ -251,7 +240,7 @@ fun MainScreen(
                 }
             }
 
-            // Playback and playlist errors ("no connection", "station unavailable"), above the sources
+            // Playback errors ("no connection", "station unavailable"), above the sources
             val lifecycleOwner = LocalLifecycleOwner.current
             val resources = LocalResources.current
             LaunchedEffect(lifecycleOwner) {
@@ -259,7 +248,6 @@ fun MainScreen(
                 lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     merge(
                         viewModel.playbackMessages,
-                        playlistsVm.messages,
                         catalogVm.messages.map { resources.getString(it) },
                         viewModel.trackMessages.map { it.text(resources) }
                     ).collect { snackbar.showSnackbar(it) }
@@ -286,11 +274,10 @@ fun MainScreen(
 
             if (showCrashLog) CrashLogHost(crashVm) { showCrashLog = false }
             shareTrack?.let { target -> com.korenskoy.yandexmusic.presentation.player.ShareTrackDialog(target) { shareTrack = null } }
-            trackMenu?.let { request ->
+            trackMenu?.let { track ->
                 TrackMenuHost(
-                    request, viewModel, playlistsVm, catalogVm, likedTrackIds, snackbar,
+                    track, viewModel, catalogVm, likedTrackIds, snackbar,
                     onDismiss = { trackMenu = null },
-                    onLeavePlayer = { },
                     onShare = { shareTrack = it }
                 )
             }

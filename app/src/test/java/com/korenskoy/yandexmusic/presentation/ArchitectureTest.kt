@@ -24,7 +24,7 @@ class ArchitectureTest {
     fun accountChangesResetPerUserDataInOnePlace() {
         val resets = sourceDir.walk()
             .filter { it.isFile && it.extension == "kt" }
-            .filter { it.readText().contains("playlistsRepository.resetForAccountChange()") }
+            .filter { it.readText().contains("libraryRepository.resetForAccountChange()") }
             .map { it.name }
             .toList()
         assertEquals(listOf("AccountSessionManager.kt"), resets)

@@ -99,8 +99,7 @@ class ScreenshotsAdditionsTest {
         CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }, LocalLinkState provides LinkState.GOOD) {
             CarScreen(
                 currentTrack = track, isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, steeringWheelOnLeft = wheelOnLeft,
+                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, steeringWheelOnLeft = wheelOnLeft,
                 progress = { 82_000L }, durationMs = 286_000, upcoming = if (track.isRadio) emptyList() else next,
                 source = if (track.isRadio) PlaylistSource.RADIO else PlaylistSource.VIBE,
                 initialTuneOpen = tuneOpen, onOpenSettings = {}

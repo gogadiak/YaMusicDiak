@@ -21,11 +21,9 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.korenskoy.yandexmusic.data.download.OfflineCollection
 import com.korenskoy.yandexmusic.data.dto.AlbumDto
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPageScreen
@@ -118,13 +116,6 @@ class Screenshots114Test {
         album(4, "Концерт", "Группа", 2008),
         album(5, "Сборник", "Разные исполнители", 2021),
         album(6, "Дебют", "Исполнитель с длинным именем", 2016)
-    )
-
-    private val mine = listOf(UserPlaylistDto(uid = JsonPrimitive(1), kind = JsonPrimitive(1003), title = "Для дороги", trackCount = 34, revision = 7))
-    private val saved = listOf(
-        UserPlaylistDto(uid = JsonPrimitive(2), kind = JsonPrimitive(1003), title = "Вечерний джаз", trackCount = 56, revision = 3),
-        UserPlaylistDto(uid = JsonPrimitive(3), kind = JsonPrimitive(1010), title = "Рок 2000-х", trackCount = 80, revision = 1),
-        UserPlaylistDto(uid = JsonPrimitive(4), kind = JsonPrimitive(1001), title = "Лучшее за месяц", trackCount = 1, revision = 9)
     )
 
     @Test

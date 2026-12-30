@@ -29,7 +29,6 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.korenskoy.yandexmusic.data.auth.DeviceSignIn
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.player.LinkState
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
 import com.korenskoy.yandexmusic.domain.model.WaveDiversity
@@ -96,7 +95,6 @@ class Screenshots112Test {
         track("3", "Третья песня")
     )
     private val shelfTracks = (2..7).map { track("$it", "Песня номер $it", "Кино") }
-    private val playlists = listOf(UserPlaylistDto(kind = JsonPrimitive(1003), title = "В дорогу", trackCount = 42, revision = 7))
     private val tuned = WaveTuning(WaveDiversity.DISCOVER, WaveMood.CALM, WaveLanguage.FOREIGN)
     private val seed = track("9", "Звезда по имени Солнце", "Кино")
     private val longSeed = track("10", "Очень длинное название трека, по которому запущена волна", "Кино")
@@ -141,9 +139,8 @@ class Screenshots112Test {
                 track = tracks[0].copy(
                     artists = listOf(ArtistDto(id = JsonPrimitive(7), name = "Группа")),
                     albums = listOf(com.korenskoy.yandexmusic.data.dto.TrackAlbumDto(id = JsonPrimitive(2), title = "Группа крови"))
-                ), inPlaylist = playlists[0], playlists = playlists, isLiked = false,
-                startWithPlaylists = false, onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {},
-                onCreatePlaylist = {}, onRemoveFromPlaylist = {}, onOpenArtist = {}, onOpenAlbum = {}, onTrackWave = {}
+                ), isLiked = false,
+                onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onOpenArtist = {}, onOpenAlbum = {}, onTrackWave = {}
             )
         }
         snapScreen("v112_track_menu_wave")
@@ -181,8 +178,7 @@ class Screenshots112Test {
     ) = CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }, LocalLinkState provides LinkState.WEAK) {
         CarScreen(
             currentTrack = current, isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-            onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
+            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
             progress = { 82_000L }, durationMs = 286_000, upcoming = next, upcomingLoading = loading, source = source,
             showClock = clock, waveTuning = tuning, trackWaveSeed = seedTrack, initialTuneOpen = tuneOpen
         )

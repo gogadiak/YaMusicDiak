@@ -43,6 +43,14 @@ class RadioStreamsTest {
         }
     }
 
+    /** 1.0.5: a bare address has no owner to be sure of (Comedy Radio streamed from one, unencrypted). */
+    @Test
+    fun noStationStreamsFromABareAddress() {
+        val bare = stations.filter { Regex("""[\d.]+""").matches(URI(it.second).host) }.map { it.first }
+        assertEquals(emptyList<String>(), bare)
+        assertTrue("nor is one allowed", !Regex(""">\d+\.\d+\.\d+\.\d+<""").containsMatchIn(security))
+    }
+
     /**
      * The report: louder after switching from the wave to the radio. Every station has its loudness measured from its
      * stream; with "Выравнивание громкости" a loud one is brought down to the music's -14 LUFS as a track is.

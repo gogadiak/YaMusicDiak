@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.em
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
+import com.korenskoy.yandexmusic.presentation.hifi.OnDevice
 import com.korenskoy.yandexmusic.presentation.hifi.hifiAnodized
 import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
 import com.korenskoy.yandexmusic.utils.russianQuantityString
@@ -149,7 +150,9 @@ internal fun CarListPanel(
     onClick: (TrackDetailsDto) -> Unit,
     onClose: () -> Unit,
     /** DiakMusic: «Очередь | Весь список» in place of the title; null — the title. */
-    tabs: (@Composable RowScope.() -> Unit)? = null
+    tabs: (@Composable RowScope.() -> Unit)? = null,
+    /** «Любимое»: which of the tracks are on the device; null — another list. */
+    downloads: CarDownloads? = null
 ) {
     val palette = HiFi.palette
     val currentId = current?.idString
@@ -183,6 +186,7 @@ internal fun CarListPanel(
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_zakryt), tint = palette.textPrimary, modifier = Modifier.size(u(24f)))
             }
         }
+        if (downloads != null) DownloadsLine(u, downloads, tracks)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             state = listState,
@@ -191,7 +195,7 @@ internal fun CarListPanel(
             items(tracks.size, key = { "l" + it + tracks[it].idString }) { index ->
                 val track = tracks[index]
                 val isCurrent = track.idString == currentId
-                QueueRow(u, track, isCurrent = isCurrent, onClick = if (isCurrent) null else ({ onClick(track) }))
+                QueueRow(u, track, isCurrent = isCurrent, onDevice = downloads?.of(track) ?: OnDevice.NO, onClick = if (isCurrent) null else ({ onClick(track) }))
             }
         }
     }

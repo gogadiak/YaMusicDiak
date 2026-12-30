@@ -40,7 +40,7 @@ class CarWhatPlaysTest {
                 CarScreen(
                     currentTrack = track, isPlaying = track != null, likedTrackIds = emptySet(),
                     onPlayPauseClick = { asked += "pause" }, onNextClick = {}, onPrevClick = {}, onToggleLike = {}, onDislikeClick = {},
-                    onPlayMyVibe = { asked += "wave" }, onPlayFavorites = {}, onPlayHits = {}, onPlayDownloaded = {}, onPlayRadio = {}, onExit = {},
+                    onPlayMyVibe = { asked += "wave" }, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {},
                     isLandscape = true, source = source
                 )
             }

@@ -63,7 +63,9 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
+import com.korenskoy.yandexmusic.presentation.hifi.DownloadMark
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
+import com.korenskoy.yandexmusic.presentation.hifi.OnDevice
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
 import com.korenskoy.yandexmusic.presentation.hifi.hifiGlass
 
@@ -233,7 +235,7 @@ internal fun CarNextList(
 }
 
 @Composable
-internal fun QueueRow(u: Scale, track: TrackDetailsDto, isCurrent: Boolean, onClick: (() -> Unit)?) {
+internal fun QueueRow(u: Scale, track: TrackDetailsDto, isCurrent: Boolean, onDevice: OnDevice = OnDevice.NO, onClick: (() -> Unit)?) {
     val context = LocalContext.current
     val palette = HiFi.palette
     val title = track.title ?: stringResource(R.string.bez_nazvaniya)
@@ -274,6 +276,7 @@ internal fun QueueRow(u: Scale, track: TrackDetailsDto, isCurrent: Boolean, onCl
                 if (rememberAiMark(track) != null) AiChip(Modifier.padding(start = u(10f)), fontSize = u.sp(12f), height = u(22f), horizontal = u(8f))
             }
         }
+        DownloadMark(onDevice, size = u(26f), modifier = Modifier.padding(start = u(12f), end = u(4f)))
     }
 }
 

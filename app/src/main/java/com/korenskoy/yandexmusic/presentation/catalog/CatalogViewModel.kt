@@ -7,10 +7,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.korenskoy.yandexmusic.data.repository.LikedAlbumsRepository
 import com.korenskoy.yandexmusic.R
-import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import kotlinx.coroutines.flow.Flow
-import com.korenskoy.yandexmusic.data.download.OfflineState
-import com.korenskoy.yandexmusic.data.download.OfflineCollection
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -54,7 +50,6 @@ data class CatalogPageState(
 class CatalogViewModel @Inject constructor(
     private val repository: CatalogRepository,
     private val playbackController: PlaybackController,
-    private val offline: OfflineDownloads,
     private val likedAlbums: LikedAlbumsRepository
 ) : ViewModel() {
 
@@ -108,21 +103,6 @@ class CatalogViewModel @Inject constructor(
 
     fun back() = _stack.update { it.dropLast(1) }
 
-    /** An album's download button. */
-    fun offlineState(albumId: String): Flow<OfflineState> = offline.state(OfflineCollection.albumKey(albumId))
-
-    /** Keeps the album on the device. */
-    fun downloadAlbum(album: AlbumDto) {
-        val id = album.idString ?: return
-        if (album.tracks.isEmpty()) return
-        viewModelScope.launch { offline.download(OfflineCollection(OfflineCollection.albumKey(id), album.title.orEmpty(), album.coverUri, album.tracks)) }
-    }
-
-    /** Stops the album's download or takes it off the device. */
-    fun removeAlbumFromDevice(albumId: String) {
-        viewModelScope.launch { offline.remove(OfflineCollection.albumKey(albumId)) }
-    }
-
     /** Plays [tracks] from [trackId] (or the first one, shuffled if asked). */
     fun play(tracks: List<TrackDetailsDto>, trackId: String? = null, shuffle: Boolean = false) {
         val queue = if (shuffle) tracks.shuffled() else tracks
@@ -161,7 +141,6 @@ class CatalogViewModel @Inject constructor(
                     is CatalogPage.Album -> {
                         val album = repository.album(page.id)
                         replace(page) { it.copy(album = album, isLoading = false) }
-                        offline.sync(OfflineCollection.albumKey(page.id), album.title.orEmpty(), album.coverUri, album.tracks)
                     }
                 }
             } catch (e: CancellationException) {

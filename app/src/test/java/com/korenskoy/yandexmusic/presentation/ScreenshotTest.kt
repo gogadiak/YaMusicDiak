@@ -28,7 +28,6 @@ import com.korenskoy.yandexmusic.data.dto.AlbumDto
 import com.korenskoy.yandexmusic.data.dto.ArtistBriefDto
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.presentation.car.CarScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
@@ -98,11 +97,6 @@ class ScreenshotTest {
         track("3", "Третья песня")
     )
 
-    private val playlists = listOf(
-        UserPlaylistDto(kind = JsonPrimitive(1003), title = "В дорогу", trackCount = 42, revision = 7),
-        UserPlaylistDto(kind = JsonPrimitive(1004), title = "Спокойное", trackCount = 1, revision = 2)
-    )
-
     /** A fixed blue cover tint, so the living background is the same on every machine. */
     private val tint = ArtworkTint(Color(0xFF3F6FC4), Color(0xFF1B2A6B))
 
@@ -147,7 +141,7 @@ class ScreenshotTest {
                 TrackItem(track = tracks[0], isPlaying = false, onClick = {})
                 TrackItem(track = tracks[1], isPlaying = true, isLiked = true, isDownloaded = true, onClick = {})
                 // With a track menu, every row gets the "⋮" button
-                CompositionLocalProvider(LocalTrackMenu provides TrackMenuLauncher { _, _ -> }) {
+                CompositionLocalProvider(LocalTrackMenu provides TrackMenuLauncher { _ -> }) {
                     TrackItem(track = tracks[2], isPlaying = false, isLiked = true, onClick = {})
                 }
             }
@@ -159,9 +153,8 @@ class ScreenshotTest {
     fun trackMenu() {
         show {
             TrackContextMenu(
-                track = tracks[0], inPlaylist = playlists[0], playlists = playlists, isLiked = false,
-                startWithPlaylists = false, onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {},
-                onCreatePlaylist = {}, onRemoveFromPlaylist = {}
+                track = tracks[0], isLiked = false,
+                onDismiss = {}, onPlayNext = {}, onToggleLike = {}
             )
         }
         snapScreen("track_menu")
@@ -182,7 +175,7 @@ class ScreenshotTest {
     }
 
     private val settingsState = com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState(
-        accountName = "Тестовый Аккаунт", hasPlus = true, defaultAccountName = null, crashReports = 0,
+        accountName = "Тестовый Аккаунт", hasPlus = true, crashReports = 0,
         crossfadeSeconds = 3, reserveMb = 100, reserveUsedBytes = 64L * 1024 * 1024, autoDownload = true, cacheSizeBytes = 1_288_000_000L,
         equalizerAvailable = true
     )
@@ -316,8 +309,7 @@ class ScreenshotTest {
     @Composable
     private fun Car(isLandscape: Boolean, steeringWheelOnLeft: Boolean = true, track: TrackDetailsDto = tracks[0]) = CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }) { CarScreen(
         currentTrack = track, isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-        onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-        onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = steeringWheelOnLeft, progress = { 82_000L }, durationMs = 286_000,
+        onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = steeringWheelOnLeft, progress = { 82_000L }, durationMs = 286_000,
         upcoming = listOf(tracks[2], tracks[1], tracks[0]), source = com.korenskoy.yandexmusic.data.player.PlaylistSource.VIBE
     ) }
 

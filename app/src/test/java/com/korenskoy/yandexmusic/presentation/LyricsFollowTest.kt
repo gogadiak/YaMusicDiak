@@ -97,8 +97,7 @@ class LyricsFollowTest {
                 CompositionLocalProvider(LocalLyrics provides ui) {
                     CarScreen(
                         currentTrack = track("555", "Первая"), isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = { next++ },
-                        onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                        onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 10_000L }, durationMs = 200_000,
+                        onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 10_000L }, durationMs = 200_000,
                         source = PlaylistSource.VIBE, initialLyricsOpen = true
                     )
                 }

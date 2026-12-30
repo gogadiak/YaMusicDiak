@@ -1,13 +1,7 @@
 package com.korenskoy.yandexmusic.presentation
 
 import android.app.Application
-import com.korenskoy.yandexmusic.data.download.OfflineCollection
-import com.korenskoy.yandexmusic.data.download.OfflineRules
-import com.korenskoy.yandexmusic.data.download.RemoveOutcome
-import com.korenskoy.yandexmusic.data.download.TrackOfflineState
-import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.presentation.car.CarWide
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -45,29 +39,5 @@ class AdditionsLogicTest {
 
  
 
-    // --- One track on the device ---
-
-    private fun track(id: String) = TrackDetailsDto(id = JsonPrimitive(id), title = "Трек $id")
-
-    @Test
-    fun aTrackDownloadedByItselfIsKeptAndShown() {
-        val singles = OfflineCollection(OfflineCollection.SINGLES_KEY, "Отдельные треки", tracks = listOf(track("5")))
-        assertTrue(singles.isSingles)
-        assertEquals(TrackOfflineState.DOWNLOADING, OfflineRules.trackState("5", onDevice = emptySet(), singles = singles))
-        assertEquals(TrackOfflineState.DONE, OfflineRules.trackState("5", onDevice = setOf("5"), singles = singles))
-        assertEquals(TrackOfflineState.NONE, OfflineRules.trackState("6", onDevice = emptySet(), singles = singles))
-        assertEquals("downloaded with the liked ones: on the device too", TrackOfflineState.DONE, OfflineRules.trackState("6", setOf("6"), null))
-        // Unliked, it stays: the set keeps it, as a kept playlist would
-        assertTrue("5" in OfflineRules.kept(listOf(singles), liked = emptySet()))
-        // And "Скачанные" lists it
-        assertEquals(listOf("5"), OfflineRules.downloadedTracks(emptyList(), listOf(singles), setOf("5")).map { it.idString })
-    }
-
-    @Test
-    fun takingATrackOffTheDeviceSaysWhyItStays() {
-        assertEquals(RemoveOutcome.REMOVED, OfflineRules.removeOutcome(inKeptCollection = false, liked = true, autoDownloadLiked = false))
-        assertEquals(RemoveOutcome.KEPT_BY_COLLECTION, OfflineRules.removeOutcome(inKeptCollection = true, liked = false, autoDownloadLiked = false))
-        assertEquals("it would only come back", RemoveOutcome.KEPT_BY_AUTO_DOWNLOAD, OfflineRules.removeOutcome(inKeptCollection = false, liked = true, autoDownloadLiked = true))
-        assertEquals(RemoveOutcome.REMOVED, OfflineRules.removeOutcome(inKeptCollection = false, liked = false, autoDownloadLiked = true))
-    }
+ 
 }

@@ -153,7 +153,7 @@ data class TrackDetailsDto(
     val idString: String
         get() = if (id is JsonPrimitive) id.content else id.toString()
 
-    /** Playlist edits address a track by the id + album pair. */
+    /** What the wave's feedback names a track by, beside its id. */
     val albumId: String?
         get() = (albums.firstOrNull()?.id as? JsonPrimitive)?.content
 }
@@ -208,63 +208,27 @@ data class TrackAlbumDto(
     @SerialName("title") val title: String? = null
 )
 
-/** A user's playlist from `users/{uid}/playlists/list` (without tracks) or `playlists/{kind}` (with tracks). */
-@Serializable
-data class UserPlaylistDto(
-    @SerialName("uid") val uid: JsonElement? = null,
-    @SerialName("kind") val kind: JsonElement? = null,
-    @SerialName("title") val title: String? = null,
-    @SerialName("trackCount") val trackCount: Int = 0,
-    @SerialName("revision") val revision: Int = 0,
-    @SerialName("cover") val cover: PlaylistCoverDto? = null,
-    @SerialName("ogImage") val ogImage: String? = null,
-    @SerialName("visibility") val visibility: String? = null,
-    @SerialName("tracks") val tracks: List<PlaylistTrackDto> = emptyList()
-) {
-
-    val kindString: String
-        get() = (kind as? JsonPrimitive)?.content.orEmpty()
-
-    /** Whose playlist this is, as the server said; null for lists cached before 1.11. */
-    val ownerUid: String?
-        get() = (uid as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() && it != "0" }
-
-    /** Cover template ("avatars.yandex.net/...%%"): the custom/first-track cover, else the mosaic's first tile. */
-    val coverUri: String?
-        get() = cover?.uri ?: cover?.itemsUri?.firstOrNull() ?: ogImage
-}
-
 @Serializable
 data class PlaylistCoverDto(
     @SerialName("uri") val uri: String? = null,
     @SerialName("itemsUri") val itemsUri: List<String> = emptyList()
 )
 
-@Serializable
-data class ChartPositionDto(
-    @SerialName("position") val position: Int? = null,
-    @SerialName("progress") val progress: String? = null,
-    @SerialName("shift") val shift: Int? = null
-)
-
+/** `landing3/chart`: the service's chart, its tracks from the first place down. */
 @Serializable
 data class ChartInfoResponseDto(
-    @SerialName("chart") val chart: UserPlaylistDto? = null
+    @SerialName("chart") val chart: ChartDto? = null
 )
 
 @Serializable
-data class PlaylistTrackDto(
-    @SerialName("id") val id: JsonElement? = null,
-    @SerialName("albumId") val albumId: JsonElement? = null,
-    @SerialName("track") val track: TrackDetailsDto? = null,
-    @SerialName("chart") val chart: ChartPositionDto? = null
-) {
-    val trackId: String?
-        get() = track?.idString ?: (id as? JsonPrimitive)?.content
+data class ChartDto(
+    @SerialName("tracks") val tracks: List<ChartTrackDto> = emptyList()
+)
 
-    val albumIdString: String?
-        get() = (albumId as? JsonPrimitive)?.content ?: track?.albumId
-}
+@Serializable
+data class ChartTrackDto(
+    @SerialName("track") val track: TrackDetailsDto? = null
+)
 
 @Serializable
 data class ArtistDto(
@@ -308,13 +272,6 @@ data class LikedAlbumDto(
     val idString: String?
         get() = (id as? JsonPrimitive)?.content ?: album?.idString
 }
-
-/** `users/{uid}/likes/playlists`: someone else's playlist saved to the collection. */
-@Serializable
-data class LikedPlaylistDto(
-    @SerialName("timestamp") val timestamp: String? = null,
-    @SerialName("playlist") val playlist: UserPlaylistDto? = null
-)
 
 /** `artists/{id}/brief-info`: the artist, popular tracks and albums. */
 @Serializable

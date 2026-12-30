@@ -1,8 +1,6 @@
 package com.korenskoy.yandexmusic.data.player
 
-import android.util.Log
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import kotlinx.coroutines.CancellationException
 import com.korenskoy.yandexmusic.utils.CoverSize
 import android.content.Context
 import android.net.Uri
@@ -15,7 +13,6 @@ import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
-import com.korenskoy.yandexmusic.data.repository.UserPlaylistsRepository
 import com.korenskoy.yandexmusic.utils.toCoverUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -32,7 +29,6 @@ class MediaLibraryTree @Inject constructor(
     private val libraryRepository: LibraryRepository,
     private val radioRepository: RadioRepository,
     private val playbackController: PlaybackController,
-    private val playlistsRepository: UserPlaylistsRepository,
     private val offline: OfflineDownloads
 ) {
     fun root(): MediaItem = folder(ROOT_ID, context.getString(R.string.app_name), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -45,11 +41,6 @@ class MediaLibraryTree @Inject constructor(
     /** Children of [parentId], or null for an unknown node. Reads the cached library when nothing is loaded yet. */
     suspend fun children(parentId: String): List<MediaItem>? {
         if (parentId == LIKED_ID || parentId == DOWNLOADED_ID) libraryRepository.loadCached()
-        if (parentId == PLAYLISTS_ID) playlistsRepository.loadCached()
-        if (parentId.startsWith(PLAYLIST_PREFIX)) {
-            val kind = parentId.removePrefix(PLAYLIST_PREFIX)
-            return playlistTracks(kind)?.map { trackItem("$PLAYLIST_TRACK_PREFIX$kind/", it) }
-        }
         return when (parentId) {
             ROOT_ID -> listOf(
                 playable(
@@ -58,16 +49,11 @@ class MediaLibraryTree @Inject constructor(
                 ),
                 folder(LIKED_ID, context.getString(R.string.auto_liked), MediaMetadata.MEDIA_TYPE_PLAYLIST),
                 folder(DOWNLOADED_ID, context.getString(R.string.auto_downloaded), MediaMetadata.MEDIA_TYPE_PLAYLIST),
-                folder(PLAYLISTS_ID, context.getString(R.string.auto_playlists), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
                 folder(RADIO_ID, context.getString(R.string.auto_radio), MediaMetadata.MEDIA_TYPE_FOLDER_RADIO_STATIONS)
                     .withExtras(Bundle().apply { putInt(CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_GRID) })
             )
             LIKED_ID -> libraryRepository.likedTracks.value.map { trackItem(LIKED_PREFIX, it) }
             DOWNLOADED_ID -> offline.downloadedNow().map { trackItem(DOWNLOADED_PREFIX, it) }
-            PLAYLISTS_ID -> playlistsRepository.playlists.value.map { playlist ->
-                folder(PLAYLIST_PREFIX + playlist.kindString, playlist.title.orEmpty(), MediaMetadata.MEDIA_TYPE_PLAYLIST)
-                    .withArtwork(playlist.coverUri.toCoverUrl(CoverSize.Medium))
-            }
             RADIO_ID -> radioRepository.getBuiltinStations().map { station ->
                 playable(
                     RADIO_PREFIX + station.id, station.name, station.frequency,
@@ -82,9 +68,6 @@ class MediaLibraryTree @Inject constructor(
     suspend fun item(mediaId: String): MediaItem? {
         if (mediaId == ROOT_ID) return root()
         val parent = when {
-            mediaId.startsWith(PLAYLIST_TRACK_PREFIX) ->
-                PLAYLIST_PREFIX + mediaId.removePrefix(PLAYLIST_TRACK_PREFIX).substringBefore('/')
-            mediaId.startsWith(PLAYLIST_PREFIX) -> PLAYLISTS_ID
             mediaId.startsWith(LIKED_PREFIX) -> LIKED_ID
             mediaId.startsWith(DOWNLOADED_PREFIX) -> DOWNLOADED_ID
             mediaId.startsWith(RADIO_PREFIX) -> RADIO_ID
@@ -104,10 +87,6 @@ class MediaLibraryTree @Inject constructor(
             mediaId.isEmpty() || mediaId == WAVE_ID -> ({ playbackController.playMyVibe() })
             mediaId.startsWith(LIKED_PREFIX) -> queueAction(mediaId.removePrefix(LIKED_PREFIX), libraryRepository.likedTracks.value, PlaylistSource.LIBRARY)
             mediaId.startsWith(DOWNLOADED_PREFIX) -> queueAction(mediaId.removePrefix(DOWNLOADED_PREFIX), offline.downloadedNow(), PlaylistSource.DOWNLOADED)
-            mediaId.startsWith(PLAYLIST_TRACK_PREFIX) -> {
-                val (kind, trackId) = mediaId.removePrefix(PLAYLIST_TRACK_PREFIX).split('/', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                queueAction(trackId, playlistTracks(kind).orEmpty(), PlaylistSource.LIBRARY)
-            }
             mediaId.startsWith(RADIO_PREFIX) -> radioRepository.getBuiltinStations()
                 .firstOrNull { it.id == mediaId.removePrefix(RADIO_PREFIX) }
                 ?.let { station -> { playbackController.playRadioStation(station) } }
@@ -118,20 +97,6 @@ class MediaLibraryTree @Inject constructor(
     private fun queueAction(trackId: String, playlist: List<TrackDetailsDto>, source: PlaylistSource): (() -> Unit)? {
         if (playlist.none { it.idString == trackId }) return null
         return { playbackController.playTrack(trackId, playlist, source) }
-    }
-
-    /** Tracks of a playlist (cached per revision); null for an unknown playlist or a failed load. */
-    private suspend fun playlistTracks(kind: String): List<TrackDetailsDto>? {
-        playlistsRepository.loadCached()
-        val playlist = playlistsRepository.playlists.value.firstOrNull { it.kindString == kind } ?: return null
-        return try {
-            playlistsRepository.tracks(playlist)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("MediaLibraryTree", "Playlist $kind failed to load", e)
-            null
-        }
     }
 
     private fun trackItem(prefix: String, track: TrackDetailsDto): MediaItem = playable(
@@ -169,9 +134,6 @@ class MediaLibraryTree @Inject constructor(
             )
             .build()
 
-    private fun MediaItem.withArtwork(url: String?): MediaItem =
-        if (url == null) this else buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setArtworkUri(url.toUri()).build()).build()
-
     private fun MediaItem.withExtras(extras: Bundle): MediaItem =
         buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
 
@@ -183,9 +145,6 @@ class MediaLibraryTree @Inject constructor(
         const val LIKED_ID = "liked"
         const val DOWNLOADED_ID = "downloaded"
         const val RADIO_ID = "radio"
-        const val PLAYLISTS_ID = "playlists"
-        private const val PLAYLIST_PREFIX = "playlist/"
-        private const val PLAYLIST_TRACK_PREFIX = "pltrack/"
         private const val LIKED_PREFIX = "liked/"
         private const val DOWNLOADED_PREFIX = "downloaded/"
         private const val RADIO_PREFIX = "radio/"

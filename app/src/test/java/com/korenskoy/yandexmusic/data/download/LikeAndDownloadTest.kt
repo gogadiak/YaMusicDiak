@@ -70,7 +70,7 @@ class LikeAndDownloadTest {
     @Test
     fun onlyWhatNothingKeepsLeavesTheDevice() = runBlocking {
         world.cache.saveLikedTracks(world.userFolder, listOf(world.track("liked")))
-        world.collections.save(OfflineCollection(OfflineCollection.albumKey("7"), "Альбом", tracks = listOf(world.track("album"))))
+        world.collections.save(OfflineCollection("album:7", "Альбом", tracks = listOf(world.track("album"))))
         listOf("liked", "album", "late").forEach(world::putOnDevice)
         world.startApp()
 

@@ -701,11 +701,22 @@ class PlaybackController @Inject constructor(
         persistNow()
     }
 
-    fun playHits(hits: List<TrackDetailsDto>, shuffle: Boolean = true) {
-        val hitsList = if (shuffle) hits.shuffled() else hits
-        if (hitsList.isEmpty()) return
-        val trackToPlay = hitsList.firstOrNull { it.idString !in recentPlayedTrackIds } ?: hitsList.first()
-        playTrack(trackToPlay.idString, hitsList, PlaylistSource.TRENDS)
+    /** «Хиты»: the service's chart in its order, from the first track not heard lately. */
+    fun playHits() {
+        if (blocked()) return
+        val request = ++startRequestId
+        _isStarting.value = true
+        scope.launch {
+            val chart = library.chart()
+            if (request != startRequestId) return@launch
+            val first = chart.firstOrNull { it.idString !in recentPlayedTrackIds } ?: chart.firstOrNull()
+            if (first != null) {
+                playTrack(first.idString, chart, PlaylistSource.TRENDS)
+            } else {
+                _isStarting.value = false
+                showMessage(context.getString(R.string.msg_hits_load_failed))
+            }
+        }
     }
 
     fun playRadioStation(station: RadioStation) {

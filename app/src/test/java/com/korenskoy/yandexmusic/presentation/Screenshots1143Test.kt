@@ -13,10 +13,8 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.lyrics.LyricsAnswer
 import com.korenskoy.yandexmusic.data.player.LinkState
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
@@ -140,8 +138,7 @@ class Screenshots1143Test {
     private fun car(source: PlaylistSource = PlaylistSource.VIBE, lyricsOpen: Boolean = false, shuffled: Boolean = false) = show {
         CarScreen(
             currentTrack = tracks[0], isPlaying = true, likedTrackIds = setOf("201"), onPlayPauseClick = {}, onNextClick = {},
-            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-            onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 82_000L }, durationMs = 215_000,
+            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 82_000L }, durationMs = 215_000,
             upcoming = tracks.drop(1), source = source, initialLyricsOpen = lyricsOpen, shuffled = shuffled,
             onOpenSettings = {}, waveTuning = WaveTuning()
         )
@@ -152,10 +149,10 @@ class Screenshots1143Test {
     fun theTrackMenuAtTheSideOfAFlatScreen() {
         show {
             TrackContextMenu(
-                track = tracks[1], inPlaylist = UserPlaylistDto(kind = JsonPrimitive(1003), title = "В дорогу", trackCount = 42, revision = 7),
-                playlists = emptyList(), isLiked = true, startWithPlaylists = false,
-                onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {}, onCreatePlaylist = {}, onRemoveFromPlaylist = {},
-                onOpenArtist = {}, onOpenAlbum = {}, onTrackWave = {}, offline = TrackOfflineState.NONE
+                track = tracks[1],
+                isLiked = true,
+                onDismiss = {}, onPlayNext = {}, onToggleLike = {},
+                onOpenArtist = {}, onOpenAlbum = {}, onTrackWave = {}
             )
         }
         snap("v1143_track_menu_flat")
@@ -186,8 +183,7 @@ class Screenshots1143Test {
         )
         CarScreen(
             currentTrack = station, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
-            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-            onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = !portrait, source = PlaylistSource.RADIO,
+            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = !portrait, source = PlaylistSource.RADIO,
             isLiked = true, radio = radio, initialStationsOpen = open, onOpenSettings = {}
         )
     }

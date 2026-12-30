@@ -27,7 +27,6 @@ import com.korenskoy.yandexmusic.data.repository.RadioRepository
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
 import com.korenskoy.yandexmusic.domain.model.RepeatMode
 import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
-import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
 import com.korenskoy.yandexmusic.presentation.car.CarScreen
 import com.korenskoy.yandexmusic.presentation.car.LocalCarClock
@@ -37,7 +36,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLyrics
 import com.korenskoy.yandexmusic.presentation.hifi.LyricsUi
-import com.korenskoy.yandexmusic.presentation.main.QuickAdd
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -132,14 +130,13 @@ class Screenshots1162Test {
     private fun renderCar(darkTheme: Boolean, repeatMode: RepeatMode, shuffled: Boolean) {
         val stations = RadioRepository(ApplicationProvider.getApplicationContext()).getBuiltinStations()
         val radio = CarRadio(stations, emptySet(), onAir = null, onPlay = {}, onToggleFavourite = {})
-        val playlists = CarPlaylists(emptyList(), QuickAdd("1", emptyMap(), null), {}, { _, _ -> }, { _, _ -> })
         show(darkTheme = darkTheme) {
             CarScreen(
                 currentTrack = tracks[0], isPlaying = true, likedTrackIds = setOf("1"),
                 onPlayPauseClick = {}, onNextClick = {}, onPrevClick = {}, onToggleLike = {}, onDislikeClick = {},
-                onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayDownloaded = {}, onPlayRadio = {}, onExit = {},
+                onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {},
                 isLandscape = true, source = PlaylistSource.LIBRARY, shuffled = shuffled, repeatMode = repeatMode,
-                radio = radio, playlists = playlists
+                radio = radio
             )
         }
     }

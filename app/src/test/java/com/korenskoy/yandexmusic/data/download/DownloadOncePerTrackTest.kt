@@ -64,6 +64,19 @@ class DownloadOncePerTrackTest {
     }
 
     @Test
+    fun aTrackIsOnItsWayOnlyWhileItsFileComes() = runBlocking {
+        val seen = mutableListOf<Set<String>>()
+        lateinit var downloads: TrackDownloadManager
+        val watching = Interceptor { chain -> seen += downloads.downloadingTrackIds.value; server.intercept(chain) }
+        downloads = TrackDownloadManager(context, OkHttpClient.Builder().addInterceptor(watching).build())
+
+        downloads.downloadTrack("42", "https://example.com/42")
+
+        assertEquals(listOf(setOf("42")), seen)
+        assertEquals(emptySet<String>(), downloads.downloadingTrackIds.value)
+    }
+
+    @Test
     fun differentTracksStillDownloadSideBySide() = runBlocking {
         val downloads = TrackDownloadManager(context, OkHttpClient.Builder().addInterceptor(server).build())
         (1..3).map { id -> async(Dispatchers.IO) { downloads.downloadTrack("$id", "https://example.com/$id") } }.awaitAll()

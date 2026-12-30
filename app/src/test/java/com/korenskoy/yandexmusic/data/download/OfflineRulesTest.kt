@@ -32,32 +32,10 @@ class OfflineRulesTest {
     }
 
     @Test
-    fun missingIsWhatIsNotOnTheDeviceYetEachOnce() {
-        val road = kept("playlist:me:1", "a", "b", "b", "c")
-        assertEquals(listOf("b", "c"), ids(OfflineRules.missing(road, downloaded = setOf("a"))))
-        assertTrue(OfflineRules.missing(road, setOf("a", "b", "c")).isEmpty())
-    }
-
-    @Test
     fun downloadedListsLikedFirstThenThePlaylistsOnlyWhatIsOnTheDevice() {
         val liked = listOf(t("a"), t("b"))
         val road = kept("playlist:me:1", "b", "c", "x")
         assertEquals(listOf("a", "b", "c"), ids(OfflineRules.downloadedTracks(liked, listOf(road), downloaded = setOf("a", "b", "c"))))
-    }
-
-    @Test
-    fun theButtonsState() {
-        val road = kept("playlist:me:1", "a", "b", "c")
-        assertEquals(OfflineState.None, OfflineRules.stateOf(null, running = false, currentTrackId = null, downloaded = emptySet(), bytes = 0))
-        assertEquals(OfflineState.Downloading(1, 3, "b"), OfflineRules.stateOf(road, running = true, currentTrackId = "b", downloaded = setOf("a"), bytes = 10))
-        val done = OfflineRules.stateOf(road, running = false, currentTrackId = null, downloaded = setOf("a", "b", "c"), bytes = 30) as OfflineState.Done
-        assertTrue(done.complete)
-        // Some can't be fetched now: done, but says how many are on the device
-        val partly = OfflineRules.stateOf(road, running = false, currentTrackId = null, downloaded = setOf("a"), bytes = 10) as OfflineState.Done
-        assertEquals(1, partly.done)
-        assertTrue(!partly.complete)
-        // A finished worker still marked running shows done, not "3 из 3"
-        assertTrue(OfflineRules.stateOf(road, running = true, currentTrackId = null, downloaded = setOf("a", "b", "c"), bytes = 30) is OfflineState.Done)
     }
 
     @Test
@@ -74,15 +52,5 @@ class OfflineRulesTest {
         again.remove("album:7")
         assertNull(OfflineCollections(file).get("album:7"))
         assertTrue(OfflineCollections(file).get("album:7") == null && OfflineCollections(file).get("playlist:me:1") != null)
-    }
-
-    @Test
-    fun keysOfPlaylistsAndAlbums() {
-        val album = OfflineCollection(OfflineCollection.albumKey("123"), "Альбом")
-        assertTrue(album.isAlbum)
-        assertEquals("123", album.itemId)
-        val playlist = kept("playlist:42:1003")
-        assertTrue(!playlist.isAlbum)
-        assertEquals("1003", playlist.itemId)
     }
 }

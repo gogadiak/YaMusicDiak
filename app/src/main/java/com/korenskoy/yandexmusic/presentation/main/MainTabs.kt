@@ -3,7 +3,6 @@ package com.korenskoy.yandexmusic.presentation.main
 import com.korenskoy.yandexmusic.presentation.car.CarSearch
 
 import androidx.activity.compose.LocalActivity
-import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
@@ -63,7 +62,6 @@ internal fun CarTab(
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
     onOpenCrashLog: () -> Unit,
-    playlistsVm: PlaylistsViewModel,
     searchVm: SearchViewModel,
     catalogVm: CatalogViewModel,
     onShare: ((TrackDetailsDto) -> Unit)? = null,
@@ -97,12 +95,6 @@ internal fun CarTab(
     val radio = remember(stations, favouriteStations, onAir) {
         CarRadio(stations, favouriteStations, onAir, onPlay = radioVm::play, onToggleFavourite = radioVm::toggleFavorite)
     }
-    // «В плейлист»: the user's own playlists, a tap adds the track on screen
-    val ownPlaylists by playlistsVm.playlists.collectAsStateWithLifecycle()
-    val quickAdd by playlistsVm.quickAdd.collectAsStateWithLifecycle()
-    val carPlaylists = remember(ownPlaylists, quickAdd) {
-        CarPlaylists(ownPlaylists, quickAdd, onOpen = playlistsVm::quickAddOpened, onAdd = playlistsVm::quickAdd, onCreate = playlistsVm::quickCreate)
-    }
     // «Поиск»: as you type; a track plays with the others found after it, an artist his popular tracks, an album whole
     val query by searchVm.query.collectAsStateWithLifecycle()
     val searching by searchVm.isSearching.collectAsStateWithLifecycle()
@@ -129,6 +121,13 @@ internal fun CarTab(
             onToggleLike = { viewModel.toggleLike(it) }
         )
     }
+    val onDevice by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
+    val coming by viewModel.downloadingTrackIds.collectAsStateWithLifecycle()
+    val downloadAll by viewModel.downloadAllState.collectAsStateWithLifecycle()
+    val downloads = remember(onDevice, coming, downloadAll) {
+        CarDownloads(onDevice, coming, downloadAll, onDownloadAll = viewModel::downloadAllLikedTracks, onStop = viewModel::stopDownloadingAll)
+    }
+    val updateWaits by updateVm.updateWaits.collectAsStateWithLifecycle()
     val sessionRestored by viewModel.isSessionRestored.collectAsStateWithLifecycle()
     val track = now.track
     // What will really play next, by the player's own rule (explicit passed over, a playlist goes on from its start)
@@ -149,8 +148,7 @@ internal fun CarTab(
         onDislikeClick = { viewModel.dislikeTrack(it) },
         onPlayMyVibe = { viewModel.playMyVibe() },
         onPlayFavorites = { viewModel.playAllLikedTracks() },
-        onPlayHits = { viewModel.playHits(shuffle = true) },
-        onPlayDownloaded = { viewModel.playDownloaded() },
+        onPlayHits = { viewModel.playHits() },
         onPlayRadio = { radioVm.playFirst() },
         onExit = onExit,
         isLandscape = isLandscape,
@@ -164,12 +162,12 @@ internal fun CarTab(
         onUpcomingClick = { viewModel.playTrack(it.idString, queue, source = null) },
         // «Список»: the whole queue as it plays (the car hides it for the wave and a station)
         fullList = if (track == null || track.isRadio) emptyList() else queue,
+        downloads = downloads.takeIf { now.source == PlaylistSource.LIBRARY },
         source = now.source,
         isBuffering = now.isBuffering,
         showClock = showClock,
         underCover = underCover,
         layout = carLayout,
-        playlists = carPlaylists,
         waveTuning = waveTuning,
         trackWaveSeed = waveSeed,
         onWaveTuningChange = viewModel::setWaveTuning,
@@ -183,6 +181,7 @@ internal fun CarTab(
         // A station's heart is its place among the favourites, not a like
         isLiked = if (onAir != null) onAir in favouriteStations else now.trackId?.let { it in now.likedTrackIds } == true,
         onOpenSettings = { showSettings = true },
+        updateWaits = updateWaits,
         search = carSearch,
         onShareClick = onShare,
         sessionRestored = sessionRestored

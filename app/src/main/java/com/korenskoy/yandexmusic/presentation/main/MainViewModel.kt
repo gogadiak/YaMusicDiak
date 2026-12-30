@@ -12,7 +12,6 @@ import com.korenskoy.yandexmusic.data.ai.AiMarks
 import com.korenskoy.yandexmusic.R
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.MutableSharedFlow
-import com.korenskoy.yandexmusic.data.download.OfflineDownloads
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.player.TrackReactions
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
@@ -49,7 +48,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Playback and the "Liked" library with its downloads and settings. Accounts, search, playlists, radio
+ * Playback and the "Liked" library with its downloads and settings. Accounts, search, radio
  * and updates have their own ViewModels; data and the network live in the repositories.
  */
 @HiltViewModel
@@ -64,7 +63,6 @@ class MainViewModel @Inject constructor(
     networkMonitor: NetworkMonitor,
     private val reactions: TrackReactions,
     private val launchMusic: LaunchMusic,
-    private val offline: OfflineDownloads,
     private val ai: AiMarks,
     lyrics: Lyrics
 ) : ViewModel() {
@@ -80,14 +78,10 @@ class MainViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    val isDownloadingAll: StateFlow<Boolean> = downloadScheduler.isDownloadingAll
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val downloadAllState: StateFlow<DownloadQueueState> = downloadScheduler.downloadAllState
         .stateIn(viewModelScope, SharingStarted.Eagerly, DownloadQueueState.IDLE)
     val downloadedTrackIds: StateFlow<Set<String>> = downloadManager.downloadedTrackIds
-
-    /** "Скачанные": liked tracks on the device, then the kept playlists' and albums'. */
-    val downloadedTracks: StateFlow<List<TrackDetailsDto>> = offline.downloaded().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val downloadingTrackIds: StateFlow<Set<String>> = downloadManager.downloadingTrackIds
 
     val steeringWheelOnLeft: StateFlow<Boolean> = settingsRepository.steeringWheelOnLeft
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_STEERING_WHEEL_ON_LEFT)
@@ -115,10 +109,13 @@ class MainViewModel @Inject constructor(
     val trackMessages: SharedFlow<UiMessage> = _trackMessages
 
     init {
-        // «Скачать всю коллекцию» finished short of the collection: how many cannot be downloaded and why
+        // «Скачать всё» finished short of the collection: how many were downloaded and why not the rest
         viewModelScope.launch {
             downloadScheduler.downloadAllOutcomes.collect { outcome ->
-                _trackMessages.tryEmit(UiMessage(R.string.download_all_some_unavailable, listOf(outcome.done.toString(), outcome.failed.toString())))
+                _trackMessages.tryEmit(
+                    if (outcome.noRoom) UiMessage(R.string.download_all_no_room, listOf(outcome.done.toString()))
+                    else UiMessage(R.string.download_all_some_unavailable, listOf(outcome.done.toString(), outcome.failed.toString()))
+                )
             }
         }
     }
@@ -213,6 +210,8 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun stopDownloadingAll() = downloadScheduler.stopDownloadingAll()
+
     /** Deletes the active user's downloads (except tracks other saved accounts liked) and reloads the lists. */
     fun clearMusicCache() = session.launch { clearMusicCache() }
 
@@ -226,17 +225,7 @@ class MainViewModel @Inject constructor(
         playbackController.playAllLikedTracks()
     }
 
-    /** Everything on the device: liked tracks in the library's order, then kept playlists and albums. */
-    fun playDownloaded() {
-        val downloaded = downloadedTracks.value
-        downloaded.firstOrNull()?.let {
-            playbackController.playTrack(it.idString, downloaded, PlaylistSource.DOWNLOADED)
-        }
-    }
-
-    fun playHits(shuffle: Boolean = true) {
-        playbackController.playHits(libraryRepository.weeklyHits.value, shuffle)
-    }
+    fun playHits() = playbackController.playHits()
 
     fun playTrack(trackId: String, playlist: List<TrackDetailsDto>, source: PlaylistSource? = null) {
         playbackController.playTrack(trackId, playlist, source)
