@@ -3,6 +3,7 @@ package com.korenskoy.yandexmusic.presentation.main
 import com.korenskoy.yandexmusic.presentation.car.CarSearch
 
 import androidx.activity.compose.LocalActivity
+import com.korenskoy.yandexmusic.presentation.car.CarDownloads
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState

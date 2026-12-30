@@ -95,11 +95,9 @@ class PlaylistCacheManager @Inject constructor(
     suspend fun loadPendingReactions(userFolder: String): List<String> =
         io { dao().loadIds(sanitizeUserFolder(userFolder), PENDING_REACTIONS) }.orEmpty()
 
-    suspend fun clearUserCache(userFolder: String): Boolean {
+    suspend fun clearUserCache(userFolder: String) {
         val owner = sanitizeUserFolder(userFolder)
-        return io {
-            dao().deleteOwner(owner)
-        } ?: false
+        io { dao().deleteOwner(owner) }
     }
 
     // --- The chart, the same for every account ---
