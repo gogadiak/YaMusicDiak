@@ -86,7 +86,7 @@ class LeopardShots(private val name: String, private val landscape: Boolean, pri
             artists = if (state == "search") listOf(ArtistDto(name = "Кино")) else emptyList(),
             albums = if (state == "search") listOf(AlbumDto(id = JsonPrimitive(1), title = "Группа крови")) else emptyList(),
             likedTrackIds = tracks.map { it.idString }.toSet(),
-            onQuery = {}, onSubmit = {}, onPlayTrack = { _, _ -> }, onPlayArtist = {}, onPlayAlbum = {}, onToggleLike = {}
+            onQuery = {}, onPlayTrack = { _, _ -> }, onPlayArtist = {}, onPlayAlbum = {}, onToggleLike = {}
         )
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -100,18 +100,17 @@ class LeopardShots(private val name: String, private val landscape: Boolean, pri
                         CarScreen(
                             currentTrack = current, isPlaying = true, likedTrackIds = tracks.map { it.idString }.toSet(),
                             onPlayPauseClick = {}, onNextClick = {}, onPrevClick = {}, onToggleLike = {}, onDislikeClick = {},
-                            onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayDownloaded = {}, onPlayRadio = {}, onExit = {},
+                            onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {},
                             isLandscape = landscape, progress = { 82_000L }, durationMs = 215_000,
                             upcoming = tracks.drop(4).take(8), fullList = if (wave) emptyList() else tracks,
                             source = if (wave) PlaylistSource.VIBE else PlaylistSource.LIBRARY,
-                            initialQueueOpen = state == "queue", initialListOpen = state == "list", initialTuneOpen = state == "tune",
+                            initialQueueOpen = state == "queue", initialListOpen = state.startsWith("list"), initialTuneOpen = state == "tune",
                             initialSearchOpen = state == "search" || state == "search_empty",
                             onOpenSettings = {}, search = search,
-                            playlists = com.korenskoy.yandexmusic.presentation.car.CarPlaylists(
-                                playlists = listOf(com.korenskoy.yandexmusic.data.dto.UserPlaylistDto(kind = JsonPrimitive(1003), title = "В дорогу", trackCount = 7, revision = 7)),
-                                state = com.korenskoy.yandexmusic.presentation.main.QuickAdd(), onOpen = {}, onAdd = { _, _ -> }, onCreate = { _, _ -> }
-                            ),
-                            initialPlaylistsOpen = state == "playlists",
+                            downloads = com.korenskoy.yandexmusic.presentation.car.CarDownloads(
+                                setOf("1", "2", "3", "4", "6", "8"), setOf("5"),
+                                if (state == "list_loading") com.korenskoy.yandexmusic.data.download.DownloadQueueState.RUNNING else com.korenskoy.yandexmusic.data.download.DownloadQueueState.IDLE
+                            ).takeUnless { wave }, updateWaits = state == "main",
                             onShareClick = {}
                         )
                     }
@@ -134,7 +133,7 @@ class LeopardShots(private val name: String, private val landscape: Boolean, pri
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = buildList {
             for (land in listOf(true, false)) for (dark in listOf(true, false)) {
-                val states = if (dark) listOf("main", "queue", "list", "wave") else listOf("main", "list")
+                val states = if (dark) listOf("main", "queue", "list", "list_loading", "wave") else listOf("main", "list")
                 for (s in states) add(arrayOf("${if (land) "land" else "port"}_${if (dark) "dark" else "light"}_$s", land, dark, s))
             }
         }

@@ -69,7 +69,7 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
         id = JsonPrimitive(2), title = "Группа крови", year = 1988, trackCount = 7, artists = listOf(ArtistDto(id = JsonPrimitive(7), name = "Кино")), volumes = listOf(tracks)
     )
     private val ui = SettingsUiState(
-        accountName = "George", hasPlus = true, defaultAccountName = null, crashReports = 0, crossfadeSeconds = 3, reserveMb = 100,
+        accountName = "George", hasPlus = true, crashReports = 0, crossfadeSeconds = 3, reserveMb = 100,
         reserveUsedBytes = 64L * 1024 * 1024, autoDownload = true, cacheSizeBytes = 1_288_000_000L, equalizerAvailable = true
     )
     private val notes = "• Лайк скачивает трек в память машины, снятие лайка удаляет его из «Скачанных»\n• Приложение теперь называется DiakMusic\n• Проверка обновлений видна прямо в настройках"
@@ -78,13 +78,13 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
     private fun Car(playing: Boolean = true) = CarScreen(
         currentTrack = if (playing) tracks[3] else null, isPlaying = playing, likedTrackIds = tracks.map { it.idString }.toSet(),
         onPlayPauseClick = {}, onNextClick = {}, onPrevClick = {}, onToggleLike = {}, onDislikeClick = {},
-        onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayDownloaded = {}, onPlayRadio = {}, onExit = {},
+        onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {},
         isLandscape = landscape, progress = { 82_000L }, durationMs = 215_000,
         upcoming = if (playing) tracks.drop(4) else emptyList(), fullList = if (playing) tracks else emptyList(),
         source = if (playing) PlaylistSource.DOWNLOADED else PlaylistSource.VIBE, onOpenSettings = {}, onShareClick = {},
         search = CarSearch(
             query = "", searching = false, tracks = emptyList(), artists = emptyList(), albums = emptyList(), likedTrackIds = emptySet(),
-            onQuery = {}, onSubmit = {}, onPlayTrack = { _, _ -> }, onPlayArtist = {}, onPlayAlbum = {}, onToggleLike = {}
+            onQuery = {}, onPlayTrack = { _, _ -> }, onPlayArtist = {}, onPlayAlbum = {}, onToggleLike = {}
         )
     )
 
@@ -116,9 +116,9 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
             "menu" -> {
                 Car()
                 TrackContextMenu(
-                    track = tracks[3], inPlaylist = null, playlists = emptyList(), isLiked = true, startWithPlaylists = false, onDismiss = {},
-                    onPlayNext = {}, onToggleLike = {}, onAddTo = {}, onCreatePlaylist = {}, onRemoveFromPlaylist = {}, onOpenArtist = {}, onOpenAlbum = {},
-                    onTrackWave = {}, offline = com.korenskoy.yandexmusic.data.download.TrackOfflineState.DONE, onShare = {}
+                    track = tracks[3], isLiked = true, onDismiss = {},
+                    onPlayNext = {}, onToggleLike = {}, onOpenArtist = {}, onOpenAlbum = {},
+                    onTrackWave = {}, onShare = {}
                 )
             }
             "album" -> AppScale(windowDensity()) { CatalogPageScreen(
@@ -129,7 +129,12 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
                     CatalogPage.Artist("7", "Кино"), artist = ArtistBriefDto(ArtistDto(id = JsonPrimitive(7), name = "Кино"), tracks, listOf(album, album.copy(id = JsonPrimitive(3), title = "Звезда по имени Солнце"))), isLoading = false
                 ), "1", true, setOf("1"), 24.dp, catalog
             ) }
-            "noplus" -> NoPlusScreen("George", false, {}, {}, {})
+            "noplus" -> NoPlusScreen("George", false, {}, {})
+            "signin" -> com.korenskoy.yandexmusic.presentation.auth.PhoneSignInScreen(
+                com.korenskoy.yandexmusic.presentation.auth.PhoneSignInState.Waiting(
+                    com.korenskoy.yandexmusic.data.auth.DeviceSignIn.Code("d", "LH2EL4HK", "https://ya.ru/device", 5, 300), android.os.SystemClock.elapsedRealtime() + 290_000L
+                ), onNewCode = {}, onYandexPage = {}
+            )
         }
     }
 
@@ -163,7 +168,7 @@ class AuditShots(private val name: String, private val landscape: Boolean, priva
     companion object {
         private val STATES = listOf(
             "empty", "root", "account", "playback", "interface", "about", "equalizer", "update", "update_loading", "update_permission", "update_failed",
-            "menu", "album", "artist", "noplus"
+            "menu", "album", "artist", "noplus", "signin"
         )
 
         @JvmStatic
