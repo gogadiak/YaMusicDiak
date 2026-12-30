@@ -70,7 +70,7 @@ class UiRules1143Test {
     fun aFailureIsAskedAgainAnAnswerIsNot() = runBlocking {
         val asked = AtomicInteger()
         var reply: LyricsAnswer = LyricsAnswer.Failed
-        val lyrics = Lyrics { asked.incrementAndGet(); reply }
+        val lyrics = Lyrics(fetch = { asked.incrementAndGet(); reply })
         assertEquals(LyricsAnswer.Failed, lyrics.of("1"))
         assertNull("a failure is not kept", lyrics.known("1"))
         reply = LyricsAnswer.Text("слова")
