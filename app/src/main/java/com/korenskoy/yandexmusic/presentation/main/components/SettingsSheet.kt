@@ -177,7 +177,7 @@ fun SettingsSheet(
     val page = pageName?.let { SettingsPage.valueOf(it) }
     // On a side there is always an open section; in portrait Back first returns to the root list
 
-    val pageActions = actions.copyWith(onLogout = { confirmLogout = true }, onClearDownloads = { confirmClear = true }, close = close)
+    val pageActions = actions.copy(onLogout = { confirmLogout = true }, onClearDownloads = { confirmClear = true })
 
     AppDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // Inside the dialog's window: Back there first steps out of a page to the root list, then closes
@@ -383,13 +383,6 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.EQUALIZER -> Icons.Rounded.Equalizer
     }
 
-/** The actions a page uses, with the ones that need the sheet (confirmations, closing) wired to it. */
-private fun SettingsActions.copyWith(onLogout: () -> Unit, onClearDownloads: () -> Unit, close: () -> Unit) = copy(
-    onAddAccount = { onAddAccount(); close() },
-    onLogout = onLogout,
-    onClearDownloads = onClearDownloads
-)
-
 // region Summaries: one line under each section
 
 @Composable
@@ -436,7 +429,7 @@ private fun ColumnScope.RootPage(state: SettingsUiState, actions: SettingsAction
     val palette = HiFi.palette
     Spacer(Modifier.heightIn(min = 14.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.cardFill)) {
-        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = null, onClick = { onOpen(SettingsPage.ACCOUNT) })
+        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onClick = { onOpen(SettingsPage.ACCOUNT) })
     }
     Spacer(Modifier.heightIn(min = 14.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.cardFill).selectableGroup()) {
@@ -556,7 +549,7 @@ private fun SubPageHeader(page: SettingsPage, onBack: () -> Unit) {
 private fun ColumnScope.AccountPage(state: SettingsUiState, actions: SettingsActions) {
     SettingsGroup(stringResource(R.string.settings_g_profile)) {
         // DiakMusic: one account — no switching, no second profile
-        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = null)
+        AccountCard(state.accountName, state.avatarUrl, state.hasPlus)
     }
     SettingsGroup(null) {
         SettingsRow(icon = Icons.AutoMirrored.Rounded.Logout, title = stringResource(R.string.settings_logout), danger = true, chevron = false, onClick = actions.onLogout)
@@ -995,40 +988,6 @@ private fun SwitchRow(icon: ImageVector, title: String, hint: String, checked: B
         onClick = { onChange(!checked) },
         trailing = { HiFiSwitch(checked = checked, onCheckedChange = onChange) }
     )
-}
-
-/** A choice of a few options with a line of explanation each: segments would cut the longer names. */
-@Composable
-private fun RadioListRow(icon: ImageVector, title: String, options: List<Pair<String, String?>>, selectedIndex: Int, onSelect: (Int) -> Unit) {
-    val palette = HiFi.palette
-    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconPlaque(icon, size = 32.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(title, color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        }
-        Column(Modifier.padding(start = 44.dp, top = 6.dp).selectableGroup()) {
-            options.forEachIndexed { index, (label, hint) ->
-                val selected = index == selectedIndex
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = selected, role = Role.RadioButton) { onSelect(index) }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioMark(selected)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(label, color = palette.textPrimary, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-                        if (hint != null) Text(hint, color = palette.textTertiary, fontSize = 13.sp, lineHeight = 17.sp)
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

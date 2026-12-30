@@ -77,7 +77,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -188,12 +187,6 @@ fun Modifier.hifiAnodized(shape: Shape): Modifier {
         .background(Brush.radialGradient(listOf(p.anodizedLight, p.anodizedDark), radius = 600f, center = Offset(0f, 0f)))
         .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.isDark) 0.06f else 0.45f), Color.Transparent)))
         .border(BorderStroke(1.dp, Brush.verticalGradient(p.metalEdge.map { it.copy(alpha = if (p.isDark) 0.65f else 0.85f) })), shape)
-}
-
-/** Page title, 30/700. */
-@Composable
-fun HiFiLargeTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text = text, style = HiFiType.LargeTitle.copy(color = HiFi.palette.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
 
 /** Section header: small caps with letter-spacing, optional trailing action. */

@@ -7,9 +7,6 @@ object Md5Helper {
     const val FALLBACK_SALT = "XGRlBW9FXlekgbPrRHuSiA"
     val SALT: String = if (BuildConfig.YANDEX_SALT.isNotBlank()) BuildConfig.YANDEX_SALT else FALLBACK_SALT
 
-    fun generateMp3Url(host: String, path: String, ts: String, s: String): String =
-        generateStreamUrl(host, path, ts, s, codec = "mp3")
-
     /** The file link for a `download-info` variant; the path segment names its codec (`get-mp3`, `get-aac`). */
     fun generateStreamUrl(host: String, path: String, ts: String, s: String, codec: String): String {
         // path starts with "/", substring(1) removes it

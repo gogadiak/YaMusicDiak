@@ -12,7 +12,6 @@ import kotlin.math.exp
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /** Per-player boost configuration applied ahead of [com.korenskoy.yandexmusic.data.player.eq.EqualizerProcessor]. */
 data class BoostConfig(val boostDb: Float = 0f, val speechAgc: Boolean = false)

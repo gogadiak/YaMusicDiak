@@ -15,8 +15,6 @@ class SearchRepository @Inject constructor(
     private val api: YandexMusicApi,
     private val json: Json
 ) {
-    /** Throws on a network error. Lazy lists key items by id, so duplicates from the API are dropped. */
-    suspend fun searchTracks(text: String): List<TrackDetailsDto> = search(text).tracks
 
     /** Tracks, artists and albums for a query. Throws on a network error. */
     suspend fun search(text: String): SearchResults {

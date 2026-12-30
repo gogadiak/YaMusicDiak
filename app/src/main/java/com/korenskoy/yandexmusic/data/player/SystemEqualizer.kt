@@ -77,8 +77,6 @@ class SystemEqualizer(
         return runCatching { equalizerApp() }.getOrNull()
     }
 
-    fun isAvailable(): Boolean = find() != null
-
     private fun equalizerApp(): Target.App? {
         val pm = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

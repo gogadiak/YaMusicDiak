@@ -2,8 +2,6 @@ package com.korenskoy.yandexmusic.data
 
 import android.app.Application
 import com.korenskoy.yandexmusic.data.download.DownloadOutcome
-import com.korenskoy.yandexmusic.data.player.BackgroundWork
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,22 +24,5 @@ class Logic115Test {
     fun aDroppedNetworkIsRetried() {
         assertTrue(DownloadOutcome.shouldRetry(failed = 3, online = false))
         assertFalse(DownloadOutcome.shouldRetry(failed = 0, online = false))
-    }
-
-    @Test
-    fun xiaomiHasItsAutostartScreen() {
-        val screens = BackgroundWork.makerScreens("Xiaomi")
-        assertEquals(1, screens.size)
-        assertEquals("com.miui.securitycenter", screens.single().component?.packageName)
-        assertTrue(BackgroundWork.makerScreens("POCO").isNotEmpty())
-    }
-
-    @Test
-    fun eachKnownMakerHasAScreenAndOthersNone() {
-        listOf("HUAWEI", "HONOR", "samsung", "OPPO", "realme", "OnePlus", "vivo").forEach {
-            assertTrue(it, BackgroundWork.makerScreens(it).isNotEmpty())
-        }
-        assertTrue(BackgroundWork.makerScreens("Google").isEmpty())
-        assertTrue(BackgroundWork.makerScreens("QUALCOMM").isEmpty())
     }
 }

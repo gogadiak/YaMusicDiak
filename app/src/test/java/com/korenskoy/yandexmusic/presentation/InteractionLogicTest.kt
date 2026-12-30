@@ -9,7 +9,6 @@ import com.korenskoy.yandexmusic.utils.CoverSize
 import com.korenskoy.yandexmusic.utils.toCoverUrl
 import com.korenskoy.yandexmusic.presentation.hifi.LoadState
 import com.korenskoy.yandexmusic.presentation.main.upcomingOf
-import com.korenskoy.yandexmusic.presentation.player.PlayerGesture
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,36 +20,9 @@ class InteractionLogicTest {
 
     private fun track(id: String) = TrackDetailsDto(id = JsonPrimitive(id), title = "T$id")
 
-    // --- Full player pull-down ----------------------------------------------------------------------
+ 
 
-    @Test
-    fun playerClosesWhenPulledFarEnoughOrFlung() {
-        assertFalse("a little pull springs back", PlayerGesture.shouldClose(100f, 2000f, 0f))
-        assertTrue("past a fifth of the height", PlayerGesture.shouldClose(500f, 2000f, 0f))
-        assertTrue("a downward fling closes from anywhere", PlayerGesture.shouldClose(20f, 2000f, 2500f))
-        assertFalse("flung back up: stays open", PlayerGesture.shouldClose(500f, 2000f, -2500f))
-        assertFalse("not laid out yet", PlayerGesture.shouldClose(500f, 0f, 0f))
-    }
-
-    @Test
-    fun newTrackSlidesInFromTheSideItCameFrom() {
-        assertEquals("next in the queue", 1, PlayerGesture.direction(3, 4))
-        assertEquals("back in the queue", -1, PlayerGesture.direction(4, 3))
-        assertEquals("not in the queue", 1, PlayerGesture.direction(4, -1))
-        assertEquals("first track", 1, PlayerGesture.direction(-1, 0))
-    }
-
-    // --- Mini-player drag -----------------------------------------------------------------------------
-
-    @Test
-    fun movingInTheQueue() {
-        val q = listOf("a", "b", "c", "d")
-        assertEquals(listOf("a", "c", "d", "b"), PlaybackQueue.moved(q, 1, 3))
-        assertEquals(listOf("c", "a", "b", "d"), PlaybackQueue.moved(q, 2, 0))
-        assertTrue("out of range: unchanged", PlaybackQueue.moved(q, 1, 9) === q)
-        assertTrue("same place: unchanged", PlaybackQueue.moved(q, 2, 2) === q)
-    }
-
+ 
     @Test
     fun upcomingIsWhatFollowsTheCurrentTrack() {
         val q = (1..5).map { track("$it") }
@@ -125,11 +97,7 @@ class InteractionLogicTest {
     }
 
     @Test
-    fun coversComeInThreeSizesOnly() {
-        assertEquals(CoverSize.Small, CoverSize.forPixels(100))
-        assertEquals(CoverSize.Small, CoverSize.forPixels(200))
-        assertEquals(CoverSize.Medium, CoverSize.forPixels(300))
-        assertEquals(CoverSize.Large, CoverSize.forPixels(800))
+    fun aCoversAddressAsksForItsSize() {
         assertEquals("https://avatars.yandex.net/get/1/200x200",
             "avatars.yandex.net/get/1/%%".toCoverUrl(CoverSize.Small))
         assertEquals("a bundled logo stays as it is", "android.resource://x/1",

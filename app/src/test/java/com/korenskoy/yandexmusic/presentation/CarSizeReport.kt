@@ -83,8 +83,7 @@ class CarSizeReport(
                             val landscape = widthPx > heightPx
                             CarScreen(
                                 currentTrack = track, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
-                                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                                onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = landscape, progress = { 82_000L },
+                                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = landscape, progress = { 82_000L },
                                 durationMs = 215_000, onOpenSettings = {}
                             )
                         }

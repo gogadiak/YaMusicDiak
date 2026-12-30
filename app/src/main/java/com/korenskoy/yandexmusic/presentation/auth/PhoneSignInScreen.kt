@@ -1,7 +1,6 @@
 package com.korenskoy.yandexmusic.presentation.auth
 
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiQrCode
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.text.TextStyle
 import java.util.Locale
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -213,8 +213,8 @@ fun PhoneSignInScreen(
     state: PhoneSignInState,
     onNewCode: () -> Unit,
     outdatedWebView: Int? = null,
-    /** Chosen instead of Yandex's page that is there: the way back to it; null — the page cannot be had. */
-    onBackToPage: (() -> Unit)? = null
+    /** The spare way in: Yandex's own page; null — it cannot be had here. */
+    onYandexPage: (() -> Unit)? = null
 ) {
     val code = (state as? PhoneSignInState.Waiting)?.code
     val page = code?.verificationUrl ?: "https://ya.ru/device"
@@ -224,7 +224,7 @@ fun PhoneSignInScreen(
     SignInPage(
         title = stringResource(R.string.auth_phone_title),
         why = when {
-            onBackToPage != null -> stringResource(R.string.auth_phone_why_chosen)
+            onYandexPage != null -> stringResource(R.string.auth_phone_why_chosen)
             outdatedWebView != null -> stringResource(R.string.auth_phone_why_old, outdatedWebView)
             else -> stringResource(R.string.auth_phone_why)
         },
@@ -240,7 +240,7 @@ fun PhoneSignInScreen(
             Spacer(Modifier.height(if (m.big) 24.dp else 18.dp))
             QrCode(page, if (m.big) 196.dp else 152.dp, dimmed = code == null)
             Spacer(Modifier.height(if (m.big) 26.dp else 20.dp))
-            StatusAndButton(state, m, onNewCode, onBackToPage)
+            StatusAndButton(state, m, onNewCode, onYandexPage)
         },
         // One column, as in the mockup: the code (with the QR beside it when there is room) between steps 2 and 3
         single = { m, width ->
@@ -263,13 +263,13 @@ fun PhoneSignInScreen(
             Spacer(Modifier.height(m.stepGap + 4.dp))
             Step(m, 3, stringResource(R.string.auth_phone_step3), stringResource(R.string.auth_phone_step3_hint))
             Spacer(Modifier.height(if (m.big) 30.dp else 22.dp))
-            StatusAndButton(state, m, onNewCode, onBackToPage)
+            StatusAndButton(state, m, onNewCode, onYandexPage)
         }
     )
 }
 
 @Composable
-private fun StatusAndButton(state: PhoneSignInState, m: SignInMetrics, onNewCode: () -> Unit, onBackToPage: (() -> Unit)?) {
+private fun StatusAndButton(state: PhoneSignInState, m: SignInMetrics, onNewCode: () -> Unit, onYandexPage: (() -> Unit)?) {
     SignInStatus(state, m)
     if (state !is PhoneSignInState.GettingCode) {
         Spacer(Modifier.height(if (m.big) 26.dp else 20.dp))
@@ -280,12 +280,12 @@ private fun StatusAndButton(state: PhoneSignInState, m: SignInMetrics, onNewCode
             height = m.button
         )
     }
-    if (onBackToPage != null) {
+    if (onYandexPage != null) {
         Spacer(Modifier.height(if (m.big) 14.dp else 10.dp))
         GlassPillButton(
-            text = stringResource(R.string.auth_phone_back_to_page),
-            onClick = onBackToPage,
-            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+            text = stringResource(R.string.auth_phone_yandex_page),
+            onClick = onYandexPage,
+            icon = Icons.Rounded.Language,
             height = m.button
         )
     }

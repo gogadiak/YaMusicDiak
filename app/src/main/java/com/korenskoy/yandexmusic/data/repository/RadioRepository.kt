@@ -104,7 +104,6 @@ class RadioRepository @Inject constructor(
             RadioStation("dlya_dvoih", "Радио для двоих", "90.6 FM", "https://icecast-radiofortwo.cdnvideo.ru/radiofortwo", "", RadioCategory.RELAX, iconRes = R.drawable.radio_dlya_dvoih, brandColorStart = 0xFF6E184E, brandColorEnd = 0xFFDE447C, loudness = -8.3, format = "AAC 96"),
 
             // TALK
-            RadioStation("comedy_radio", "Comedy Radio", "102.5 FM", "http://23.105.238.4/gpm-comedyradio495.aacp", "https://upload.wikimedia.org/wikipedia/ru/f/f6/Comedy_Radio_logo.png", RadioCategory.TALK, iconRes = R.drawable.radio_comedy_radio, brandColorStart = 0xFF991B1B, brandColorEnd = 0xFFEAB308, loudness = -11.8, format = "AAC 96"),
             RadioStation("vesti_fm", "Вести FM", "97.6 FM", "http://icecast-vgtrk.cdnvideo.ru/vestifm_mp3_192kbps", "", RadioCategory.TALK, iconRes = R.drawable.radio_vesti_fm, brandColorStart = 0xFF1E3A8A, brandColorEnd = 0xFF3B82F6, loudness = -24.2, format = "MP3 192"),
             RadioStation("mayak", "Радио Маяк", "103.4 FM", "http://icecast-vgtrk.cdnvideo.ru/mayakfm_mp3_192kbps", "", RadioCategory.TALK, iconRes = R.drawable.radio_mayak, brandColorStart = 0xFF7F1D1D, brandColorEnd = 0xFF1D4ED8, loudness = -24.9, format = "MP3 192"),
             RadioStation("humor_fm", "Юмор FM", "88.7 FM", "https://gpm.hostingradio.ru/gpm-humorfm495.aacp", "", RadioCategory.TALK, iconRes = R.drawable.radio_humor_fm, brandColorStart = 0xFFB45309, brandColorEnd = 0xFFFCD34D, loudness = -10.0, format = "AAC 96"),
@@ -115,15 +114,6 @@ class RadioRepository @Inject constructor(
             RadioStation("radio_rossii", "Радио России", "97.6 FM", "http://icecast.vgtrk.cdnvideo.ru/rrzonam_mp3_128kbps", "", RadioCategory.TALK, iconRes = R.drawable.radio_radio_rossii, brandColorStart = 0xFF1E3A8A, brandColorEnd = 0xFF60A5FA, loudness = -23.8, format = "MP3 128"),
             RadioStation("silver_rain", "Серебряный Дождь", "100.1 FM", "https://silverrain.hostingradio.ru/silver128.mp3", "", RadioCategory.TALK, iconRes = R.drawable.radio_silver_rain, brandColorStart = 0xFF1E293B, brandColorEnd = 0xFF94A3B8, loudness = -11.9, format = "MP3 128")
         )
-    }
-
-    suspend fun addFavorite(stationId: String) {
-        context.radioDataStore.edit { prefs ->
-            val currentFavorites = prefs[FAVORITES_KEY] ?: emptySet()
-            val newFavorites = currentFavorites.toMutableSet()
-            newFavorites.add(stationId)
-            prefs[FAVORITES_KEY] = newFavorites
-        }
     }
 
     suspend fun removeFavorite(stationId: String) {

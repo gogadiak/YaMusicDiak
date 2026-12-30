@@ -4,34 +4,26 @@ import android.os.SystemClock
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.CancellationException
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 
 /**
@@ -119,93 +111,6 @@ fun Modifier.appearOnce(appearance: Appearance, key: Any, index: Int): Modifier 
 
 private const val STAGGER_MS = 25L
 private const val MAX_STAGGERED = 14
-
-/**
- * Drag-to-reorder for a lazy list: the dragged row follows the finger while its neighbours swap
- * places. Works on keys, so headers or other rows around the reorderable ones do not matter.
- * [onMove] gets the key of the dragged row and the key of the row it now takes the place of.
- */
-@Stable
-class ReorderState internal constructor(private val listState: LazyListState) {
-    var draggedKey by mutableStateOf<Any?>(null)
-        private set
-    var offset by mutableFloatStateOf(0f)
-        private set
-
-    internal fun start(key: Any) {
-        draggedKey = key
-        offset = 0f
-    }
-
-    internal fun stop() {
-        draggedKey = null
-        offset = 0f
-    }
-
-    internal fun drag(dy: Float, canMoveTo: (Any) -> Boolean, onMove: (Any, Any) -> Unit) {
-        val key = draggedKey ?: return
-        offset += dy
-        val items = listState.layoutInfo.visibleItemsInfo
-        val current = items.firstOrNull { it.key == key } ?: return
-        val center = current.offset + current.size / 2 + offset
-        val target = items.firstOrNull {
-            it.key != key && canMoveTo(it.key) && center.toInt() in it.offset until it.offset + it.size
-        } ?: return
-        onMove(key, target.key)
-        // The row now sits in the target slot: keep it under the finger
-        offset += current.offset - target.offset
-    }
-}
-
-@Composable
-fun rememberReorderState(listState: LazyListState): ReorderState = remember(listState) { ReorderState(listState) }
-
-/** The dragged row floats above the others and follows the finger. */
-fun Modifier.reorderItem(state: ReorderState, key: Any): Modifier {
-    val dragged = state.draggedKey == key
-    return this
-        .zIndex(if (dragged) 1f else 0f)
-        .graphicsLayer {
-            translationY = if (state.draggedKey == key) state.offset else 0f
-            val s = if (state.draggedKey == key) 1.02f else 1f
-            scaleX = s
-            scaleY = s
-        }
-}
-
-/**
- * Where the drag starts: a handle (immediately) or, with [afterLongPress], the whole row after a long
- * press. [canMoveTo] keeps the row among its own kind (no dropping onto a header).
- */
-fun Modifier.reorderHandle(
-    state: ReorderState,
-    key: Any,
-    canMoveTo: (Any) -> Boolean = { true },
-    afterLongPress: Boolean = false,
-    onMove: (from: Any, to: Any) -> Unit
-): Modifier = composed {
-    val view = LocalView.current
-    val move by rememberUpdatedState(onMove)
-    val allowed by rememberUpdatedState(canMoveTo)
-    pointerInput(key, afterLongPress) {
-        val onStart = { _: Offset ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            state.start(key)
-        }
-        val onEnd = { state.stop() }
-        if (afterLongPress) {
-            detectDragGesturesAfterLongPress(onDragStart = onStart, onDragEnd = onEnd, onDragCancel = onEnd) { change, amount ->
-                change.consume()
-                state.drag(amount.y, allowed, move)
-            }
-        } else {
-            detectDragGestures(onDragStart = onStart, onDragEnd = onEnd, onDragCancel = onEnd) { change, amount ->
-                change.consume()
-                state.drag(amount.y, allowed, move)
-            }
-        }
-    }
-}
 
 /**
  * Predictive Back (Android 14+): while the back gesture is held the page shrinks a little and rounds

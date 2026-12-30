@@ -7,7 +7,6 @@ import android.view.View
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiPalette
 import com.korenskoy.yandexmusic.presentation.hifi.applyWindowSystemBars
-import com.korenskoy.yandexmusic.ui.theme.HiFiAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,7 +38,6 @@ class UiDesignAndFullscreenTest {
         assertFalse("HiFi.Accent must be monochrome, not blue", isAccentBlue(HiFi.Accent))
         assertFalse("Dark.accent must be monochrome, not blue", isAccentBlue(HiFiPalette.Dark.accent))
         assertFalse("Light.accent must be monochrome, not blue", isAccentBlue(HiFiPalette.Light.accent))
-        assertFalse("HiFiAccent must be monochrome, not blue", isAccentBlue(HiFiAccent))
 
         val forbidden = listOf("0xFF0A6CFF", "0xFF5C9DFF", "0xFF8FB6FF", "0xFF9CC3FF")
         val hits = mutableListOf<String>()

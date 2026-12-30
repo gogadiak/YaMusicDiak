@@ -51,12 +51,6 @@ internal class RecentlyPlayed(private val limit: Int) {
     /** How long ago [id] was heard, in tracks (0 — the last one); null — not lately. */
     fun age(id: String): Int? = ids.lastIndexOf(id).takeIf { it >= 0 }?.let { ids.size - 1 - it }
 
-    fun ageTrack(track: TrackDetailsDto): Int? {
-        age(track.idString)?.let { return it }
-        val canonical = track.realId?.takeIf { it.isNotBlank() } ?: return null
-        return age(canonical)
-    }
-
     fun snapshot(): List<String> = ids.toList()
 
     fun restore(saved: List<String>) {
@@ -97,7 +91,6 @@ internal class WaveQueue(
     val tracks: StateFlow<List<TrackDetailsDto>> = _tracks.asStateFlow()
 
     private val _isFetching = MutableStateFlow(false)
-    val isFetching: StateFlow<Boolean> = _isFetching.asStateFlow()
 
     /** What the wave will play when it is started: its saved list without what was just heard. */
     val preview: StateFlow<List<TrackDetailsDto>> = _tracks
@@ -118,10 +111,6 @@ internal class WaveQueue(
     @Volatile
     var activeSessionId: String? = null
         private set
-
-    fun resetSession() {
-        activeSessionId = null
-    }
 
     /** Starts over on [newStation] with [start] as the list (My Wave's saved list, or nothing). */
     fun switchTo(newStation: String, start: List<TrackDetailsDto> = emptyList()) {
@@ -340,9 +329,6 @@ internal class WaveQueue(
     internal data class Gathered(val tracks: List<TrackDetailsDto>, val batches: Map<String, String>, val offered: Int, val heard: Int)
 
     companion object {
-        /** The first of [tracks] not [heard] lately; null when all were: never the first one again. Pure. */
-        internal fun firstUnheard(tracks: List<TrackDetailsDto>, heard: (String) -> Boolean): TrackDetailsDto? =
-            tracks.firstOrNull { !heard(it.idString) }
 
         private const val TAG = "WaveQueue"
         const val MY_WAVE = "user:onyourwave"

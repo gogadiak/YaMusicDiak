@@ -21,11 +21,9 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.korenskoy.yandexmusic.data.download.OfflineState
 import com.korenskoy.yandexmusic.data.dto.AlbumDto
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.player.LinkState
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
@@ -91,7 +89,6 @@ class Screenshots113Test {
         track("2", "Очень длинное название трека, которое не помещается в одну строку", "Исполнитель с длинным именем"),
         track("3", "Третья песня")
     )
-    private val playlists = listOf(UserPlaylistDto(kind = JsonPrimitive(1003), title = "В дорогу", trackCount = 7, revision = 7))
     private val tuned = WaveTuning(WaveDiversity.DISCOVER, WaveMood.CALM, WaveLanguage.FOREIGN)
     private val seed = track("9", "Звезда по имени Солнце", "Кино")
     private val longSeed = track("10", "Очень длинное название трека, по которому запущена волна", "Кино")
@@ -139,8 +136,7 @@ class Screenshots113Test {
     ) = CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }, LocalLinkState provides LinkState.GOOD) {
         CarScreen(
             currentTrack = tracks[0], isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-            onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
+            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
             progress = { 82_000L }, durationMs = 286_000, upcoming = next, upcomingLoading = loading, source = PlaylistSource.VIBE,
             underCover = under, waveTuning = tuned, trackWaveSeed = seedTrack, initialQueueOpen = queueOpen
         )
@@ -308,7 +304,7 @@ class Screenshots113Test {
                 state = CatalogPageState(CatalogPage.Album("2", "Группа крови"), album = album, isLoading = false),
                 currentTrackId = null, isPlaying = false, likedTrackIds = emptySet(), contentBottom = 0.dp,
                 actions = CatalogActions({}, {}, { _, _ -> }, { _, _ -> }, { _, _, _ -> }, {}),
-                downloadedTrackIds = setOf("1", "2", "3"), offline = OfflineState.Done(3, 3, 24_000_000L)
+                downloadedTrackIds = setOf("1", "2", "3")
             )
         }
         snap("v113_album_done")

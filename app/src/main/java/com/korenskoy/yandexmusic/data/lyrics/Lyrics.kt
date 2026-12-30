@@ -7,7 +7,6 @@ import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.dto.TrackSupplementDto
 import com.korenskoy.yandexmusic.data.network.LosslessSigner
 import com.korenskoy.yandexmusic.data.network.YandexMusicApi
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.di.UpdateClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -109,43 +108,19 @@ object LyricsRules {
  */
 @Singleton
 class Lyrics internal constructor(
-    private val fetch: suspend (String) -> LyricsAnswer
+    private val fetch: suspend (String) -> LyricsAnswer,
+    private val cacheDir: File? = null
 ) {
-    private var cacheDir: File? = null
-    private var fetchOverrideLrc: suspend (String) -> String? = { null }
-    private var hasOverrideCheck: (String) -> Boolean = { false }
-
-    internal constructor(
-        fetch: suspend (String) -> LyricsAnswer,
-        cacheDir: File?
-    ) : this(fetch) {
-        this.cacheDir = cacheDir
-    }
-
-    internal constructor(
-        fetch: suspend (String) -> LyricsAnswer,
-        cacheDir: File?,
-        fetchOverrideLrc: suspend (String) -> String?,
-        hasOverrideCheck: (String) -> Boolean = { false }
-    ) : this(fetch, cacheDir) {
-        this.fetchOverrideLrc = fetchOverrideLrc
-        this.hasOverrideCheck = hasOverrideCheck
-    }
 
     @Inject
     constructor(
         api: YandexMusicApi,
         @ApplicationContext context: Context,
-        @UpdateClient downloadClient: OkHttpClient,
-        censorBypass: CensorBypassRepository
+        @UpdateClient downloadClient: OkHttpClient
     ) : this(
         { id -> ask(api, downloadClient, id) },
-        File(context.cacheDir, "lyrics"),
-        censorBypass::fetchLyrics,
-        censorBypass::hasLyricsFor
+        File(context.cacheDir, "lyrics")
     )
-
-    fun hasOverride(trackId: String): Boolean = hasOverrideCheck(trackId)
 
     private val known = object : LinkedHashMap<String, LyricsAnswer>(KEEP, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LyricsAnswer>?) = size > KEEP
@@ -154,22 +129,7 @@ class Lyrics internal constructor(
     /** The words of [trackId]; a failed answer is not kept, so the next look asks again. */
     suspend fun of(trackId: String): LyricsAnswer = withContext(Dispatchers.IO) {
         val cleanId = trackId.substringBefore(':').trim()
-        val hasOverride = hasOverrideCheck(cleanId)
-        val cacheKey = if (hasOverride) "$cleanId#override" else cleanId
-        synchronized(known) { known[cacheKey] }?.let { return@withContext it }
-
-        if (hasOverride) {
-            val overrideRaw = runCatching { fetchOverrideLrc(cleanId) }.getOrNull()
-            if (!overrideRaw.isNullOrBlank()) {
-                val lines = LyricsRules.parseLrc(overrideRaw)
-                if (lines.isNotEmpty()) {
-                    return@withContext LyricsAnswer.Synced(lines).also { synchronized(known) { known[cacheKey] = it } }
-                }
-            }
-        }
-        if (hasOverride) {
-            synchronized(known) { known[cleanId] }?.let { return@withContext it }
-        }
+        synchronized(known) { known[cleanId] }?.let { return@withContext it }
 
         readDisk(cleanId)?.let { diskAnswer ->
             synchronized(known) { known[cleanId] = diskAnswer }

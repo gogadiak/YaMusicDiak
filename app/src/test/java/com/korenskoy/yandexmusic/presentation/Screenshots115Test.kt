@@ -2,58 +2,33 @@ package com.korenskoy.yandexmusic.presentation
 
 import android.app.Application
 import android.os.Looper
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.crossfade
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.korenskoy.yandexmusic.data.auth.DeviceSignIn
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
-import com.korenskoy.yandexmusic.data.player.LinkState
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
-import com.korenskoy.yandexmusic.domain.model.WaveDiversity
-import com.korenskoy.yandexmusic.domain.model.WaveLanguage
-import com.korenskoy.yandexmusic.domain.model.WaveMood
-import com.korenskoy.yandexmusic.domain.model.WaveTuning
-import com.korenskoy.yandexmusic.presentation.auth.NoWebViewScreen
-import com.korenskoy.yandexmusic.presentation.auth.PhoneSignInScreen
-import com.korenskoy.yandexmusic.presentation.auth.PhoneSignInState
 import com.korenskoy.yandexmusic.presentation.car.CarScreen
 import com.korenskoy.yandexmusic.presentation.car.LocalCarClock
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
-import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
-import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
-import com.korenskoy.yandexmusic.presentation.main.components.DockScrim
-import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
-import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
-import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneSheet
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
@@ -133,8 +108,7 @@ class Screenshots115Test {
         CompositionLocalProvider(LocalCarClock provides { FIXED_TIME_115 }) {
             CarScreen(
                 currentTrack = longExplicit, isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
+                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = wheelOnLeft,
                 progress = { 82_000L }, durationMs = 286_000, upcoming = next, source = PlaylistSource.VIBE,
                 onOpenSettings = {}
             )

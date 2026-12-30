@@ -13,7 +13,6 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.player.LinkState
@@ -24,8 +23,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Before
@@ -102,8 +99,7 @@ class ScreenshotsAdditionsTest {
         CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }, LocalLinkState provides LinkState.GOOD) {
             CarScreen(
                 currentTrack = track, isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, steeringWheelOnLeft = wheelOnLeft,
+                onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, steeringWheelOnLeft = wheelOnLeft,
                 progress = { 82_000L }, durationMs = 286_000, upcoming = if (track.isRadio) emptyList() else next,
                 source = if (track.isRadio) PlaylistSource.RADIO else PlaylistSource.VIBE,
                 initialTuneOpen = tuneOpen, onOpenSettings = {}
@@ -154,57 +150,7 @@ class ScreenshotsAdditionsTest {
         snapScreen("v1141_car_voice")
     }
 
-    // --- The microphone on the search page ---
-
-    @Composable
-    private fun Player(offline: TrackOfflineState) = FullScreenPlayer(
-        track = now, isPlaying = true, isLiked = true, progress = { 82_000L }, queue = listOf(now) + next,
-        onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-        onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-        sourceLabel = "Моя волна", offline = offline
-    )
-
-    @Test
-    fun playerDownload() {
-        show { Player(TrackOfflineState.NONE) }
-        snapScreen("v1141_player_download")
-    }
-
-    @Test
-    fun playerDownloading() {
-        show { Player(TrackOfflineState.DOWNLOADING) }
-        snapScreen("v1141_player_downloading")
-    }
-
-    @Test
-    fun playerDownloaded() {
-        show { Player(TrackOfflineState.DONE) }
-        snapScreen("v1141_player_downloaded")
-    }
-
-    @Test
-    fun trackMenuDownload() {
-        show {
-            TrackContextMenu(
-                track = now, inPlaylist = null, playlists = emptyList(), isLiked = true, startWithPlaylists = false,
-                onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {}, onCreatePlaylist = {}, onRemoveFromPlaylist = {},
-                offline = TrackOfflineState.NONE
-            )
-        }
-        snapScreen("v1141_menu_download")
-    }
-
-    @Test
-    fun trackMenuOnDevice() {
-        show {
-            TrackContextMenu(
-                track = now, inPlaylist = null, playlists = emptyList(), isLiked = true, startWithPlaylists = false,
-                onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {}, onCreatePlaylist = {}, onRemoveFromPlaylist = {},
-                offline = TrackOfflineState.DONE
-            )
-        }
-        snapScreen("v1141_menu_on_device")
-    }
+ 
 
     private companion object {
         const val FIXED_TIME = 1_792_567_800_000L

@@ -1,6 +1,5 @@
 package com.korenskoy.yandexmusic
 
-import android.app.SearchManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
@@ -12,7 +11,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -51,7 +49,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.navigation.compose.NavHost
@@ -59,7 +56,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.google.common.util.concurrent.ListenableFuture
 import com.korenskoy.yandexmusic.data.player.AppPresence
-import com.korenskoy.yandexmusic.data.player.MediaLibraryTree
 import com.korenskoy.yandexmusic.data.player.MusicService
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
 import com.korenskoy.yandexmusic.domain.model.ThemePolicy
@@ -86,13 +82,8 @@ class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
     @Inject
-    lateinit var libraryTree: MediaLibraryTree
-
-    @Inject
     lateinit var settingsRepository: SettingsRepository
 
-    /** Incremented on each "open the player" request (notification tap); MainScreen reacts to changes. */
-    private var openPlayerSignal by mutableIntStateOf(0)
 
     /**
      * This opening of the app: new when the activity is created afresh (from the launcher, after Back, after the
@@ -189,8 +180,6 @@ class MainActivity : ComponentActivity() {
 
         launch = savedInstanceState?.getLong(KEY_LAUNCH) ?: android.os.SystemClock.elapsedRealtimeNanos()
         restored = savedInstanceState != null
-        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true && savedInstanceState == null) openPlayerSignal++
-        if (savedInstanceState == null) intent?.let { playFromSearch(it) }
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -215,8 +204,6 @@ class MainActivity : ComponentActivity() {
         // Scale the whole UI for screens whose reported density is wrong (dense car head units):
         // the app cannot change the system density, so it overrides its own instead.
         // DiakMusic: the one screen («В авто») picks its size itself; there is no manual scale any more
-        val uiScaleAuto = true
-        val uiScaleManual = SettingsRepository.DEFAULT_UI_SCALE
         val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle(initialValue = AppThemeMode.DARK)
         val scheduleType by settingsRepository.themeScheduleType.collectAsStateWithLifecycle(initialValue = ThemeScheduleType.CUSTOM)
         val lightMinutes by settingsRepository.themeLightMinutes.collectAsStateWithLifecycle(initialValue = ThemePolicy.DEFAULT_LIGHT_MINUTES)
@@ -289,9 +276,8 @@ class MainActivity : ComponentActivity() {
         // in place (the activity is not recreated for a new size), so read again on every change
         val window = if (usableDrawn.width > 0 && usableDrawn.height > 0) usableDrawn else com.korenskoy.yandexmusic.utils.currentWindowSizePx()
         val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-        val uiScale = remember(uiScaleAuto, uiScaleManual, resources, configuration, window, baseDensity.density, configTick) {
-            val info = DisplayScale.analyze(resources.displayMetrics, window.width, window.height)
-            DisplayScale.effectiveScale(uiScaleAuto, uiScaleManual, info)
+        val uiScale = remember(resources, configuration, window, baseDensity.density, configTick) {
+            DisplayScale.analyze(resources.displayMetrics, window.width, window.height).autoScale
         }
         CompositionLocalProvider(
             LocalDensity provides Density(density = baseDensity.density * uiScale, fontScale = baseDensity.fontScale),
@@ -307,7 +293,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box(Modifier.fillMaxSize().extraSafeInsetsPadding()) {
                         // Skip the splash when the app is re-entered with a session already on screen
-                        AppNavigation(skipSplash = restored, openPlayerSignal = openPlayerSignal, launch = launch)
+                        AppNavigation(skipSplash = restored, launch = launch)
                     }
                 }
             }
@@ -354,22 +340,6 @@ class MainActivity : ComponentActivity() {
         applyWindowInsetsMode(isInMultiWindowMode)
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayerSignal++
-        playFromSearch(intent)
-    }
-
-    /** Assistant request "play <query> on Yandex Music Lite": same matching as voice search in the car. */
-    private fun playFromSearch(intent: Intent) {
-        if (intent.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
-        val query = intent.getStringExtra(SearchManager.QUERY)
-        lifecycleScope.launch {
-            libraryTree.startAction(mediaId = "", searchQuery = query)?.invoke()
-            openPlayerSignal++
-        }
-    }
-
     override fun onStart() {
         super.onStart()
         AppPresence.visibleActivities++
@@ -385,8 +355,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_OPEN_PLAYER = "open_player"
-
         private const val KEY_LAUNCH = "launch"
 
         private fun currentMinuteOfDay(): Int {
@@ -399,7 +367,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppNavigation(
     skipSplash: Boolean = false,
-    openPlayerSignal: Int = 0,
     launch: Long = 0L
 ) {
     val navController = rememberNavController()
@@ -454,17 +421,12 @@ fun AppNavigation(
                     account = account,
                     checking = checking,
                     onCheck = mainViewModel::recheckPlus,
-                    onOtherAccount = { navController.navigate("auth") },
                     onSignOut = accountVm::logoutCurrentAccount
                 )
             } else {
                 MainScreen(
                     viewModel = mainViewModel,
-                    openPlayerSignal = openPlayerSignal,
-                    launch = launch,
-                    onNavigateToAuth = {
-                        navController.navigate("auth")
-                    }
+                    launch = launch
                 )
             }
         }

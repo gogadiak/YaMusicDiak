@@ -92,9 +92,8 @@
 -keep class androidx.palette.graphics.** { *; }
 
 # ------------------------------------------------------------------------------
-# 7. AndroidX Security Crypto & Preferences
+# 7. AndroidX Preferences
 # ------------------------------------------------------------------------------
--keep class androidx.security.crypto.** { *; }
 -keep class androidx.datastore.preferences.** { *; }
 
 # ------------------------------------------------------------------------------

@@ -32,7 +32,6 @@ internal class ReserveKeeper(
     private val isDownloaded: (String) -> Boolean,
     private val fetchMore: suspend () -> Boolean,
     private val onStored: (TrackDetailsDto) -> Unit,
-    private val resolveTrack: (suspend (TrackDetailsDto) -> ResolvedStream?)? = null,
     private val protectedWindow: () -> Pair<Set<String>, Set<String>> = { emptySet<String>() to emptySet() },
     private val isCompatibleSound: () -> Boolean = { false },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -89,7 +88,7 @@ internal class ReserveKeeper(
                 delay(IDLE_MS)
                 continue
             }
-            val stream = resolveTrack?.invoke(track) ?: resolve(track.idString)
+            val stream = resolve(track.idString)
             val stored = stream != null && reserve.store(track, stream, streamNeedsTheLine)
             if (stored) {
                 // Re-check quota keeping current + 2-3 tracks back + upcoming intact

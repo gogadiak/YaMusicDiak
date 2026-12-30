@@ -59,6 +59,11 @@ class UpdateViewModel @Inject constructor(
     private val _checkResult = MutableStateFlow<UpdateCheckResult?>(null)
     val checkResult: StateFlow<UpdateCheckResult?> = _checkResult.asStateFlow()
 
+    private val _updateWaits = MutableStateFlow(false)
+
+    /** A newer version is there and was not skipped: the gear says so after the window is closed too. */
+    val updateWaits: StateFlow<Boolean> = _updateWaits.asStateFlow()
+
     private val _downloadProgress = MutableStateFlow(-1f)
     /** -1 idle, 0..1 downloading, 2 downloaded and ready to install. */
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
@@ -123,6 +128,9 @@ class UpdateViewModel @Inject constructor(
             UpdateSchedule.remember(context, ok = result !is UpdateCheckResult.Error)
             val skipped = settingsRepository.skippedUpdateVersion.first()
             val available = result as? UpdateCheckResult.UpdateAvailable
+            _updateWaits.value = UpdatePolicy.waits(
+                before = _updateWaits.value, available = available?.versionName, upToDate = result is UpdateCheckResult.UpToDate, skipped = skipped
+            )
             val status = UpdatePolicy.statusAfterCheck(
                 available = available?.versionName,
                 upToDate = result is UpdateCheckResult.UpToDate,
@@ -308,6 +316,7 @@ class UpdateViewModel @Inject constructor(
     fun skip() {
         val version = (_checkResult.value as? UpdateCheckResult.UpdateAvailable)?.versionName ?: return
         viewModelScope.launch { settingsRepository.setSkippedUpdateVersion(version) }
+        _updateWaits.value = false
         dismiss()
         _statusMessage.value = context.getString(R.string.update_status_skipped, version)
     }

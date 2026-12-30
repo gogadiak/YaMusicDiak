@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.korenskoy.yandexmusic.domain.model.CarLayout
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.presentation.hifi.LyricsUi
 import com.korenskoy.yandexmusic.data.lyrics.Lyrics
 import android.content.res.Resources
@@ -13,33 +12,19 @@ import com.korenskoy.yandexmusic.data.ai.AiMarks
 import com.korenskoy.yandexmusic.R
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import com.korenskoy.yandexmusic.data.download.RemoveOutcome
-import com.korenskoy.yandexmusic.data.download.TrackOfflineState
-import com.korenskoy.yandexmusic.data.download.OfflineCollection
-import com.korenskoy.yandexmusic.data.download.OfflineDownloads
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.player.TrackReactions
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import com.korenskoy.yandexmusic.domain.model.WaveTuning
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
-import com.korenskoy.yandexmusic.presentation.main.components.MainTab
-import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.domain.model.StartMusic
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
-import com.korenskoy.yandexmusic.data.player.PlayRequests
-import com.korenskoy.yandexmusic.data.player.WaveKnob
+import com.korenskoy.yandexmusic.data.player.LaunchMusic
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.korenskoy.yandexmusic.data.account.AccountSessionManager
 import com.korenskoy.yandexmusic.data.account.LibrarySyncPolicy
-import com.korenskoy.yandexmusic.data.dto.AlbumDto
-import com.korenskoy.yandexmusic.data.repository.LikedAlbumsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import com.korenskoy.yandexmusic.data.download.DownloadQueueState
@@ -48,7 +33,6 @@ import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.player.PlaybackController
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
-import com.korenskoy.yandexmusic.data.player.SleepTimerState
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.domain.model.RepeatMode
 import com.korenskoy.yandexmusic.domain.repository.AuthRepository
@@ -58,14 +42,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Playback and the "Liked" library with its downloads and settings. Accounts, search, playlists, radio
+ * Playback and the "Liked" library with its downloads and settings. Accounts, search, radio
  * and updates have their own ViewModels; data and the network live in the repositories.
  */
 @HiltViewModel
@@ -79,9 +62,7 @@ class MainViewModel @Inject constructor(
     private val downloadScheduler: DownloadScheduler,
     networkMonitor: NetworkMonitor,
     private val reactions: TrackReactions,
-    private val playRequests: PlayRequests,
-    private val offline: OfflineDownloads,
-    albums: LikedAlbumsRepository,
+    private val launchMusic: LaunchMusic,
     private val ai: AiMarks,
     lyrics: Lyrics
 ) : ViewModel() {
@@ -89,42 +70,18 @@ class MainViewModel @Inject constructor(
     val isAuthorized = authRepository.isAuthorized()
         .stateIn(viewModelScope, SharingStarted.Eagerly, authRepository.getToken() != null)
 
-    // region Library
-
-    // Library and charts live in the process-wide LibraryRepository (single-flight, incremental sync)
-    val tracks: StateFlow<List<TrackDetailsDto>> = libraryRepository.likedTracks
-    val likedTrackIds: StateFlow<Set<String>> = libraryRepository.likedIds
-
-    /** Albums in the collection (marked here or in the official app). */
-    val likedAlbums: StateFlow<List<AlbumDto>> = albums.albums
-    val popularTracks: StateFlow<List<TrackDetailsDto>> = libraryRepository.popularTracks
-    val isLoading: StateFlow<Boolean> = libraryRepository.isSyncingLikes
-    /** The likes could not be loaded; they are retried by themselves as soon as the network is back. */
-    val libraryLoadFailed: StateFlow<Boolean> = libraryRepository.likesSyncFailed
+     val likedTrackIds: StateFlow<Set<String>> = libraryRepository.likedIds
 
     init {
         networkMonitor.isConnectedFlow
             .onEach { online -> if (online && libraryRepository.likesSyncFailed.value) loadLikedTracks() }
             .launchIn(viewModelScope)
-        // Once music has sounded, the wave knob's play is a resume (see waveKnob)
-        playbackController.isPlaying
-            .onEach { if (it) playRequests.markPlayed() }
-            .launchIn(viewModelScope)
     }
 
-    val isDownloadingAll: StateFlow<Boolean> = downloadScheduler.isDownloadingAll
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val downloadAllState: StateFlow<DownloadQueueState> = downloadScheduler.downloadAllState
         .stateIn(viewModelScope, SharingStarted.Eagerly, DownloadQueueState.IDLE)
     val downloadedTrackIds: StateFlow<Set<String>> = downloadManager.downloadedTrackIds
-    val downloadProgress = downloadManager.downloadProgress
-
-    /** Playlists and albums kept on the device. */
-    val offlineCollections: StateFlow<List<OfflineCollection>> = offline.all
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    /** "Скачанные": liked tracks on the device, then the kept playlists' and albums'. */
-    val downloadedTracks: StateFlow<List<TrackDetailsDto>> = offline.downloaded().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val downloadingTrackIds: StateFlow<Set<String>> = downloadManager.downloadingTrackIds
 
     val steeringWheelOnLeft: StateFlow<Boolean> = settingsRepository.steeringWheelOnLeft
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_STEERING_WHEEL_ON_LEFT)
@@ -137,16 +94,6 @@ class MainViewModel @Inject constructor(
     val currentSource: StateFlow<PlaylistSource> = playbackController.currentSource
     val currentPlaylist: StateFlow<List<TrackDetailsDto>> = playbackController.currentPlaylist
     val currentTrack: StateFlow<TrackDetailsDto?> = playbackController.currentTrack
-    val isOriginalVersion: StateFlow<Boolean> = playbackController.isOriginalVersion
-
-    /** The playing track on the device: the player's download button. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val currentTrackOffline: StateFlow<TrackOfflineState> = playbackController.currentTrack
-        .flatMapLatest { track -> if (track == null || track.isRadio) flowOf(TrackOfflineState.NONE) else offline.trackState(track.idString) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackOfflineState.NONE)
-
-    /** A track's place on the device, for its menu. */
-    fun trackOffline(trackId: String): Flow<TrackOfflineState> = offline.trackState(trackId)
 
     /** A message for the snackbar: a text and what goes into it (a track's title, a phrase). */
     data class UiMessage(@param:StringRes val text: Int, val args: List<String> = emptyList()) {
@@ -162,44 +109,22 @@ class MainViewModel @Inject constructor(
     val trackMessages: SharedFlow<UiMessage> = _trackMessages
 
     init {
-        // «Скачать всю коллекцию» finished short of the collection: how many cannot be downloaded and why
+        // «Скачать всё» finished short of the collection: how many were downloaded and why not the rest
         viewModelScope.launch {
             downloadScheduler.downloadAllOutcomes.collect { outcome ->
-                _trackMessages.tryEmit(UiMessage(R.string.download_all_some_unavailable, listOf(outcome.done.toString(), outcome.failed.toString())))
+                _trackMessages.tryEmit(
+                    if (outcome.noRoom) UiMessage(R.string.download_all_no_room, listOf(outcome.done.toString()))
+                    else UiMessage(R.string.download_all_some_unavailable, listOf(outcome.done.toString(), outcome.failed.toString()))
+                )
             }
         }
     }
 
-    /** "Скачать" for one track: in the background, then among the downloads. */
-    fun downloadTrack(track: TrackDetailsDto) {
-        viewModelScope.launch {
-            offline.downloadTrack(track)
-            _trackMessages.tryEmit(UiMessage(R.string.track_download_started, listOf(track.title.orEmpty())))
-        }
-    }
-
-    /** "Убрать с устройства" for one track, and why it stays when something else keeps it. */
-    fun removeTrackFromDevice(track: TrackDetailsDto) {
-        viewModelScope.launch {
-            val text = when (offline.removeTrackFromDevice(track.idString)) {
-                RemoveOutcome.REMOVED -> R.string.track_removed
-                RemoveOutcome.KEPT_BY_COLLECTION -> R.string.track_kept_by_collection
-                RemoveOutcome.KEPT_BY_AUTO_DOWNLOAD -> R.string.track_kept_by_auto_download
-            }
-            _trackMessages.tryEmit(UiMessage(text, listOf(track.title.orEmpty())))
-        }
-    }
-
-    val currentTrackId: StateFlow<String?> = playbackController.currentTrack
-        .map { it?.idString }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, playbackController.currentTrack.value?.idString)
     val isPlaying: StateFlow<Boolean> = playbackController.isPlaying
     val isBuffering: StateFlow<Boolean> = playbackController.isBuffering
     val progress: StateFlow<Long> = playbackController.progress
-    val isFetchingMoreQueue: StateFlow<Boolean> = playbackController.isFetchingMoreQueue
     val wavePreview: StateFlow<List<TrackDetailsDto>> = playbackController.wavePreview
     val streamQuality: StateFlow<String?> = playbackController.streamQuality
-    val sleepTimer: StateFlow<SleepTimerState?> = playbackController.sleepTimer
     val playbackMessages: SharedFlow<String> = playbackController.messages
 
     // endregion
@@ -222,9 +147,6 @@ class MainViewModel @Inject constructor(
     fun loadLikedTracks() {
         session.syncLibraryNow()
     }
-
-    /** The library or one of its pages opened: refreshed unless it just was. */
-    fun onLibraryShown() = session.syncLibraryIfStale(LibrarySyncPolicy.ON_SHOW_MS)
 
     private var whileShown: Job? = null
 
@@ -288,13 +210,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun cancelDownloadAll() {
-        downloadScheduler.cancelAll()
-        downloadManager.setDownloadProgress(null)
-    }
-
-    /** What plays now and what the server offered, for the quality details in the player. */
-    fun qualityDetails() = playbackController.qualityDetails()
+    fun stopDownloadingAll() = downloadScheduler.stopDownloadingAll()
 
     /** Deletes the active user's downloads (except tracks other saved accounts liked) and reloads the lists. */
     fun clearMusicCache() = session.launch { clearMusicCache() }
@@ -304,64 +220,14 @@ class MainViewModel @Inject constructor(
     // region Playback: delegated to the process-wide PlaybackController
 
     fun playMyVibe() = playbackController.playMyVibe()
-    fun playWaveFrom(trackId: String) {
-        playRequests.userStarted()
-        playbackController.playWaveFrom(trackId)
-    }
-
-    /**
-     * The big knob on the wave page. It starts the wave, or plays the session restored at launch: both count
-     * as switching music on (the full player may open). A play after the user's own pause is a resume and
-     * opens nothing; so are the mini-player's buttons.
-     */
-    fun waveKnob(waveActive: Boolean) {
-        val press = WaveKnob.press(waveActive, playbackController.isPlaying.value, playRequests.hasPlayed)
-        if (press.opensPlayer) playRequests.userStarted()
-        when (press.action) {
-            WaveKnob.Action.START_WAVE -> playbackController.playMyVibe()
-            WaveKnob.Action.TOGGLE -> playbackController.togglePlayPause()
-        }
-    }
-
-    /**
-     * The big play button on the radio page: as the wave's knob, a station restored at launch counts as switching
-     * music on (the full player may open); a play after the user's own pause only resumes.
-     */
-    fun radioKnob() {
-        val press = WaveKnob.press(waveActive = true, isPlaying = playbackController.isPlaying.value, hasPlayed = playRequests.hasPlayed)
-        if (press.opensPlayer) playRequests.userStarted()
-        playbackController.togglePlayPause()
-    }
-
-    fun loadMoreQueue() = playbackController.loadMoreQueue()
 
     fun playAllLikedTracks() {
-        playRequests.userStarted()
         playbackController.playAllLikedTracks()
     }
 
-    /** Everything on the device: liked tracks in the library's order, then kept playlists and albums. */
-    fun playDownloaded() {
-        val downloaded = downloadedTracks.value
-        downloaded.firstOrNull()?.let {
-            playRequests.userStarted()
-            playbackController.playTrack(it.idString, downloaded, PlaylistSource.DOWNLOADED)
-        }
-    }
+    fun playHits() = playbackController.playHits()
 
-    fun shuffleLikedTracks() {
-        playRequests.userStarted()
-        playbackController.playAllLikedTracks(shuffle = true)
-    }
-
-    fun playHits(shuffle: Boolean = true) {
-        playRequests.userStarted()
-        playbackController.playHits(libraryRepository.weeklyHits.value, shuffle)
-    }
-
-    /** @param byUser the user chose this track (a list, a card); false when the app moves on by itself. */
-    fun playTrack(trackId: String, playlist: List<TrackDetailsDto>, source: PlaylistSource? = null, byUser: Boolean = true) {
-        if (byUser) playRequests.userStarted()
+    fun playTrack(trackId: String, playlist: List<TrackDetailsDto>, source: PlaylistSource? = null) {
         playbackController.playTrack(trackId, playlist, source)
     }
 
@@ -373,7 +239,6 @@ class MainViewModel @Inject constructor(
 
     fun setWaveTuning(tuning: WaveTuning) = playbackController.setWaveTuning(tuning)
     fun startTrackWave(track: TrackDetailsDto) {
-        playRequests.userStarted()
         playbackController.startTrackWave(track)
     }
     fun returnToMyWave() = playbackController.returnToMyWave()
@@ -381,19 +246,13 @@ class MainViewModel @Inject constructor(
 
     // endregion
 
-    // region Launch and the look of things
-
-    /** The user's latest start of music: the screen opens the full player for it, if [expandsOnPlay]. */
-    val musicStarts: StateFlow<PlayRequests.Start?> = playRequests.starts
-
-    /** «Разворачивать плеер», read when a start comes. */
-    suspend fun expandsOnPlay(): Boolean = settingsRepository.expandPlayerOnPlay.first()
+ 
 
     /** Tracks Yandex marks as made with AI: id → its words. Shown always; passed over when [skipAi] is on. */
     val aiMarks: StateFlow<Map<String, String>> = ai.marks
 
     /** The words of tracks for the player and the car. */
-    val lyricsUi = LyricsUi(known = lyrics::known, load = lyrics::of, hasOverride = lyrics::hasOverride)
+    val lyricsUi = LyricsUi(known = lyrics::known, load = lyrics::of)
     val skipAi: StateFlow<Boolean> = settingsRepository.skipAi
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     fun wantAiMark(trackId: String) = ai.want(trackId)
@@ -403,8 +262,6 @@ class MainViewModel @Inject constructor(
     val skipExplicit: StateFlow<Boolean> = settingsRepository.skipExplicit
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    val swipeToCloseMiniPlayer: StateFlow<Boolean> = settingsRepository.swipeToCloseMiniPlayer
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val carClock: StateFlow<Boolean> = settingsRepository.carClock
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val carUnderCover: StateFlow<CarUnderCover> = settingsRepository.carUnderCover
@@ -413,46 +270,18 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, CarLayout.AUTO)
     val animationMode: StateFlow<AnimationMode?> = settingsRepository.animationMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val miniOnWave: StateFlow<MiniOnWave> = settingsRepository.miniOnWave
-        .stateIn(viewModelScope, SharingStarted.Eagerly, MiniOnWave.LANDSCAPE)
-
-    /** The tab the app opens on; null until the setting has been read, so no other tab flashes first. */
-    val startTab: StateFlow<MainTab?> = combine(settingsRepository.startPage, settingsRepository.lastTab) { page, last ->
-        when (page) {
-            StartPage.WAVE -> MainTab.HOME
-            StartPage.CAR -> MainTab.CAR
-            StartPage.LAST -> MainTab.entries.firstOrNull { it.route == last } ?: MainTab.HOME
-        }
-    }.take(1).stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    fun rememberTab(tab: MainTab) {
-        viewModelScope.launch { settingsRepository.setLastTab(tab.route) }
-    }
 
     /**
-     * "Music on launch": once per opening of the app ([launch], see MainActivity), never over music that already
-     * plays. Music playing as the app opens (a head unit's Play at power-on, music left on in the background) opens
-     * the player as music started then would.
+     * "Music on launch": once per opening of the app ([launch], see MainActivity), never over music that already plays.
      */
     val isSessionRestored: StateFlow<Boolean> = playbackController.isSessionRestored
 
     fun applyStartMusic(launch: Long) {
-        if (!isAuthorized.value || !playRequests.claimLaunchStart(launch)) return
+        if (!isAuthorized.value || !launchMusic.claim(launch)) return
         viewModelScope.launch {
             val mode = settingsRepository.startMusic.first()
             playbackController.awaitRestoredSession()
-            // The music the settings start counts as the user's own: «Разворачивать плеер» opens the player for it
-            // too (not in «В авто», where the car screen is the player) — it stayed folded (1.14.11 feedback)
-            // The tab may not be chosen yet at this moment: «Открывать: В авто» is asked directly
-            val startPage = settingsRepository.startPage.first()
-            val lastTab = settingsRepository.lastTab.first()
-            val toCar = startPage == StartPage.CAR || (startPage == StartPage.LAST && lastTab == MainTab.CAR.route)
-            if (playbackController.isPlaying.value) {
-                if (!toCar) playRequests.userStarted()
-                return@launch
-            }
-            if (mode == StartMusic.OFF) return@launch
-            if (!toCar) playRequests.userStarted()
+            if (mode == StartMusic.OFF || playbackController.isPlaying.value) return@launch
             when (mode) {
                 StartMusic.CONTINUE -> playbackController.play()
                 StartMusic.WAVE -> if (playbackController.currentSource.value == PlaylistSource.VIBE && playbackController.currentTrack.value != null) {
@@ -482,18 +311,7 @@ class MainViewModel @Inject constructor(
 
     fun seekTo(positionMs: Long) = playbackController.seekTo(positionMs)
 
-    fun removeFromQueue(trackId: String) = playbackController.removeFromQueue(trackId)
-    fun moveInQueue(trackId: String, targetId: String) = playbackController.moveInQueue(trackId, targetId)
-
     fun enqueueNext(track: TrackDetailsDto) = playbackController.enqueueNext(track)
-
-    fun stopAndClearPlayer() = playbackController.stopAndClear()
-
-    fun setSleepTimer(minutes: Int) = playbackController.setSleepTimer(minutes)
-
-    fun setSleepAtEndOfTrack() = playbackController.setSleepAtEndOfTrack()
-
-    fun cancelSleepTimer() = playbackController.cancelSleepTimer()
 
     // endregion
 }
