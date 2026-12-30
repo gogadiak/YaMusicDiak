@@ -48,7 +48,7 @@ internal fun DownloadsLine(u: Scale, downloads: CarDownloads, tracks: List<Track
     val palette = HiFi.palette
     val here = tracks.count { downloads.of(it) == OnDevice.YES }
     val count = stringResource(R.string.download_progress_count, here, tracks.size)
-    Row(Modifier.fillMaxWidth().padding(start = u(8f), end = u(2f), bottom = u(10f)), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = u(8f), end = u(2f), top = u(6f), bottom = u(10f)), verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
                 here == tracks.size -> stringResource(R.string.download_all_nothing)

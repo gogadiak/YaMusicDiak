@@ -150,8 +150,6 @@ class ScreenshotsAdditionsTest {
         snapScreen("v1141_car_voice")
     }
 
- 
-
     private companion object {
         const val FIXED_TIME = 1_792_567_800_000L
         /** 1920×720 at mdpi: 1920×720 dp. */

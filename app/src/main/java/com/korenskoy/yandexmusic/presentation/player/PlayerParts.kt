@@ -23,8 +23,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFi
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
 import com.korenskoy.yandexmusic.presentation.hifi.TimelineMath
 
-
-
 /** "1:22 … −3:24": recomposes once a second (or with the finger), not with every progress tick. */
 @Composable
 internal fun TimeReadout(

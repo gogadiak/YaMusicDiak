@@ -36,8 +36,4 @@ class AdditionsLogicTest {
         assertEquals(556f, withBar.cover)
         assertTrue(withBar.middle > CarWide.layout(1832f, 604f)!!.middle)
     }
-
- 
-
- 
 }

@@ -518,7 +518,7 @@ class PlaybackController @Inject constructor(
         source: PlaylistSource? = null,
         crossfade: Boolean = true,
         startPositionMs: Long = 0L,
-        /** Picked by the user (a row, a search, the voice); false when the queue moves on by itself. */
+        /** Picked by the user (a row, a search); false when the queue moves on by itself. */
         chosen: Boolean = true
     ) {
         if (blocked()) return
@@ -1124,8 +1124,6 @@ class PlaybackController @Inject constructor(
             }
         }
     }
-
- 
 
     /** "Without explicit lyrics": such tracks are passed over on the way; a track the user picks still plays. */
     private fun skippedOnTheWay(track: TrackDetailsDto): Boolean =

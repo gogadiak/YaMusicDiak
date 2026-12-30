@@ -128,10 +128,6 @@ class Screenshots112Test {
     @OptIn(ExperimentalRoborazziApi::class)
     private fun snapScreen(name: String) = captureScreenRoboImage("src/test/screenshots/$name.png", options)
 
- 
-
- 
-
     @Test
     fun trackMenuWithTrackWave() {
         show {

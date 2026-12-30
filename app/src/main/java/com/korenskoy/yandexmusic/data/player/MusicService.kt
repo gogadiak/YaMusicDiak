@@ -226,7 +226,6 @@ class MusicService : MediaLibraryService() {
         // Equalizer apps hear about the session when the sound starts and after a real pause, never per track
         equalizer.keepAnnounced(serviceScope, playerRepository.isPlaying)
 
-
         // Dynamically update MediaLibrarySession when active player swaps
         serviceScope.launch {
             playerRepository.activePlayerState.collect { activePl ->

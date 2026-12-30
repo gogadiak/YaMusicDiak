@@ -84,7 +84,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
-
     /**
      * This opening of the app: new when the activity is created afresh (from the launcher, after Back, after the
      * system closed it), the same when it is only recreated. «Музыка при запуске» plays once for each.

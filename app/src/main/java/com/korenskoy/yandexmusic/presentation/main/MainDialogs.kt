@@ -89,7 +89,7 @@ internal fun UpdateHost(updateVm: UpdateViewModel) {
     )
 }
 
-/** Account management (from Settings) and the profile picker shown at start when there are several accounts. */
+/** The crash reports, opened from the settings. */
 @Composable
 internal fun CrashLogHost(crashVm: CrashLogViewModel, onDismiss: () -> Unit) {
     val reports by crashVm.reports.collectAsStateWithLifecycle()

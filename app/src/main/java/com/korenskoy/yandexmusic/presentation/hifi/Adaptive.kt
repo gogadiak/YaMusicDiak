@@ -1,6 +1,5 @@
 package com.korenskoy.yandexmusic.presentation.hifi
 
-
 /**
  * One rule for every screen size, instead of a number of its own on each page: the window's size decides how
  * many columns a grid has, how wide a standing page's column is and how big the main element grows. A phone looks

@@ -20,9 +20,6 @@ class InteractionLogicTest {
 
     private fun track(id: String) = TrackDetailsDto(id = JsonPrimitive(id), title = "T$id")
 
- 
-
- 
     @Test
     fun upcomingIsWhatFollowsTheCurrentTrack() {
         val q = (1..5).map { track("$it") }
