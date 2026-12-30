@@ -1,35 +1,16 @@
 package com.korenskoy.yandexmusic.presentation
 
 import android.app.Application
-import android.os.Looper
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performScrollToIndex
-import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.ChartInfoResponseDto
 import com.korenskoy.yandexmusic.data.dto.ResponseWrapper
-import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
-import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
-import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -70,9 +51,7 @@ class TopChartTest {
         val chart = parsed.result?.chart
         assertNotNull(chart)
         assertEquals(2, chart?.tracks?.size)
-        assertEquals(1, chart?.tracks?.get(0)?.chart?.position)
         assertEquals("Лидер чарта", chart?.tracks?.get(0)?.track?.title)
-        assertEquals(2, chart?.tracks?.get(1)?.chart?.position)
+        assertEquals("Второй трек", chart?.tracks?.get(1)?.track?.title)
     }
-
 }

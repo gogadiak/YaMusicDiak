@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -40,6 +41,11 @@ class TrackDownloadManager @Inject constructor(
 
     private val _downloadedTrackIds = MutableStateFlow<Set<String>>(emptySet())
     val downloadedTrackIds = _downloadedTrackIds.asStateFlow()
+
+    private val _downloadingTrackIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The tracks on their way to the device this moment, whoever asked for them. */
+    val downloadingTrackIds = _downloadingTrackIds.asStateFlow()
 
     private val _cacheSizeBytes = MutableStateFlow<Long>(0L)
     val cacheSizeBytes = _cacheSizeBytes.asStateFlow()
@@ -116,7 +122,14 @@ class TrackDownloadManager @Inject constructor(
         // the quality upgrade), and they would write the same temporary file together. The others wait and
         // find the finished file.
         // The locks stay in the map: dropping one while a job is about to take it would let two in again
-        return trackLocks.getOrPut(trackId) { Mutex() }.withLock { downloadNow(trackId, url, quality, replace) }
+        return trackLocks.getOrPut(trackId) { Mutex() }.withLock {
+            _downloadingTrackIds.update { it + trackId }
+            try {
+                downloadNow(trackId, url, quality, replace)
+            } finally {
+                _downloadingTrackIds.update { it - trackId }
+            }
+        }
     }
 
     private val trackLocks = ConcurrentHashMap<String, Mutex>()

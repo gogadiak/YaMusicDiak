@@ -1,10 +1,8 @@
 package com.korenskoy.yandexmusic.presentation.main.components
 
-import com.korenskoy.yandexmusic.utils.AutoScaleReason
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.material.icons.rounded.GraphicEq
 import com.korenskoy.yandexmusic.domain.repository.SettingsRepository
 import androidx.compose.material3.TextButton
@@ -30,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +60,6 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiSegmented
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSlider
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiType
 import com.korenskoy.yandexmusic.presentation.hifi.IconPlaque
-import com.korenskoy.yandexmusic.utils.DisplayScale
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -170,7 +166,7 @@ internal fun SettingsRow(
 }
 
 @Composable
-internal fun AccountCard(name: String, avatarUrl: String?, hasPlus: Boolean, onSwitch: (() -> Unit)?, onClick: (() -> Unit)? = null) {
+internal fun AccountCard(name: String, avatarUrl: String?, hasPlus: Boolean, onClick: (() -> Unit)? = null) {
     val palette = HiFi.palette
     Row(
         Modifier
@@ -205,23 +201,7 @@ internal fun AccountCard(name: String, avatarUrl: String?, hasPlus: Boolean, onS
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (onSwitch != null) {
-            Box(
-                Modifier
-                    .height(36.dp)
-                    .clip(CircleShape)
-                    .background(palette.pillFill)
-                    .clickable(role = Role.Button, onClick = onSwitch)
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.settings_switch_account), color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        } else if (onClick != null) {
+        if (onClick != null) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = palette.textPrimary.copy(alpha = 0.45f), modifier = Modifier.size(20.dp))
         }
     }
@@ -374,70 +354,3 @@ internal fun RoadReserveRows(
     )
 }
 
-/** UI scale for screens whose reported density is wrong (dense car head units); applied in MainActivity. */
-@Composable
-internal fun UiScaleRow(auto: Boolean, onAutoChange: (Boolean) -> Unit, manualScale: Float, onManualChange: (Float) -> Unit) {
-    val palette = HiFi.palette
-    val resources = LocalResources.current
-    val window = com.korenskoy.yandexmusic.utils.currentWindowSizePx()
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val info = remember(resources, configuration, window) { DisplayScale.analyze(resources.displayMetrics, window.width, window.height) }
-    val ceiling = DisplayScale.manualCeiling(info.windowWidthPx, info.windowHeightPx, info.reportedDpi)
-    val windowMode = if (info.isSubWindow) {
-        stringResource(R.string.settings_ui_scale_mode_window, info.windowWidthPx, info.windowHeightPx)
-    } else {
-        stringResource(R.string.settings_ui_scale_mode_full)
-    }
-    Column(Modifier.fillMaxWidth().padding(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconPlaque(Icons.Rounded.Fullscreen, size = 32.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.settings_ui_scale_title), color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            val percent = ((if (auto) info.autoScale else manualScale.coerceAtMost(ceiling)) * 100).roundToInt()
-            Text("$percent%", color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(12.dp))
-        HiFiSegmented(
-            options = listOf(stringResource(R.string.settings_ui_scale_auto), stringResource(R.string.settings_ui_scale_manual)),
-            selectedIndex = if (auto) 0 else 1,
-            onSelect = { onAutoChange(it == 0) }
-        )
-        Spacer(Modifier.height(10.dp))
-        if (auto) {
-            val physical = if (info.physicalDpi > 0) info.physicalDpi.toString() else "—"
-            Text(
-                stringResource(R.string.settings_ui_scale_auto_info, info.widthPx, info.heightPx, windowMode, info.reportedDpi, physical, (info.autoScale * 100).roundToInt()),
-                color = palette.textTertiary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
-            )
-            // Why not what the screen says: a density that cannot be true, or a limit so that everything fits
-            when (info.reason) {
-                AutoScaleReason.IMPLAUSIBLE -> stringResource(R.string.settings_ui_scale_implausible, String.format(java.util.Locale.US, "%.1f", info.impliedDiagonalIn))
-                AutoScaleReason.LIMITED -> stringResource(R.string.settings_ui_scale_limited)
-                else -> null
-            }?.let { Text(it, color = palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp)) }
-        } else {
-            // No further than this screen holds every page (a short side of 290 dp at the least)
-            var value by remember(manualScale, ceiling) { mutableFloatStateOf(manualScale.coerceAtMost(ceiling)) }
-            Text(
-                stringResource(R.string.settings_ui_scale_manual_value, (value * 100).roundToInt(), (info.reportedDpi * value).roundToInt(), windowMode),
-                color = palette.textTertiary,
-                fontSize = 13.sp
-            )
-            HiFiSlider(
-                value = value, onValueChange = { value = it }, onValueChangeFinished = { onManualChange(value) },
-                valueRange = 0.5f..ceiling, steps = ((ceiling - 0.5f) / 0.05f).roundToInt().coerceAtLeast(1) - 1
-            )
-            if (ceiling < SettingsRepository.MAX_UI_SCALE) {
-                Text(
-                    stringResource(R.string.settings_ui_scale_ceiling, (ceiling * 100).roundToInt()),
-                    color = palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
-        // The car screen fits itself to the screen whatever the scale: said here, where the scale is looked for
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.settings_ui_scale_car_note), color = palette.textTertiary, fontSize = 13.sp, lineHeight = 18.sp)
-    }
-}

@@ -42,7 +42,7 @@ class WithoutAConnectionTest {
     @Test
     fun anAlbumDownloadedButNotLikedPlaysToo() = runBlocking {
         savedWave("w1")
-        world.collections.save(OfflineCollection(OfflineCollection.albumKey("7"), "Альбом", tracks = listOf(world.track("a1"))))
+        world.collections.save(OfflineCollection("album:7", "Альбом", tracks = listOf(world.track("a1"))))
         world.putOnDevice("a1")
 
         val app = world.startApp()

@@ -48,8 +48,6 @@ data class ReserveEntry(
 
 /** What to throw out and what to play from the road reserve. Pure; unit-tested. */
 object ReservePolicy {
-    /** A track at 192 kbit/s; a reserve size in the settings is explained in these. */
-    const val AVERAGE_TRACK_BYTES = 5L * 1024 * 1024
 
     /**
      * What to remove so that [incomingBytes] fit into [limitBytes]: what was played long ago first, then

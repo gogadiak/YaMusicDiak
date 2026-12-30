@@ -8,7 +8,6 @@ import com.korenskoy.yandexmusic.presentation.main.components.EqualizerActions
 import com.korenskoy.yandexmusic.data.player.AppEqualizer
 import com.korenskoy.yandexmusic.data.player.PlaybackEnvironment
 import com.korenskoy.yandexmusic.domain.model.CarLayout
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.util.Log
 import android.app.Activity
@@ -27,7 +26,6 @@ import com.korenskoy.yandexmusic.data.player.SystemEqualizer
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.data.download.DownloadScheduler
 import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.player.PlaybackController
@@ -36,7 +34,6 @@ import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
 import com.korenskoy.yandexmusic.domain.model.StartMusic
-import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.domain.model.ThemePolicy
 import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
 import com.korenskoy.yandexmusic.domain.repository.SettingsRepository
@@ -67,7 +64,6 @@ class SettingsViewModel @Inject constructor(
     private val journal: PlaybackJournal,
     private val libraryRepository: LibraryRepository,
     private val autoDownloadBaseline: AutoDownloadBaseline,
-    private val censorBypass: CensorBypassRepository,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -82,26 +78,18 @@ class SettingsViewModel @Inject constructor(
         val ai: Boolean = false,
         val appEqualizer: AppEqualizer.State = AppEqualizer.State(),
         val autoStart: Boolean = false,
-        val pauseOnHuSleep: Boolean = true,
-        val censorEnabled: Boolean = true,
-        val censorTrackCount: Int = 0,
-        val censorRefreshing: Boolean = false
+        val pauseOnHuSleep: Boolean = true
     )
 
     /** Whether an equalizer is on the device; asked again each time the sound settings open. */
     private val equalizerFound = MutableStateFlow<SystemEqualizer.Target?>(null)
-    private val censorRefreshing = MutableStateFlow(false)
     private data class SafeInsets(val left: Int = 0, val right: Int = 0, val top: Int = 0, val bottom: Int = 0)
     private data class Look(
-        val startPage: StartPage,
-        val expand: Boolean,
-        val swipe: Boolean,
         val left: Boolean,
         val clock: Boolean,
-        val under: CarUnderCover = CarUnderCover.QUEUE,
-        val mini: MiniOnWave = MiniOnWave.LANDSCAPE,
-        val carLayout: CarLayout = CarLayout.AUTO,
-        val safeInsets: SafeInsets = SafeInsets()
+        val under: CarUnderCover,
+        val carLayout: CarLayout,
+        val safeInsets: SafeInsets
     )
     private data class ThemePref(
         val mode: AppThemeMode = AppThemeMode.DARK,
@@ -111,11 +99,9 @@ class SettingsViewModel @Inject constructor(
         val fullscreen: Boolean = false
     )
     private data class Scale(
-        val auto: Boolean,
-        val manual: Float,
         val animations: AnimationMode,
-        val autoCheckUpdates: Boolean = SettingsRepository.DEFAULT_AUTO_CHECK_UPDATES,
-        val theme: ThemePref = ThemePref()
+        val autoCheckUpdates: Boolean,
+        val theme: ThemePref
     )
     private data class Library(
         val reserveMb: Int,
@@ -126,26 +112,14 @@ class SettingsViewModel @Inject constructor(
         val journal: PlaybackJournal.Snapshot = PlaybackJournal.Snapshot()
     )
 
-    private val censorUi: Flow<Triple<Boolean, Int, Boolean>> = combine(
-        settings.censorBypassEnabled,
-        censorBypass.trackCount,
-        censorRefreshing,
-        ::Triple
-    )
-
     private val sound: Flow<Sound> = combine(
-        combine(
-            combine(soundMode.compatible, settings.crossfadeSeconds, settings.normalizeVolume, ::Triple),
-            combine(settings.startMusic, settings.bluetoothAutoplay, settings.skipExplicit, ::Triple),
-            equalizerFound,
-            combine(settings.skipAi, settings.autoStartWithDevice, settings.pauseOnHeadUnitSleep, ::Triple),
-            appEqualizer.state
-        ) { (compatible, crossfade, normalize), (start, bluetooth, explicit), eq, (ai, autoStart, pauseSleep), appEq ->
-            Sound(compatible, crossfade, normalize, start, bluetooth, explicit, eq, ai, appEq, autoStart, pauseSleep)
-        },
-        censorUi
-    ) { s, (censorEnabled, censorCount, refreshing) ->
-        s.copy(censorEnabled = censorEnabled, censorTrackCount = censorCount, censorRefreshing = refreshing)
+        combine(soundMode.compatible, settings.crossfadeSeconds, settings.normalizeVolume, ::Triple),
+        combine(settings.startMusic, settings.bluetoothAutoplay, settings.skipExplicit, ::Triple),
+        equalizerFound,
+        combine(settings.skipAi, settings.autoStartWithDevice, settings.pauseOnHeadUnitSleep, ::Triple),
+        appEqualizer.state
+    ) { (compatible, crossfade, normalize), (start, bluetooth, explicit), eq, (ai, autoStart, pauseSleep), appEq ->
+        Sound(compatible, crossfade, normalize, start, bluetooth, explicit, eq, ai, appEq, autoStart, pauseSleep)
     }
 
     private val safeInsetsFlow: Flow<SafeInsets> = combine(
@@ -157,12 +131,13 @@ class SettingsViewModel @Inject constructor(
     )
 
     private val look: Flow<Look> = combine(
-        combine(settings.startPage, settings.expandPlayerOnPlay, settings.swipeToCloseMiniPlayer, settings.steeringWheelOnLeft, settings.carClock, ::Look),
+        settings.steeringWheelOnLeft,
+        settings.carClock,
         settings.carUnderCover,
-        settings.miniOnWave,
         settings.carLayout,
-        safeInsetsFlow
-    ) { look, under, mini, carLayout, safe -> look.copy(under = under, mini = mini, carLayout = carLayout, safeInsets = safe) }
+        safeInsetsFlow,
+        ::Look
+    )
 
     private val themePref: Flow<ThemePref> = combine(
         settings.themeMode,
@@ -174,8 +149,6 @@ class SettingsViewModel @Inject constructor(
     )
 
     private val scale: Flow<Scale> = combine(
-        settings.uiScaleAuto,
-        settings.uiScaleManual,
         settings.animationMode,
         settings.autoCheckUpdates,
         themePref,
@@ -209,16 +182,10 @@ class SettingsViewModel @Inject constructor(
             cacheSizeBytes = lib.cacheBytes,
             smoothPlayback = lib.smooth,
             journal = lib.journal,
-            startPage = l.startPage,
-            expandPlayerOnPlay = l.expand,
-            swipeToCloseMiniPlayer = l.swipe,
             steeringWheelOnLeft = l.left,
             carClock = l.clock,
             carUnderCover = l.under,
-            miniOnWave = l.mini,
             carLayout = l.carLayout,
-            uiScaleAuto = sc.auto,
-            uiScaleManual = sc.manual,
             animationMode = sc.animations,
             autoCheckUpdates = sc.autoCheckUpdates,
             themeMode = sc.theme.mode,
@@ -227,9 +194,6 @@ class SettingsViewModel @Inject constructor(
             themeDarkMinutes = sc.theme.darkMinutes,
             fullscreenMode = sc.theme.fullscreen,
             pauseOnHeadUnitSleep = s.pauseOnHuSleep,
-            censorBypassEnabled = s.censorEnabled,
-            censorBypassTrackCount = s.censorTrackCount,
-            censorBypassRefreshing = s.censorRefreshing,
             safeInsetLeftDp = l.safeInsets.left,
             safeInsetRightDp = l.safeInsets.right,
             safeInsetTopDp = l.safeInsets.top,
@@ -376,16 +340,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { downloadScheduler.upgradeDownloadedQuality() }
     }
 
-    fun setStartPage(value: StartPage) = save { setStartPage(value) }
-    fun setExpandPlayer(enabled: Boolean) = save { setExpandPlayerOnPlay(enabled) }
-    fun setSwipeToClose(enabled: Boolean) = save { setSwipeToCloseMiniPlayer(enabled) }
     fun setSteeringWheelOnLeft(onLeft: Boolean) = save { setSteeringWheelOnLeft(onLeft) }
     fun setCarClock(enabled: Boolean) = save { setCarClock(enabled) }
     fun setCarUnderCover(value: CarUnderCover) = save { setCarUnderCover(value) }
-    fun setMiniOnWave(value: MiniOnWave) = save { setMiniOnWave(value) }
     fun setCarLayout(value: CarLayout) = save { setCarLayout(value) }
-    fun setUiScaleAuto(enabled: Boolean) = save { setUiScaleAuto(enabled) }
-    fun setUiScaleManual(scale: Float) = save { setUiScaleManual(scale) }
     fun setAnimationMode(value: AnimationMode) = save { setAnimationMode(value) }
     fun setAutoCheckUpdates(enabled: Boolean) = save { setAutoCheckUpdates(enabled) }
     fun setThemeMode(mode: AppThemeMode) = save { setThemeMode(mode) }
@@ -394,19 +352,6 @@ class SettingsViewModel @Inject constructor(
     fun setThemeDarkMinutes(minutes: Int) = save { setThemeDarkMinutes(minutes) }
     fun setFullscreenMode(enabled: Boolean) = save { setFullscreenMode(enabled) }
     fun setPauseOnHeadUnitSleep(enabled: Boolean) = save { setPauseOnHeadUnitSleep(enabled) }
-    fun setCensorBypassEnabled(enabled: Boolean) = save { setCensorBypassEnabled(enabled) }
-
-    fun refreshCensorBypass() {
-        if (censorRefreshing.value) return
-        viewModelScope.launch {
-            censorRefreshing.value = true
-            try {
-                censorBypass.refreshNow()
-            } finally {
-                censorRefreshing.value = false
-            }
-        }
-    }
 
     fun setSafeInsets(left: Int, right: Int, top: Int, bottom: Int) = save {
         setSafeInsetLeftDp(left)

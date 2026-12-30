@@ -65,8 +65,8 @@ class GitHubUpdateManager @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-    // GitHub repository endpoint
-    private val repoOwner = "gogadiak"  // DiakMusic: own builds only, never the upstream author's
+    // DiakMusic: own builds only, never the upstream author's
+    private val repoOwner = "gogadiak"
     private val repoName = "YaMusicDiak"
     private val releasesApiUrl = "https://api.github.com/repos/$repoOwner/$repoName/releases/latest"
 

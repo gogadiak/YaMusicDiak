@@ -1,9 +1,6 @@
 package com.korenskoy.yandexmusic.presentation
 
 import android.app.Application
-import com.korenskoy.yandexmusic.data.player.PlayRequests
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,21 +21,6 @@ class PlayerExpansionAndStartupTest {
     }
 
     @Test
-    fun `process restart yields distinct processNonce so id 1 is never dropped`() {
-        val firstProcess = PlayRequests()
-        firstProcess.userStarted()
-        val firstStart = firstProcess.starts.value!!
-
-        val secondProcess = PlayRequests()
-        secondProcess.userStarted()
-        val secondStart = secondProcess.starts.value!!
-
-        assertEquals(1L, firstStart.id)
-        assertEquals(1L, secondStart.id)
-        assertNotEquals(firstStart.processNonce, secondStart.processNonce)
-    }
-
-    @Test
     fun `car auto-wave waits for restored session so saved radio is not overwritten`() {
         val playbackController = mainSource("com/korenskoy/yandexmusic/data/player/PlaybackController.kt")
         val carScreen = mainSource("com/korenskoy/yandexmusic/presentation/car/CarScreen.kt")
@@ -51,5 +33,4 @@ class PlayerExpansionAndStartupTest {
         assertTrue(carScreen.contains("if (sessionRestored && !isPlaying && currentTrack == null) onPlayMyVibe()"))
         assertTrue(mainTabs.contains("sessionRestored = sessionRestored"))
     }
-
 }

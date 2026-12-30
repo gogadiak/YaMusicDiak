@@ -10,14 +10,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import com.korenskoy.yandexmusic.presentation.main.components.RemoveOfflineDialog
-import com.korenskoy.yandexmusic.presentation.main.components.OfflineCaption
-import com.korenskoy.yandexmusic.presentation.main.components.OfflineButton
-import com.korenskoy.yandexmusic.data.download.OfflineState
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiWideHeader
 import androidx.compose.ui.platform.LocalContext
 import coil3.request.ImageRequest
@@ -47,7 +41,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -70,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -97,8 +89,6 @@ class CatalogActions(
     val onOpenAlbum: (id: String, title: String) -> Unit,
     val onPlay: (tracks: List<TrackDetailsDto>, trackId: String?, shuffle: Boolean) -> Unit,
     val onToggleLike: (TrackDetailsDto) -> Unit,
-    val onDownloadAlbum: (AlbumDto) -> Unit = {},
-    val onRemoveAlbum: (albumId: String) -> Unit = {},
     /** The heart: the album into the collection or out of it (the same as in the official app). */
     val onToggleAlbumLike: (AlbumDto) -> Unit = {}
 )
@@ -113,7 +103,7 @@ fun CatalogPageScreen(
     contentBottom: Dp,
     actions: CatalogActions,
     downloadedTrackIds: Set<String> = emptySet(),
-    offline: OfflineState = OfflineState.None,
+    downloadingTrackIds: Set<String> = emptySet(),
     albumLiked: Boolean = false
 ) {
     val back = rememberPredictiveBack(enabled = true, onBack = actions.onBack)
@@ -121,25 +111,9 @@ fun CatalogPageScreen(
     val tracks = state.artist?.popularTracks ?: state.album?.tracks.orEmpty()
     val appearance = rememberAppearance(state.page)
     val album = state.album
-    var askRemoveDownload by remember { mutableStateOf(false) }
-    if (askRemoveDownload && album != null) {
-        RemoveOfflineDialog(
-            title = album.title.orEmpty(),
-            onConfirm = { album.idString?.let(actions.onRemoveAlbum); askRemoveDownload = false },
-            onDismiss = { askRemoveDownload = false }
-        )
-    }
-    // An album is kept on the device like a playlist; an artist's page has nothing to keep
-    val offlineButton: @Composable () -> Unit = {
-        if (album != null && tracks.isNotEmpty()) {
-            AlbumHeart(albumLiked) { actions.onToggleAlbumLike(album) }
-            OfflineButton(
-                offline,
-                onDownload = { actions.onDownloadAlbum(album) },
-                onStop = { album.idString?.let(actions.onRemoveAlbum) },
-                onAskRemove = { askRemoveDownload = true }
-            )
-        }
+    // An artist's page has nothing for the collection
+    val albumHeart: @Composable () -> Unit = {
+        if (album != null && tracks.isNotEmpty()) AlbumHeart(albumLiked) { actions.onToggleAlbumLike(album) }
     }
     val isLandscape = com.korenskoy.yandexmusic.utils.isLandscapeWindow()
     val palette = HiFi.palette
@@ -173,7 +147,7 @@ fun CatalogPageScreen(
                             size = size
                         )
                     },
-                    details = { state.album?.let { album -> AlbumSubtitle(album, actions); OfflineCaption(offline) } },
+                    details = { state.album?.let { album -> AlbumSubtitle(album, actions) } },
                     actions = {
                         if (tracks.isNotEmpty()) {
                             PlayButton(Icons.Default.PlayArrow, stringResource(R.string.cd_slushat), primary = true, Modifier.weight(1f)) {
@@ -187,9 +161,7 @@ fun CatalogPageScreen(
                     trailing = {
                         if (album != null && tracks.isNotEmpty()) {
                             Spacer(Modifier.width(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                offlineButton()
-                            }
+                            albumHeart()
                         }
                     }
                 )
@@ -207,9 +179,7 @@ fun CatalogPageScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(22.dp))
                     }
                     Spacer(Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        offlineButton()
-                    }
+                    albumHeart()
                 }
                 Spacer(Modifier.height(12.dp))
                 val isUltraNarrow = com.korenskoy.yandexmusic.utils.currentWindowSizeDp().widthDp < 260
@@ -228,7 +198,7 @@ fun CatalogPageScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        state.album?.let { album -> AlbumSubtitle(album, actions); OfflineCaption(offline) }
+                        state.album?.let { album -> AlbumSubtitle(album, actions) }
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +216,7 @@ fun CatalogPageScreen(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            state.album?.let { album -> AlbumSubtitle(album, actions); OfflineCaption(offline) }
+                            state.album?.let { album -> AlbumSubtitle(album, actions) }
                         }
                     }
                 }
@@ -280,7 +250,7 @@ fun CatalogPageScreen(
                             isPlaying = isPlaying && track.idString == currentTrackId,
                             isLiked = track.idString in likedTrackIds,
                             isDownloaded = track.idString in downloadedTrackIds,
-                            isDownloading = (offline as? OfflineState.Downloading)?.currentTrackId == track.idString,
+                            isDownloading = track.idString in downloadingTrackIds,
                             onToggleLike = { actions.onToggleLike(track) },
                             onClick = { actions.onPlay(tracks, track.idString, false) }
                         )

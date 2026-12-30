@@ -82,6 +82,6 @@ class StreamVariantsTest {
     @Test
     fun linkPathNamesTheCodec() {
         assertTrue(Md5Helper.generateStreamUrl("h.example", "/p/1", "ts", "s", "aac").startsWith("https://h.example/get-aac/"))
-        assertTrue(Md5Helper.generateMp3Url("h.example", "/p/1", "ts", "s").startsWith("https://h.example/get-mp3/"))
+        assertTrue(Md5Helper.generateStreamUrl("h.example", "/p/1", "ts", "s", "mp3").startsWith("https://h.example/get-mp3/"))
     }
 }

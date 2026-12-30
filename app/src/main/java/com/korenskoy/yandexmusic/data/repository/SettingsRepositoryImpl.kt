@@ -1,9 +1,7 @@
 package com.korenskoy.yandexmusic.data.repository
 
 import com.korenskoy.yandexmusic.domain.model.CarLayout
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
-import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.domain.model.StartMusic
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
@@ -15,7 +13,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import com.korenskoy.yandexmusic.domain.repository.SettingsRepository
@@ -29,14 +26,9 @@ class SettingsRepositoryImpl @Inject constructor(
     private val context: Context
 ) : SettingsRepository {
 
-    private val DARK_THEME_KEY = booleanPreferencesKey("dark_theme")
     private val AUTO_DOWNLOAD_KEY = booleanPreferencesKey("auto_download_liked")
     private val ROAD_RESERVE_MB_KEY = androidx.datastore.preferences.core.intPreferencesKey("road_reserve_mb")
     private val CROSSFADE_SECONDS_KEY = androidx.datastore.preferences.core.intPreferencesKey("crossfade_seconds")
-
-    override val isDarkTheme: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[DARK_THEME_KEY] ?: true
-    }
 
     override val roadReserveMb: Flow<Int> = context.dataStore.data.map { prefs ->
         prefs[ROAD_RESERVE_MB_KEY] ?: SettingsRepository.DEFAULT_ROAD_RESERVE_MB
@@ -59,27 +51,6 @@ class SettingsRepositoryImpl @Inject constructor(
         context.dataStore.edit { prefs -> prefs[STEERING_WHEEL_ON_LEFT_KEY] = onLeft }
     }
 
-    private val UI_SCALE_AUTO_KEY = booleanPreferencesKey("ui_scale_auto")
-    override val uiScaleAuto: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[UI_SCALE_AUTO_KEY] ?: SettingsRepository.DEFAULT_UI_SCALE_AUTO
-    }
-
-    override suspend fun setUiScaleAuto(enabled: Boolean) {
-        context.dataStore.edit { prefs -> prefs[UI_SCALE_AUTO_KEY] = enabled }
-    }
-
-    private val UI_SCALE_MANUAL_KEY = floatPreferencesKey("ui_scale_manual")
-    override val uiScaleManual: Flow<Float> = context.dataStore.data.map { prefs ->
-        (prefs[UI_SCALE_MANUAL_KEY] ?: SettingsRepository.DEFAULT_UI_SCALE)
-            .coerceIn(SettingsRepository.MIN_UI_SCALE, SettingsRepository.MAX_UI_SCALE)
-    }
-
-    override suspend fun setUiScaleManual(scale: Float) {
-        context.dataStore.edit { prefs ->
-            prefs[UI_SCALE_MANUAL_KEY] = scale.coerceIn(SettingsRepository.MIN_UI_SCALE, SettingsRepository.MAX_UI_SCALE)
-        }
-    }
-
     private val SKIPPED_UPDATE_KEY = stringPreferencesKey("skipped_update_version")
     override val skippedUpdateVersion: Flow<String?> = context.dataStore.data.map { prefs -> prefs[SKIPPED_UPDATE_KEY] }
 
@@ -92,12 +63,6 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setCrossfadeSeconds(seconds: Int) {
         context.dataStore.edit { prefs ->
             prefs[CROSSFADE_SECONDS_KEY] = seconds.coerceIn(0, SettingsRepository.MAX_CROSSFADE_SECONDS)
-        }
-    }
-
-    override suspend fun setDarkTheme(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[DARK_THEME_KEY] = enabled
         }
     }
 
@@ -135,24 +100,6 @@ class SettingsRepositoryImpl @Inject constructor(
     override val startMusic = startMusicPref.first
     override suspend fun setStartMusic(value: StartMusic) = startMusicPref.second(value)
 
-    private val startPagePref = choice("start_page", StartPage.WAVE)
-    override val startPage = startPagePref.first
-    override suspend fun setStartPage(value: StartPage) = startPagePref.second(value)
-
-    private val LAST_TAB_KEY = stringPreferencesKey("last_tab")
-    override val lastTab: Flow<String?> = context.dataStore.data.map { it[LAST_TAB_KEY] }
-    override suspend fun setLastTab(route: String) {
-        context.dataStore.edit { it[LAST_TAB_KEY] = route }
-    }
-
-    private val expandPlayerPref = bool("expand_player_on_play", false)
-    override val expandPlayerOnPlay = expandPlayerPref.first
-    override suspend fun setExpandPlayerOnPlay(enabled: Boolean) = expandPlayerPref.second(enabled)
-
-    private val swipeToClosePref = bool("swipe_to_close_mini_player", true)
-    override val swipeToCloseMiniPlayer = swipeToClosePref.first
-    override suspend fun setSwipeToCloseMiniPlayer(enabled: Boolean) = swipeToClosePref.second(enabled)
-
     private val carClockPref = bool("car_clock", true)
     override val carClock = carClockPref.first
     override suspend fun setCarClock(enabled: Boolean) = carClockPref.second(enabled)
@@ -168,10 +115,6 @@ class SettingsRepositoryImpl @Inject constructor(
     private val animationPref = choice("animation_mode", AnimationMode.AUTO)
     override val animationMode = animationPref.first
     override suspend fun setAnimationMode(value: AnimationMode) = animationPref.second(value)
-
-    private val miniOnWavePref = choice("mini_on_wave", MiniOnWave.LANDSCAPE)
-    override val miniOnWave = miniOnWavePref.first
-    override suspend fun setMiniOnWave(value: MiniOnWave) = miniOnWavePref.second(value)
 
     private val normalizePref = bool("normalize_volume", false)
     override val normalizeVolume = normalizePref.first
@@ -242,10 +185,6 @@ class SettingsRepositoryImpl @Inject constructor(
     private val shufflePinnedPref = bool("shuffle_pinned", false)
     override val shufflePinned = shufflePinnedPref.first
     override suspend fun setShufflePinned(enabled: Boolean) = shufflePinnedPref.second(enabled)
-
-    private val censorBypassPref = bool("censor_bypass_enabled", false)
-    override val censorBypassEnabled = censorBypassPref.first
-    override suspend fun setCensorBypassEnabled(enabled: Boolean) = censorBypassPref.second(enabled)
 
     private val safeLeftPref = intPref("safe_inset_left_dp", 0, 0, SettingsRepository.MAX_SAFE_INSET_DP)
     override val safeInsetLeftDp = safeLeftPref.first

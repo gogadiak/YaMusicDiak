@@ -9,11 +9,8 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import com.korenskoy.yandexmusic.data.download.OfflineState
-import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.systemBars
 import kotlinx.coroutines.launch
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
@@ -28,31 +25,21 @@ import androidx.compose.foundation.layout.WindowInsets
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.utils.CoverSize
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.korenskoy.yandexmusic.presentation.hifi.LocalAiMarks
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -97,13 +83,10 @@ import kotlinx.coroutines.flow.merge
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
-    onNavigateToAuth: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") openPlayerSignal: Int = 0,
     /** This opening of the app (MainActivity): the music on launch is started once for it. */
     launch: Long = 0L,
     accountVm: AccountViewModel = hiltViewModel(),
     searchVm: SearchViewModel = hiltViewModel(),
-    playlistsVm: PlaylistsViewModel = hiltViewModel(),
     radioVm: RadioViewModel = hiltViewModel(),
     updateVm: UpdateViewModel = hiltViewModel(),
     catalogVm: CatalogViewModel = hiltViewModel(),
@@ -135,10 +118,8 @@ fun MainScreen(
     val animationMode by viewModel.animationMode.collectAsStateWithLifecycle()
     var showCrashLog by remember { mutableStateOf(false) }
     var shareTrack by remember { mutableStateOf<TrackDetailsDto?>(null) }
-    var trackMenu by remember { mutableStateOf<TrackMenuRequest?>(null) }
-    val trackMenuLauncher = remember {
-        TrackMenuLauncher { track, playlist -> trackMenu = TrackMenuRequest(track, playlist, pickPlaylist = false) }
-    }
+    var trackMenu by remember { mutableStateOf<TrackDetailsDto?>(null) }
+    val trackMenuLauncher = remember { TrackMenuLauncher { trackMenu = it } }
     val catalogActions = remember(catalogVm, viewModel) {
         CatalogActions(
             onBack = { catalogVm.back() },
@@ -147,8 +128,6 @@ fun MainScreen(
             onOpenAlbum = { id, title -> catalogVm.openAlbum(id, title) },
             onPlay = { tracks, trackId, shuffle -> catalogVm.play(tracks, trackId, shuffle) },
             onToggleLike = { viewModel.toggleLike(it) },
-            onDownloadAlbum = { catalogVm.downloadAlbum(it) },
-            onRemoveAlbum = { catalogVm.removeAlbumFromDevice(it) },
             onToggleAlbumLike = { catalogVm.toggleAlbumLike(it) }
         )
     }
@@ -232,11 +211,8 @@ fun MainScreen(
                         HiFiBackdrop(coverUrl = coverForTint)
                         AppScale(windowDensity()) {
                             Box(Modifier.fillMaxSize().windowInsetsPadding(sideInsets)) {
-                                val albumId = (catalogTop.page as? CatalogPage.Album)?.id
-                                val albumOffline by remember(albumId) {
-                                    albumId?.let(catalogVm::offlineState) ?: kotlinx.coroutines.flow.flowOf(OfflineState.None)
-                                }.collectAsStateWithLifecycle(OfflineState.None)
                                 val downloadedIds by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
+                                val downloadingIds by viewModel.downloadingTrackIds.collectAsStateWithLifecycle()
                                 CatalogPageScreen(
                                     state = catalogTop,
                                     currentTrackId = now.trackId,
@@ -245,7 +221,7 @@ fun MainScreen(
                                     contentBottom = 24.dp,
                                     actions = catalogActions,
                                     downloadedTrackIds = downloadedIds,
-                                    offline = albumOffline,
+                                    downloadingTrackIds = downloadingIds,
                                     albumLiked = catalogTop.album?.idString?.let { it in likedAlbumIds } == true
                                 )
                             }
@@ -257,8 +233,6 @@ fun MainScreen(
                         onExit = { activity?.moveTaskToBack(true) },
                         accountVm = accountVm, updateVm = updateVm, crashVm = crashVm,
                         onOpenCrashLog = { showCrashLog = true },
-                        onAddAccount = onNavigateToAuth,
-                        playlistsVm = playlistsVm,
                         searchVm = searchVm,
                         catalogVm = catalogVm,
                         onShare = { shareTrack = it }
@@ -266,7 +240,7 @@ fun MainScreen(
                 }
             }
 
-            // Playback and playlist errors ("no connection", "station unavailable"), above the sources
+            // Playback errors ("no connection", "station unavailable"), above the sources
             val lifecycleOwner = LocalLifecycleOwner.current
             val resources = LocalResources.current
             LaunchedEffect(lifecycleOwner) {
@@ -274,7 +248,6 @@ fun MainScreen(
                 lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     merge(
                         viewModel.playbackMessages,
-                        playlistsVm.messages,
                         catalogVm.messages.map { resources.getString(it) },
                         viewModel.trackMessages.map { it.text(resources) }
                     ).collect { snackbar.showSnackbar(it) }
@@ -301,11 +274,10 @@ fun MainScreen(
 
             if (showCrashLog) CrashLogHost(crashVm) { showCrashLog = false }
             shareTrack?.let { target -> com.korenskoy.yandexmusic.presentation.player.ShareTrackDialog(target) { shareTrack = null } }
-            trackMenu?.let { request ->
+            trackMenu?.let { track ->
                 TrackMenuHost(
-                    request, viewModel, playlistsVm, catalogVm, likedTrackIds, snackbar,
+                    track, viewModel, catalogVm, likedTrackIds, snackbar,
                     onDismiss = { trackMenu = null },
-                    onLeavePlayer = { },
                     onShare = { shareTrack = it }
                 )
             }

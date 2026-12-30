@@ -2,7 +2,6 @@ package com.korenskoy.yandexmusic.data.account
 
 import com.korenskoy.yandexmusic.data.download.AutoDownloadBaseline
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import com.korenskoy.yandexmusic.data.download.OfflineSync
 import kotlinx.coroutines.CancellationException
 import android.util.Log
 import com.korenskoy.yandexmusic.data.cache.PlaylistCacheManager
@@ -11,7 +10,6 @@ import com.korenskoy.yandexmusic.data.network.TrackDownloadManager
 import com.korenskoy.yandexmusic.data.network.YandexMusicApi
 import com.korenskoy.yandexmusic.data.player.PlaybackController
 import com.korenskoy.yandexmusic.data.repository.LibraryRepository
-import com.korenskoy.yandexmusic.data.repository.UserPlaylistsRepository
 import com.korenskoy.yandexmusic.data.repository.LikedAlbumsRepository
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.player.LinkState
@@ -31,8 +29,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The signed-in session: syncing the user's data, and switching or leaving accounts. Everything that
- * is per user (likes, playlists, wave queue, history, caches) is reset here, in one place, so the
+ * The signed-in session: syncing the user's data, and signing out. Everything that
+ * is per user (likes, wave queue, history, caches) is reset here, in one place, so the
  * screens only ask for an action.
  */
 @Singleton
@@ -42,14 +40,12 @@ class AccountSessionManager @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val playbackController: PlaybackController,
     private val libraryRepository: LibraryRepository,
-    private val playlistsRepository: UserPlaylistsRepository,
     private val albumsRepository: LikedAlbumsRepository,
     private val networkMonitor: NetworkMonitor,
     private val cacheManager: PlaylistCacheManager,
     private val downloadManager: TrackDownloadManager,
     private val downloadScheduler: DownloadScheduler,
     private val offline: OfflineDownloads,
-    private val offlineSync: OfflineSync,
     private val autoDownloadBaseline: AutoDownloadBaseline,
     private val httpClient: dagger.Lazy<okhttp3.OkHttpClient>
 ) {
@@ -63,17 +59,15 @@ class AccountSessionManager @Inject constructor(
         scope.launch { action() }
     }
 
-    /** Cached library and playlists, shown before any network. */
+    /** The cached library, shown before any network. */
     suspend fun loadCached() {
         libraryRepository.loadCached()
-        playlistsRepository.loadCached()
         albumsRepository.loadCached()
     }
 
-    /** Likes, charts, playlists and the My Wave queue. Concurrent calls join the requests already running. */
+    /** Likes, albums and the My Wave queue. Concurrent calls join the requests already running. */
     fun syncAll() {
         scope.launch { refreshAccountStatus() }
-        scope.launch { libraryRepository.refreshCharts() }
         syncLibraryNow()
         playbackController.primeWave()
     }
@@ -82,9 +76,8 @@ class AccountSessionManager @Inject constructor(
     private var librarySyncedAt: Long? = null
 
     /**
-     * Likes, playlists (own and saved) and albums from the server, all at once; kept playlists follow.
-     * A sync already running is joined, never doubled. Each list is light: likes and albums ask for ids
-     * first and fetch more only when something changed, a playlist's tracks only for a new revision.
+     * Likes and albums from the server, both at once. A sync already running is joined, never doubled. Each list is
+     * light: it asks for ids first and fetches more only when something changed.
      */
     fun syncLibraryNow(): Job {
         libraryJob?.takeIf { it.isActive }?.let { return it }
@@ -93,14 +86,6 @@ class AccountSessionManager @Inject constructor(
             coroutineScope {
                 launch { syncLikes() }
                 launch { albumsRepository.loadCached(); albumsRepository.refresh() }
-                launch {
-                    playlistsRepository.loadCached()
-                    // First what was added without a connection, so the refreshed list already has it
-                    playlistsRepository.flushPendingAdds()
-                    playlistsRepository.refresh()
-                    // Kept playlists follow what changed on the server
-                    offlineSync.refreshAll()
-                }
             }
         }.also { libraryJob = it }
     }
@@ -177,58 +162,20 @@ class AccountSessionManager @Inject constructor(
         refreshAccountStatus()
     }
 
-    suspend fun switchAccount(uid: String) {
-        playbackController.stopAndClear()
-        if (!authRepository.switchAccount(uid)) return
-        // Wave queue, listening history, likes and playlists are per user
-        playbackController.resetForAccount(authRepository.getActiveAccount()?.folderName ?: "default")
-        resetUserData()
-        libraryRepository.loadCached()
-        syncAll()
-    }
-
-    /** Signs out of the active account (its cache goes too) and moves to the next saved one, if any. */
+    /** Signs out: the account's caches go too. */
     suspend fun logoutCurrent() {
-        val current = authRepository.getActiveAccount()
-        playbackController.resetForAccount(null)
-        withContext(Dispatchers.IO) { cacheManager.clearUserCache(current?.folderName ?: "default") }
-        current?.uid?.let { authRepository.removeAccount(it) }
-
-        val next = authRepository.getActiveAccount()
-        if (next != null) switchAccount(next.uid) else resetUserData()
-    }
-
-    suspend fun logoutAll() {
-        playbackController.resetForAccount(null)
-        withContext(Dispatchers.IO) { cacheManager.clearAllUserCaches() }
-        authRepository.clearAllAccounts()
+        playbackController.resetForSignOut()
+        withContext(Dispatchers.IO) { cacheManager.clearUserCache(activeFolder) }
+        authRepository.clearToken()
         resetUserData()
     }
 
-    suspend fun removeAccount(uid: String) {
-        val target = authRepository.getAllAccounts().firstOrNull { it.uid == uid }
-        if (target != null) withContext(Dispatchers.IO) { cacheManager.clearUserCache(target.folderName) }
-        if (authRepository.getActiveAccount()?.uid == uid) logoutCurrent() else authRepository.removeAccount(uid)
-    }
-
-    /**
-     * Drops the active user's cached lists and downloaded tracks (kept playlists included) no other saved
-     * account has liked, then reloads.
-     */
+    /** «Очистить»: the cached lists and every file downloaded go, then the likes are read again. */
     suspend fun clearMusicCache() {
-        withContext(Dispatchers.IO) {
-            val activeUid = authRepository.getActiveAccount()?.uid
-            cacheManager.clearUserCache(activeFolder)
-            val protectedTrackIds = authRepository.getAllAccounts()
-                .filter { it.uid != activeUid }
-                .flatMapTo(mutableSetOf()) { other -> cacheManager.loadLikedTracks(other.folderName).map { it.idString } }
-            val kept = offline.keptTrackIds()
-            offline.forgetAll()
-            (libraryRepository.likedTracks.value.map { it.idString } + kept)
-                .distinct()
-                .filterNot { it in protectedTrackIds }
-                .forEach { downloadManager.removeTrack(it) }
-        }
+        downloadScheduler.stopDownloadingAll()
+        cacheManager.clearUserCache(activeFolder)
+        offline.forgetAll()
+        downloadManager.clearMusicCache()
         reloadAfterCacheClear()
     }
 
@@ -244,8 +191,6 @@ class AccountSessionManager @Inject constructor(
             runCatching { httpClient.get().cache?.evictAll() }.onFailure { Log.w(TAG, "Network cache not cleared", it) }
         }
         libraryRepository.resetForAccountChange()
-        // Also closes an opened playlist: it is no longer in the list
-        playlistsRepository.resetForAccountChange()
         albumsRepository.resetForAccountChange()
         // "Only the new likes" counts from the likes of this account: another account's whole collection is not new
         autoDownloadBaseline.clear()

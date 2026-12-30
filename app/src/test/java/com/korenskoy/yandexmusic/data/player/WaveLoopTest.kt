@@ -4,7 +4,6 @@ import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,13 +14,6 @@ import org.junit.Test
 class WaveLoopTest {
 
     private fun track(id: String) = TrackDetailsDto(id = JsonPrimitive(id), title = "T$id")
-
-    @Test
-    fun aWaveWhoseTracksWereAllHeardHasNoNextNotItsFirstAgain() {
-        val wave = listOf(track("1"), track("2"), track("3"))
-        assertNull("all heard: nothing, not «1» again", WaveQueue.firstUnheard(wave) { true })
-        assertEquals("2", WaveQueue.firstUnheard(wave) { it == "1" }?.idString)
-    }
 
     @Test
     fun theEndOfTheQueueWithNothingNewIsStuckNotTheFirstTrack() {

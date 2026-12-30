@@ -11,12 +11,13 @@ import com.korenskoy.yandexmusic.data.ai.AiMarks
 import com.korenskoy.yandexmusic.data.cache.PlaybackSnapshot
 import com.korenskoy.yandexmusic.data.cache.PlaybackStateStore
 import com.korenskoy.yandexmusic.data.cache.PlaylistCacheManager
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.data.download.AutoDownloadBaseline
 import com.korenskoy.yandexmusic.data.download.DownloadScheduler
 import com.korenskoy.yandexmusic.data.download.OfflineCollections
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import com.korenskoy.yandexmusic.data.download.OfflineSync
+import com.korenskoy.yandexmusic.data.dto.ChartDto
+import com.korenskoy.yandexmusic.data.dto.ChartInfoResponseDto
+import com.korenskoy.yandexmusic.data.dto.ChartTrackDto
 import com.korenskoy.yandexmusic.data.dto.LibraryTrackDto
 import com.korenskoy.yandexmusic.data.dto.ResponseWrapper
 import com.korenskoy.yandexmusic.data.dto.RotorSequenceItemDto
@@ -32,7 +33,6 @@ import com.korenskoy.yandexmusic.data.repository.LibraryRepository
 import com.korenskoy.yandexmusic.data.repository.LikedAlbumsRepository
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
 import com.korenskoy.yandexmusic.data.repository.SettingsRepositoryImpl
-import com.korenskoy.yandexmusic.data.repository.UserPlaylistsRepository
 import com.korenskoy.yandexmusic.data.reserve.ProtectedCacheWindow
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.data.wave.WaveHistoryStore
@@ -59,6 +59,7 @@ import okhttp3.OkHttpClient
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import java.io.File
+import java.io.IOException
 import java.lang.reflect.Proxy
 
 /**
@@ -91,6 +92,8 @@ internal class PlaybackWorld {
     private var serverLikes: List<String> = emptyList()
     /** What the wave's server offers. */
     var waveOffers: List<TrackDetailsDto> = emptyList()
+    /** The chart as the server has it; none — the server does not answer. */
+    var chart: List<TrackDetailsDto> = emptyList()
 
     fun track(id: String) = TrackDetailsDto(id = JsonPrimitive(id), title = "Track $id")
 
@@ -130,11 +133,10 @@ internal class PlaybackWorld {
     /** The likes as the server has them now, brought to the running [app]. */
     suspend fun syncLikes(app: PlaybackController, onServer: List<String>) {
         serverLikes = onServer
-        val playlists = UserPlaylistsRepository(api, auth, library, cache)
         AccountSessionManager(
-            api, auth, settings(), app, library, playlists, LikedAlbumsRepository(api, auth, library, cache), monitor, cache,
+            api, auth, settings(), app, library, LikedAlbumsRepository(api, auth, library, cache), monitor, cache,
             TrackDownloadManager(context, OkHttpClient()), DownloadScheduler(context, monitor), offline,
-            OfflineSync(offline, collections, playlists), AutoDownloadBaseline(context), { OkHttpClient() }
+            AutoDownloadBaseline(context), { OkHttpClient() }
         ).syncLikes()
     }
 
@@ -154,7 +156,7 @@ internal class PlaybackWorld {
         val soundMode = SoundMode(flowOf(false), {}, { true })
         monitor = NetworkMonitor(context)
         library = LibraryRepository(api, auth, cache)
-        offline = OfflineDownloads(context, collections, downloads, library, settings(), AutoDownloadBaseline(context))
+        offline = OfflineDownloads(collections, downloads, library)
         return PlaybackController(
             context = context,
             api = api,
@@ -170,7 +172,6 @@ internal class PlaybackWorld {
             reserve = RoadReserve(context, client, json),
             journal = PlaybackJournal(now = { 10_000L }),
             aiMarks = AiMarks({ AiMarks.Answer.None }, null),
-            censorBypass = CensorBypassRepository(),
             audioFocusBridge = AudioFocusBridge(context),
             waveTuningStore = WaveTuningStore(context),
             waveHistoryStore = WaveHistoryStore(context),
@@ -195,6 +196,11 @@ internal class PlaybackWorld {
 
         override suspend fun getLikedTracks(userId: String, richTracks: Boolean) =
             ResponseWrapper(result = TracksResponseDto(directTracks = serverLikes.map { LibraryTrackDto(id = JsonPrimitive(it)) }))
+
+        override suspend fun getChart(): ResponseWrapper<ChartInfoResponseDto> {
+            if (chart.isEmpty()) throw IOException("no answer")
+            return ResponseWrapper(result = ChartInfoResponseDto(ChartDto(chart.map(::ChartTrackDto))))
+        }
 
         override suspend fun createRotorSession(body: RotorSessionNewRequest): ResponseWrapper<RotorSessionResponseDto> =
             ResponseWrapper(
@@ -287,19 +293,11 @@ internal class PlaybackWorld {
 
     private class FakeAuth(account: UserAccount) : AuthRepository {
         override val activeAccount = MutableStateFlow<UserAccount?>(account)
-        override val allAccounts = MutableStateFlow(listOf(account))
-        override val defaultAccountUid = MutableStateFlow<String?>(account.uid)
         override fun getToken(): String? = activeAccount.value?.token
         override fun saveToken(token: String) = Unit
         override fun isAuthorized(): Flow<Boolean> = flowOf(true)
         override fun clearToken() = Unit
         override fun getActiveAccount(): UserAccount? = activeAccount.value
-        override fun getAllAccounts(): List<UserAccount> = allAccounts.value
         override fun saveOrUpdateAccount(account: UserAccount) = Unit
-        override fun switchAccount(uid: String): Boolean = false
-        override fun removeAccount(uid: String): UserAccount? = null
-        override fun clearAllAccounts() = Unit
-        override fun getDefaultAccountUid(): String? = defaultAccountUid.value
-        override fun setDefaultAccountUid(uid: String?) = Unit
     }
 }

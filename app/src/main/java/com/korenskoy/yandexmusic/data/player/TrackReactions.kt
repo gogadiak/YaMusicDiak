@@ -65,7 +65,7 @@ class TrackReactions @Inject constructor(
             if (!ok) return@setLiked
             scope.launch {
                 // A track of a kept playlist or album stays on the device without the like
-                if (!like) offline.removeTrackFromDevice(trackId)
+                if (!like) offline.onLikeTakenBack(trackId)
                 else if (settingsRepository.autoDownloadLikedTracks.first()) downloadScheduler.downloadTrack(trackId)
             }
         }
@@ -79,7 +79,7 @@ class TrackReactions @Inject constructor(
         }
         libraryRepository.dislike(track)
         playbackController.onTrackDisliked(track.idString)
-        scope.launch { offline.removeTrackFromDevice(track.idString) }
+        scope.launch { offline.onLikeTakenBack(track.idString) }
     }
 
     private suspend fun flushPendingReactions() {

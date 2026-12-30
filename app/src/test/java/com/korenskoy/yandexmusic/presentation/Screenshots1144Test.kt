@@ -21,7 +21,6 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.korenskoy.yandexmusic.data.auth.DeviceSignIn
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.player.LinkState
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
 import com.korenskoy.yandexmusic.domain.model.CarLayout
@@ -29,16 +28,12 @@ import com.korenskoy.yandexmusic.domain.model.WaveTuning
 import com.korenskoy.yandexmusic.presentation.auth.CodeFallbackStrip
 import com.korenskoy.yandexmusic.presentation.auth.PhoneSignInScreen
 import com.korenskoy.yandexmusic.presentation.auth.PhoneSignInState
-import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
 import com.korenskoy.yandexmusic.presentation.car.CarScreen
 import com.korenskoy.yandexmusic.presentation.car.LocalCarClock
 import com.korenskoy.yandexmusic.presentation.hifi.ArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.QuickAdd
-import com.korenskoy.yandexmusic.presentation.main.QuickMark
-import com.korenskoy.yandexmusic.presentation.main.QuickNote
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
@@ -134,43 +129,19 @@ class Screenshots1144Test {
     @OptIn(ExperimentalRoborazziApi::class)
     private fun snap(name: String) = captureScreenRoboImage("src/test/screenshots/$name.png", options)
 
-    private val playlists = CarPlaylists(
-        listOf("В дорогу" to 42, "Рок" to 118, "Русское" to 67, "Спокойное" to 23, "Для пробежки" to 31).mapIndexed { i, (name, count) ->
-            UserPlaylistDto(kind = JsonPrimitive(1003 + i), title = name, trackCount = count, revision = 1)
-        },
-        QuickAdd("201", mapOf("1004" to QuickMark.ADDED, "1006" to QuickMark.ALREADY), QuickNote("Добавлено в «Рок»", 0)),
-        onOpen = {}, onAdd = { _, _ -> }, onCreate = { _, _ -> }
-    )
-
-    private fun car(landscape: Boolean = true, playlistsOpen: Boolean = false, layout: CarLayout = CarLayout.AUTO) = show {
+    private fun car(landscape: Boolean = true, layout: CarLayout = CarLayout.AUTO) = show {
         CarScreen(
             currentTrack = tracks[0], isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
-            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-            onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = landscape, progress = { 82_000L }, durationMs = 215_000,
-            upcoming = tracks.drop(1), source = PlaylistSource.VIBE, onOpenSettings = {}, waveTuning = WaveTuning(),
-            playlists = playlists, initialPlaylistsOpen = playlistsOpen, layout = layout
+            onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = landscape, progress = { 82_000L }, durationMs = 215_000,
+            upcoming = tracks.drop(1), source = PlaylistSource.VIBE, onOpenSettings = {}, waveTuning = WaveTuning(), layout = layout
         )
     }
 
     @Test
     @Config(qualifiers = CAR)
-    fun theButtonBesideTheTitle() {
+    fun theWaveOnAHeadUnit() {
         car()
-        snap("v1144_car_playlist_button")
-    }
-
-    @Test
-    @Config(qualifiers = CAR)
-    fun thePlaylistsOverTheCover() {
-        car(playlistsOpen = true)
-        snap("v1144_car_playlists")
-    }
-
-    @Test
-    @Config(qualifiers = STANDING)
-    fun thePlaylistsStanding() {
-        car(landscape = false, playlistsOpen = true)
-        snap("v1144_car_playlists_standing")
+        snap("v1144_car_wave")
     }
 
     @Test
@@ -216,7 +187,7 @@ class Screenshots1144Test {
         show {
             PhoneSignInScreen(
                 PhoneSignInState.Waiting(DeviceSignIn.Code("d", "LH2EL4HK", "https://ya.ru/device", 5, 300), expiresAt = android.os.SystemClock.elapsedRealtime() + 300_000L),
-                onNewCode = {}, onBackToPage = {}
+                onNewCode = {}, onYandexPage = {}
             )
         }
         snap("v1144_auth_code_chosen")
@@ -228,7 +199,4 @@ class Screenshots1144Test {
         show { SettingsSheet(state = SettingsUiState(), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.ABOUT) }
         snap("v1145_about")
     }
-
-
-
 }

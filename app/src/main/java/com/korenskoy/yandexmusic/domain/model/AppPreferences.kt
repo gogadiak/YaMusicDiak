@@ -3,9 +3,6 @@ package com.korenskoy.yandexmusic.domain.model
 /** What plays by itself when the app starts. */
 enum class StartMusic { OFF, CONTINUE, WAVE }
 
-/** Which page the app opens on. [LAST] is where it was closed, the car mode included. */
-enum class StartPage { LAST, WAVE, CAR }
-
 /** [AUTO] picks the light mode on weak devices, in battery saver and with animations off. */
 enum class AnimationMode { AUTO, FULL, MINIMUM }
 

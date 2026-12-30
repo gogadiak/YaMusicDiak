@@ -64,14 +64,16 @@ class LikedTracksDownloadWorker(
             .filter { downloads.isTrackDownloaded(it.idString) == upgrade }
         if (tracks.isEmpty()) return Result.success()
 
+        // «Скачать всё» may be tens of gigabytes: it leaves the car's system and the maps their room
+        val whole = single == null && !upgrade && !newLikesOnly
         var failed = 0
         try {
             for ((index, track) in tracks.withIndex()) {
                 if (isStopped) break
                 val free = downloads.freeBytes()
-                if (free != null && free < MIN_FREE_BYTES) {
+                if (free != null && free < if (whole) MIN_FREE_AFTER_ALL_BYTES else MIN_FREE_BYTES) {
                     android.util.Log.w("LikedTracksDownloadWorker", "No room for downloads: $free bytes left")
-                    return Result.failure()
+                    return Result.failure(workDataOf(KEY_DONE to index - failed, KEY_NO_ROOM to true))
                 }
                 val title = track.title.orEmpty()
                 val artist = track.artists.firstOrNull()?.name.orEmpty()
@@ -80,7 +82,7 @@ class LikedTracksDownloadWorker(
                     runCatching { setForeground(foregroundInfo(index, tracks.size, title, upgrade)) }
                         .onFailure { android.util.Log.w("LikedDownloadWorker", "setForeground skipped on OEM", it) }
                 }
-                val stream = deps.preloadManager().resolveForDownload(track.idString, track)
+                val stream = deps.preloadManager().resolveForDownload(track.idString)
                 val candidates = stream?.let { listOf(it.url) + it.fallbackUrls }.orEmpty()
                 val ok = when {
                     stream == null -> false
@@ -146,8 +148,10 @@ class LikedTracksDownloadWorker(
         /** In the finished job's output: how many were downloaded, how many could not be. */
         const val KEY_DONE = "done"
         const val KEY_FAILED = "failed"
+        const val KEY_NO_ROOM = "no_room"
         private const val CHANNEL_ID = "yandex_music_lite_downloads"
         private const val MIN_FREE_BYTES = 128L * 1024L * 1024L
+        private const val MIN_FREE_AFTER_ALL_BYTES = 2L * 1024L * 1024L * 1024L
         private const val NOTIFICATION_ID = 4201
     }
 }

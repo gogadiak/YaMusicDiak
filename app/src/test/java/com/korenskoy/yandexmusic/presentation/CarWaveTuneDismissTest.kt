@@ -80,7 +80,6 @@ class CarWaveTuneDismissTest {
                             onPlayMyVibe = {},
                             onPlayFavorites = {},
                             onPlayHits = {},
-                            onPlayDownloaded = {},
                             onPlayRadio = {},
                             onExit = {},
                             isLandscape = true,

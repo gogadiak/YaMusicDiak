@@ -1,9 +1,7 @@
 package com.korenskoy.yandexmusic.domain.repository
 
 import com.korenskoy.yandexmusic.domain.model.CarLayout
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
-import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.domain.model.StartMusic
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
@@ -12,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 interface SettingsRepository {
-    val isDarkTheme: Flow<Boolean>
     val autoDownloadLikedTracks: Flow<Boolean>
     /** Crossfade between tracks in seconds; 0 turns it off. */
     val crossfadeSeconds: Flow<Int>
@@ -21,10 +18,6 @@ interface SettingsRepository {
      * controls on the left (near the driver) and the cover on the right; false mirrors it.
      */
     val steeringWheelOnLeft: Flow<Boolean>
-    /** Auto UI scale: the app picks the scale from the screen metrics instead of [uiScaleManual]. */
-    val uiScaleAuto: Flow<Boolean>
-    /** Manual UI-scale multiplier used when [uiScaleAuto] is off ([MIN_UI_SCALE]…[MAX_UI_SCALE]). */
-    val uiScaleManual: Flow<Float>
     /** The update the user chose to skip ("1.9.3"); the launch check does not offer it again. */
     val skippedUpdateVersion: Flow<String?>
     /** Automatic update checks on launch, resume, reconnect and in background; manual check stays available. */
@@ -32,12 +25,9 @@ interface SettingsRepository {
     /** The road reserve in megabytes, one of [ROAD_RESERVE_SIZES_MB]; 0 turns it off. */
     val roadReserveMb: Flow<Int>
 
-    suspend fun setDarkTheme(enabled: Boolean)
     suspend fun setAutoDownloadLikedTracks(enabled: Boolean)
     suspend fun setCrossfadeSeconds(seconds: Int)
     suspend fun setSteeringWheelOnLeft(onLeft: Boolean)
-    suspend fun setUiScaleAuto(enabled: Boolean)
-    suspend fun setUiScaleManual(scale: Float)
     suspend fun setSkippedUpdateVersion(version: String?)
     suspend fun setAutoCheckUpdates(enabled: Boolean)
     suspend fun setRoadReserveMb(megabytes: Int)
@@ -49,20 +39,6 @@ interface SettingsRepository {
     /** What plays by itself when the app starts. */
     val startMusic: Flow<StartMusic>
     suspend fun setStartMusic(value: StartMusic)
-
-    /** Which page the app opens on; [lastTab] is remembered for [StartPage.LAST]. */
-    val startPage: Flow<StartPage>
-    suspend fun setStartPage(value: StartPage)
-    val lastTab: Flow<String?>
-    suspend fun setLastTab(route: String)
-
-    /** Open the full player when the user starts music from a list. */
-    val expandPlayerOnPlay: Flow<Boolean>
-    suspend fun setExpandPlayerOnPlay(enabled: Boolean)
-
-    /** Swiping the mini-player away stops the music. */
-    val swipeToCloseMiniPlayer: Flow<Boolean>
-    suspend fun setSwipeToCloseMiniPlayer(enabled: Boolean)
 
     /** The clock and date in the car mode. */
     val carClock: Flow<Boolean>
@@ -78,10 +54,6 @@ interface SettingsRepository {
 
     val animationMode: Flow<AnimationMode>
     suspend fun setAnimationMode(value: AnimationMode)
-
-    /** "Моя волна": in which orientation the mini-player shows under the playing wave. */
-    val miniOnWave: Flow<MiniOnWave>
-    suspend fun setMiniOnWave(value: MiniOnWave)
 
     /** Quiet the tracks louder than the target so all of them sound alike. */
     val normalizeVolume: Flow<Boolean>
@@ -130,10 +102,6 @@ interface SettingsRepository {
     val shufflePinned: Flow<Boolean> get() = flowOf(false)
     suspend fun setShufflePinned(enabled: Boolean) {}
 
-    /** Play uncensored original versions of tracks when available (default on). */
-    val censorBypassEnabled: Flow<Boolean> get() = flowOf(false)
-    suspend fun setCensorBypassEnabled(enabled: Boolean) {}
-
     /** Manual extra screen safe-zone insets in dp (compensates OEM panels like Li Auto QUICK_BAR). */
     val safeInsetLeftDp: Flow<Int> get() = flowOf(0)
     suspend fun setSafeInsetLeftDp(dp: Int) {}
@@ -150,8 +118,6 @@ interface SettingsRepository {
         const val MAX_CROSSFADE_SECONDS = 12
         /** Left-hand drive is the global majority, so it is the default. */
         const val DEFAULT_STEERING_WHEEL_ON_LEFT = true
-        /** UI scale defaults to automatic so misreported head-unit screens are corrected out of the box. */
-        const val DEFAULT_UI_SCALE_AUTO = true
         const val DEFAULT_UI_SCALE = 1.0f
         const val MIN_UI_SCALE = 0.5f
         const val MAX_UI_SCALE = 2.0f

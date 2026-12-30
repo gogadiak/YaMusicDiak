@@ -30,7 +30,6 @@ import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Before
@@ -107,24 +106,11 @@ class ScreenshotsAiTest {
     private val aiTrack = liked[1]
 
     @Test
-    fun theMarkInThePlayer() {
-        show {
-            FullScreenPlayer(
-                track = aiTrack, isPlaying = true, isLiked = false, progress = { 61_000L }, queue = liked,
-                onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-                onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-                sourceLabel = "Моя волна", onTrackWave = {}
-            )
-        }
-        snapScreen("v1142_ai_player")
-    }
-
-    @Test
     fun theMenuSaysWhatYandexSays() {
         show {
             TrackContextMenu(
-                track = aiTrack, inPlaylist = null, playlists = emptyList(), isLiked = false, startWithPlaylists = false,
-                onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {}, onCreatePlaylist = {}, onRemoveFromPlaylist = {}
+                track = aiTrack, isLiked = false,
+                onDismiss = {}, onPlayNext = {}, onToggleLike = {}
             )
         }
         snapScreen("v1142_ai_menu")
@@ -137,8 +123,7 @@ class ScreenshotsAiTest {
             CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }, LocalLinkState provides LinkState.GOOD) {
                 CarScreen(
                     currentTrack = aiTrack, isPlaying = true, likedTrackIds = emptySet(), onPlayPauseClick = {}, onNextClick = {},
-                    onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-                    onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 82_000L }, durationMs = 215_000,
+                    onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = true, progress = { 82_000L }, durationMs = 215_000,
                     upcoming = liked.drop(2), source = PlaylistSource.VIBE, initialQueueOpen = true, onOpenSettings = {}
                 )
             }

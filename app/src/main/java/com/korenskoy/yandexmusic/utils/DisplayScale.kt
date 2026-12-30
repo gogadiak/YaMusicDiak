@@ -119,8 +119,6 @@ object DisplayScale {
 
     private const val BASE_DPI = 160f
 
-    /** The short side of the smallest window the pages are made for when scaled manually. */
-    private const val MIN_SHORT_SIDE_ANY_DP = 290f
     private const val LARGE_SCREEN_MAX_DPI = 240
     private const val MIN_LARGE_DIAGONAL_IN = 7f
     private const val MIN_SHORT_SIDE_LANDSCAPE_DP = 480f
@@ -146,22 +144,5 @@ object DisplayScale {
         if (abs(ratio - 1f) < MISMATCH_THRESHOLD) return SettingsRepository.DEFAULT_UI_SCALE
         val rounded = (ratio * 20f).roundToInt() / 20f // nearest 0.05
         return rounded.coerceIn(SettingsRepository.MIN_UI_SCALE, SettingsRepository.MAX_UI_SCALE)
-    }
-
-    /** The scale to apply now: the chosen automatic value, or the manual one. */
-    fun effectiveScale(auto: Boolean, manualScale: Float, info: DisplayScaleInfo): Float =
-        if (auto) info.autoScale
-        else manualScale.coerceIn(SettingsRepository.MIN_UI_SCALE, manualCeiling(info.windowWidthPx, info.windowHeightPx, info.reportedDpi))
-
-    /**
-     * The most the interface may be scaled by hand on a screen of [widthPx]×[heightPx] at [reportedDpi]: the short
-     * side never under [MIN_SHORT_SIDE_ANY_DP], the smallest screen every page is made for (a 320 dp phone). Beyond
-     * it the wave's knob ran into its buttons and the dock (1760×720 at 320 dpi and 150 %). Never under 100 %, never
-     * over [SettingsRepository.MAX_UI_SCALE]. Pure; unit-tested.
-     */
-    fun manualCeiling(widthPx: Int, heightPx: Int, reportedDpi: Int): Float {
-        if (widthPx <= 0 || heightPx <= 0 || reportedDpi <= 0) return SettingsRepository.MAX_UI_SCALE
-        val fit = minOf(widthPx, heightPx) / (reportedDpi / BASE_DPI * MIN_SHORT_SIDE_ANY_DP)
-        return (floor(fit * 20f) / 20f).coerceIn(SettingsRepository.DEFAULT_UI_SCALE, SettingsRepository.MAX_UI_SCALE)
     }
 }

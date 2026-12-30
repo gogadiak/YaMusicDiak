@@ -38,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -54,7 +53,7 @@ fun AuthScreen(
 ) {
     var isUrlLoaded by remember { mutableStateOf(false) }
     val isNetworkAvailable by viewModel.isNetworkAvailable.collectAsStateWithLifecycle()
-    // Without WebView the login page cannot open (the Geely Galaxy L7 closed here): sign in by a code instead
+    // Without WebView the login page cannot open (the Geely Galaxy L7 closed here)
     val context = LocalContext.current
     var webView by remember { mutableStateOf(WebViewSupport.state(context)) }
     val webViewAvailable = webView == WebViewSupport.State.Ready
@@ -63,10 +62,11 @@ fun AuthScreen(
     val phoneState by viewModel.phone.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     LaunchedEffect(signedIn) { if (signedIn) onAuthSuccess() }
-    // The sign-in by code is always there as a way out of Yandex's page: an old WebView can break it
-    val byCodeAvailable = viewModel.phoneSignInAvailable && phoneState != PhoneSignInState.Misconfigured
-    var byCode by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = byCode) { byCode = false }
+    // The code comes first: no typing in the car. Yandex's own page is the spare way, should the code stop working
+    val codeWorks = viewModel.phoneSignInAvailable && phoneState != PhoneSignInState.Misconfigured
+    var pageChosen by rememberSaveable { mutableStateOf(false) }
+    val step = signInStep(isNetworkAvailable, codeWorks, webViewAvailable, pageChosen)
+    BackHandler(enabled = step == SignInStep.PAGE && codeWorks) { pageChosen = false }
 
     // A crash before signing in never reaches the journal in the settings: offer it here, once
     val crashReports by crashVm.reports.collectAsStateWithLifecycle()
@@ -84,30 +84,28 @@ fun AuthScreen(
     // The Yandex Music OAuth URL for getting the token (with minimal music+avatar scope for Issue #49).
     val authUrl = buildAuthUrl()
 
-    if (!isNetworkAvailable) {
-        WaitingForInternetScreen()
-    } else if (!webViewAvailable) {
-        if (viewModel.phoneSignInAvailable && phoneState != PhoneSignInState.Misconfigured) {
+    when (step) {
+        SignInStep.NO_NETWORK -> WaitingForInternetScreen()
+        SignInStep.CODE -> {
             LaunchedEffect(Unit) { viewModel.startPhoneSignIn() }
-            PhoneSignInScreen(phoneState, onNewCode = viewModel::newPhoneCode, outdatedWebView = outdated)
-        } else {
-            NoWebViewScreen(
-                outdatedWebView = outdated,
-                note = when {
-                    webViewStillMissing -> stringResource(R.string.auth_webview_still_missing)
-                    phoneState == PhoneSignInState.Misconfigured -> stringResource(R.string.auth_phone_misconfigured)
-                    else -> null
-                },
-                onRetry = {
-                    webView = WebViewSupport.state(context)
-                    webViewStillMissing = webView != WebViewSupport.State.Ready
-                }
+            PhoneSignInScreen(
+                phoneState, onNewCode = viewModel::newPhoneCode, outdatedWebView = outdated,
+                onYandexPage = if (webViewAvailable) ({ pageChosen = true }) else null
             )
         }
-    } else if (byCode && byCodeAvailable) {
-        LaunchedEffect(Unit) { viewModel.startPhoneSignIn() }
-        PhoneSignInScreen(phoneState, onNewCode = viewModel::newPhoneCode, onBackToPage = { byCode = false })
-    } else {
+        SignInStep.NO_WAY_IN -> NoWebViewScreen(
+            outdatedWebView = outdated,
+            note = when {
+                webViewStillMissing -> stringResource(R.string.auth_webview_still_missing)
+                phoneState == PhoneSignInState.Misconfigured -> stringResource(R.string.auth_phone_misconfigured)
+                else -> null
+            },
+            onRetry = {
+                webView = WebViewSupport.state(context)
+                webViewStillMissing = webView != WebViewSupport.State.Ready
+            }
+        )
+        SignInStep.PAGE -> {
         // The page came back to its start after the user had done something on it: the strip stands out
         var startedOver by remember { mutableStateOf(false) }
         val keyboard = WindowInsets.isImeVisible
@@ -212,9 +210,21 @@ fun AuthScreen(
         }
     )
         // Not while typing: the keyboard needs the room, and the page is in use
-        if (byCodeAvailable && !keyboard) CodeFallbackStrip(startedOver, onSignInByCode = { byCode = true })
+        if (codeWorks && !keyboard) CodeFallbackStrip(startedOver, onSignInByCode = { pageChosen = false })
+        }
         }
     }
+}
+
+/** What the sign-in shows. */
+internal enum class SignInStep { NO_NETWORK, CODE, PAGE, NO_WAY_IN }
+
+/** The code with its QR first; Yandex's page when chosen, or when the code cannot be had. Pure; unit-tested. */
+internal fun signInStep(online: Boolean, codeWorks: Boolean, pageWorks: Boolean, pageChosen: Boolean): SignInStep = when {
+    !online -> SignInStep.NO_NETWORK
+    codeWorks && !(pageChosen && pageWorks) -> SignInStep.CODE
+    pageWorks -> SignInStep.PAGE
+    else -> SignInStep.NO_WAY_IN
 }
 
 /** Builds Yandex OAuth authorize URL requesting only music playback/library and avatar permissions. */

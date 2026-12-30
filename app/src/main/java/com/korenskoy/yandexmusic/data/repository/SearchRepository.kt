@@ -9,14 +9,12 @@ import com.korenskoy.yandexmusic.data.network.YandexMusicApi
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Track search, shared by the search screen and voice search in Android Auto. */
+/** Search over the catalogue: tracks, artists, albums. */
 @Singleton
 class SearchRepository @Inject constructor(
     private val api: YandexMusicApi,
     private val json: Json
 ) {
-    /** Throws on a network error. Lazy lists key items by id, so duplicates from the API are dropped. */
-    suspend fun searchTracks(text: String): List<TrackDetailsDto> = search(text).tracks
 
     /** Tracks, artists and albums for a query. Throws on a network error. */
     suspend fun search(text: String): SearchResults {

@@ -3,7 +3,7 @@ package com.korenskoy.yandexmusic.presentation.main
 import com.korenskoy.yandexmusic.presentation.car.CarSearch
 
 import androidx.activity.compose.LocalActivity
-import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
+import com.korenskoy.yandexmusic.presentation.car.CarDownloads
 import com.korenskoy.yandexmusic.presentation.car.CarRadio
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
@@ -18,8 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
@@ -43,7 +41,6 @@ data class NowPlaying(
     val likedTrackIds: Set<String>
 ) {
     val trackId: String? get() = track?.idString
-    val hasTrack: Boolean get() = track != null
     /** The wave is what plays (or is paused) right now. */
     val waveActive: Boolean get() = source == PlaylistSource.VIBE && track != null
 }
@@ -53,15 +50,6 @@ fun upcomingOf(queue: List<TrackDetailsDto>, currentId: String?, limit: Int = 10
     val index = queue.indexOfFirst { it.idString == currentId }
     return if (index < 0) emptyList() else queue.drop(index + 1).filterNot(passOver).take(limit)
 }
-
-/**
- * The room the wave page leaves at the bottom. Standing, the playing wave without the mini-player needs only the
- * tab bar's; with the mini-player (the setting) it needs the room every page leaves for both. Pure; unit-tested.
- */
-fun waveContentBottom(waveActive: Boolean, isLandscape: Boolean, miniShown: Boolean, contentBottom: Dp): Dp =
-    if (waveActive && !isLandscape && !miniShown) WAVE_ALONE_BOTTOM else contentBottom
-
-private val WAVE_ALONE_BOTTOM = 100.dp
 
 @Composable
 internal fun CarTab(
@@ -75,8 +63,6 @@ internal fun CarTab(
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
     onOpenCrashLog: () -> Unit,
-    onAddAccount: () -> Unit,
-    playlistsVm: PlaylistsViewModel,
     searchVm: SearchViewModel,
     catalogVm: CatalogViewModel,
     onShare: ((TrackDetailsDto) -> Unit)? = null,
@@ -84,7 +70,7 @@ internal fun CarTab(
 ) {
     // The settings; closing them returns here, the music goes on
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenCrashLog, onAddAccount, settingsVm)
+    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenCrashLog, settingsVm)
     if (showSettings) {
         SettingsSheet(
             state = settings,
@@ -110,12 +96,6 @@ internal fun CarTab(
     val radio = remember(stations, favouriteStations, onAir) {
         CarRadio(stations, favouriteStations, onAir, onPlay = radioVm::play, onToggleFavourite = radioVm::toggleFavorite)
     }
-    // «В плейлист»: the user's own playlists, a tap adds the track on screen
-    val ownPlaylists by playlistsVm.playlists.collectAsStateWithLifecycle()
-    val quickAdd by playlistsVm.quickAdd.collectAsStateWithLifecycle()
-    val carPlaylists = remember(ownPlaylists, quickAdd) {
-        CarPlaylists(ownPlaylists, quickAdd, onOpen = playlistsVm::quickAddOpened, onAdd = playlistsVm::quickAdd, onCreate = playlistsVm::quickCreate)
-    }
     // «Поиск»: as you type; a track plays with the others found after it, an artist his popular tracks, an album whole
     val query by searchVm.query.collectAsStateWithLifecycle()
     val searching by searchVm.isSearching.collectAsStateWithLifecycle()
@@ -130,22 +110,25 @@ internal fun CarTab(
             albums = found.albums,
             likedTrackIds = now.likedTrackIds,
             onQuery = searchVm::onQueryChange,
-            onSubmit = searchVm::rememberQuery,
             onPlayTrack = { track, list ->
-                searchVm.rememberQuery()
                 viewModel.playTrack(track.idString, list, PlaylistSource.SEARCH)
             },
             onPlayArtist = { artist ->
-                searchVm.rememberQuery()
                 artist.idString?.let(catalogVm::playArtist)
             },
             onPlayAlbum = { album ->
-                searchVm.rememberQuery()
                 album.idString?.let(catalogVm::playAlbum)
             },
             onToggleLike = { viewModel.toggleLike(it) }
         )
     }
+    val onDevice by viewModel.downloadedTrackIds.collectAsStateWithLifecycle()
+    val coming by viewModel.downloadingTrackIds.collectAsStateWithLifecycle()
+    val downloadAll by viewModel.downloadAllState.collectAsStateWithLifecycle()
+    val downloads = remember(onDevice, coming, downloadAll) {
+        CarDownloads(onDevice, coming, downloadAll, onDownloadAll = viewModel::downloadAllLikedTracks, onStop = viewModel::stopDownloadingAll)
+    }
+    val updateWaits by updateVm.updateWaits.collectAsStateWithLifecycle()
     val sessionRestored by viewModel.isSessionRestored.collectAsStateWithLifecycle()
     val track = now.track
     // What will really play next, by the player's own rule (explicit passed over, a playlist goes on from its start)
@@ -166,8 +149,7 @@ internal fun CarTab(
         onDislikeClick = { viewModel.dislikeTrack(it) },
         onPlayMyVibe = { viewModel.playMyVibe() },
         onPlayFavorites = { viewModel.playAllLikedTracks() },
-        onPlayHits = { viewModel.playHits(shuffle = true) },
-        onPlayDownloaded = { viewModel.playDownloaded() },
+        onPlayHits = { viewModel.playHits() },
         onPlayRadio = { radioVm.playFirst() },
         onExit = onExit,
         isLandscape = isLandscape,
@@ -178,15 +160,15 @@ internal fun CarTab(
         upcoming = upcoming,
         // The wave with nothing fetched yet ahead: placeholders keep the row's place
         upcomingLoading = now.source == PlaylistSource.VIBE && track != null && !track.isRadio && upcoming.isEmpty(),
-        onUpcomingClick = { viewModel.playTrack(it.idString, queue, source = null, byUser = false) },
+        onUpcomingClick = { viewModel.playTrack(it.idString, queue, source = null) },
         // «Список»: the whole queue as it plays (the car hides it for the wave and a station)
         fullList = if (track == null || track.isRadio) emptyList() else queue,
+        downloads = downloads.takeIf { now.source == PlaylistSource.LIBRARY },
         source = now.source,
         isBuffering = now.isBuffering,
         showClock = showClock,
         underCover = underCover,
         layout = carLayout,
-        playlists = carPlaylists,
         waveTuning = waveTuning,
         trackWaveSeed = waveSeed,
         onWaveTuningChange = viewModel::setWaveTuning,
@@ -200,6 +182,7 @@ internal fun CarTab(
         // A station's heart is its place among the favourites, not a like
         isLiked = if (onAir != null) onAir in favouriteStations else now.trackId?.let { it in now.likedTrackIds } == true,
         onOpenSettings = { showSettings = true },
+        updateWaits = updateWaits,
         search = carSearch,
         onShareClick = onShare,
         sessionRestored = sessionRestored
@@ -217,29 +200,24 @@ internal fun settingsHost(
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
     onOpenCrashLog: () -> Unit,
-    onAddAccount: () -> Unit,
     settingsVm: SettingsViewModel
 ): Pair<SettingsUiState, SettingsActions> {
     val settingsState by settingsVm.state.collectAsStateWithLifecycle()
     val activeAccount by accountVm.activeAccount.collectAsStateWithLifecycle()
     val accountName by accountVm.accountName.collectAsStateWithLifecycle()
     val accountAvatarUrl by accountVm.accountAvatarUrl.collectAsStateWithLifecycle()
-    val defaultAccountName by accountVm.defaultAccountName.collectAsStateWithLifecycle()
     val updateStatusMessage by updateVm.statusMessage.collectAsStateWithLifecycle()
     val crashReports by crashVm.reports.collectAsStateWithLifecycle()
     val settings = settingsState.copy(
         accountName = accountName,
         avatarUrl = accountAvatarUrl,
         hasPlus = activeAccount?.hasPlus == true,
-        defaultAccountName = defaultAccountName,
         updateStatus = updateStatusMessage,
         crashReports = crashReports.size
     )
     val activity = LocalActivity.current
     val settingsActions = remember(settingsVm, accountVm, updateVm, viewModel, activity) {
         SettingsActions(
-            onAccountManagement = { },
-            onAddAccount = onAddAccount,
             onLogout = { accountVm.logoutCurrentAccount() },
             onCheckForUpdates = { updateVm.checkForUpdates(silent = false) },
             onOpenCrashLog = onOpenCrashLog,
@@ -263,16 +241,10 @@ internal fun settingsHost(
             onDownloadAll = { viewModel.downloadAllLikedTracks() },
             onUpgradeDownloads = settingsVm::upgradeDownloads,
             onClearDownloads = { viewModel.clearMusicCache() },
-            onStartPageChange = settingsVm::setStartPage,
-            onExpandPlayerChange = settingsVm::setExpandPlayer,
-            onSwipeToCloseChange = settingsVm::setSwipeToClose,
             onSteeringWheelChange = settingsVm::setSteeringWheelOnLeft,
             onCarClockChange = settingsVm::setCarClock,
             onCarUnderCoverChange = settingsVm::setCarUnderCover,
-            onMiniOnWaveChange = settingsVm::setMiniOnWave,
             onCarLayoutChange = settingsVm::setCarLayout,
-            onUiScaleAutoChange = settingsVm::setUiScaleAuto,
-            onUiScaleManualChange = settingsVm::setUiScaleManual,
             onAnimationModeChange = settingsVm::setAnimationMode,
             onAutoCheckUpdatesChange = settingsVm::setAutoCheckUpdates,
             onThemeModeChange = settingsVm::setThemeMode,
@@ -281,8 +253,6 @@ internal fun settingsHost(
             onThemeDarkMinutesChange = settingsVm::setThemeDarkMinutes,
             onFullscreenModeChange = settingsVm::setFullscreenMode,
             onPauseOnHeadUnitSleepChange = settingsVm::setPauseOnHeadUnitSleep,
-            onCensorBypassChange = settingsVm::setCensorBypassEnabled,
-            onRefreshCensorBypass = settingsVm::refreshCensorBypass,
             onSafeInsetsChange = settingsVm::setSafeInsets
         )
     }

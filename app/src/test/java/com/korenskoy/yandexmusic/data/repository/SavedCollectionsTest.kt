@@ -32,8 +32,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 /**
- * Albums and other people's playlists saved in the official app show up here, and a heart on an album page
- * goes to the server. The fake server answers like the real one does for `likes/albums` and `likes/playlists`.
+ * Albums saved in the official app show up here, and a heart on an album page goes to the server. The fake server
+ * answers like the real one does for `likes/albums`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -53,10 +53,6 @@ class SavedCollectionsTest {
         request.body?.let { body -> posted += Buffer().also(body::writeTo).readUtf8() }
         when {
             serverDown -> respond(chain, 503, """{"error":{"name":"unavailable","message":""}}""")
-            path == "/users/$ME/playlists/list" -> respond(chain, 200, """{"result":[{"uid":$ME,"kind":1003,"title":"Мой","revision":4}]}""")
-            path == "/users/$ME/likes/playlists" -> respond(chain, 200, """{"result":[{"timestamp":"2026-11-01","playlist":{"uid":$OTHER,"kind":1003,"title":"Чужой","revision":2,"trackCount":1}}]}""")
-            path == "/users/$ME/playlists/1003" -> respond(chain, 200, playlist(ME, 4, "111"))
-            path == "/users/$OTHER/playlists/1003" -> respond(chain, 200, playlist(OTHER, 2, "222"))
             path == "/users/$ME/likes/albums" && rich == "false" ->
                 respond(chain, 200, """{"result":[${albumIds.joinToString(",") { """{"id":$it,"timestamp":"2026-11-0$it"}""" }}]}""")
             path == "/users/$ME/likes/albums" ->
@@ -66,9 +62,6 @@ class SavedCollectionsTest {
             else -> respond(chain, 404, """{"error":{"name":"not-found","message":""}}""")
         }
     }
-
-    private fun playlist(owner: String, revision: Int, track: String) =
-        """{"result":{"uid":$owner,"kind":1003,"revision":$revision,"tracks":[{"id":$track,"track":{"id":"$track","title":"Трек $track"}}]}}"""
 
     private fun respond(chain: Interceptor.Chain, code: Int, body: String): Response = Response.Builder()
         .request(chain.request())
@@ -88,36 +81,6 @@ class SavedCollectionsTest {
     private val cache = PlaylistCacheManager(ApplicationProvider.getApplicationContext(), json)
     private val auth = FakeAuth(UserAccount(uid = ME, login = "saved_" + System.nanoTime(), token = "token"))
     private val library = LibraryRepository(api, auth, cache)
-
-    @Test
-    fun savedPlaylistsArriveAndKeepTheirTracksApartFromTheUsersOwn() = runBlocking {
-        val playlists = UserPlaylistsRepository(api, auth, library, cache)
-        playlists.refresh()
-
-        val own = playlists.playlists.value.single()
-        val saved = playlists.saved.value.single()
-        assertEquals(OTHER, saved.ownerUid)
-        assertTrue(playlists.isOwn(own))
-        assertFalse("someone else's playlist is not edited here", playlists.isOwn(saved))
-
-        assertEquals(listOf("111"), playlists.tracks(own).map { it.idString })
-        assertEquals(listOf("222"), playlists.tracks(saved).map { it.idString })
-        // Both have number 1003: offline each opens its own copy, not the other's
-        serverDown = true
-        assertEquals(listOf("111"), playlists.tracks(own).map { it.idString })
-        assertEquals(listOf("222"), playlists.tracks(saved).map { it.idString })
-    }
-
-    @Test
-    fun savedPlaylistsSurviveARestart() = runBlocking {
-        UserPlaylistsRepository(api, auth, library, cache).refresh()
-        serverDown = true
-
-        val restarted = UserPlaylistsRepository(api, auth, library, cache)
-        restarted.loadCached()
-
-        assertEquals(listOf("Чужой"), restarted.saved.value.map { it.title })
-    }
 
     @Test
     fun albumsAreFetchedWholeOnlyWhenTheListChanged() = runBlocking {
@@ -185,26 +148,17 @@ class SavedCollectionsTest {
 
     private class FakeAuth(account: UserAccount) : AuthRepository {
         override val activeAccount = MutableStateFlow<UserAccount?>(account)
-        override val allAccounts = MutableStateFlow(listOf(account))
-        override val defaultAccountUid = MutableStateFlow<String?>(null)
         override fun getActiveAccount() = activeAccount.value
-        override fun getAllAccounts() = allAccounts.value
         override fun getToken() = activeAccount.value?.token
         override fun isAuthorized() = flowOf(true)
-        override fun getDefaultAccountUid(): String? = null
         override fun saveToken(token: String) = Unit
         override fun clearToken() = Unit
         override fun saveOrUpdateAccount(account: UserAccount) {
             activeAccount.value = account
         }
-        override fun switchAccount(uid: String) = false
-        override fun removeAccount(uid: String): UserAccount? = null
-        override fun clearAllAccounts() = Unit
-        override fun setDefaultAccountUid(uid: String?) = Unit
     }
 
     private companion object {
         const val ME = "414787002"
-        const val OTHER = "555000111"
     }
 }

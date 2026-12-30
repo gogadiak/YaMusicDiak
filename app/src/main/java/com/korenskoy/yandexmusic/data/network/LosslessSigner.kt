@@ -34,8 +34,6 @@ object LosslessSigner {
     const val DEFAULT_CODECS = CODECS_FLAC
     const val WEB_CODECS = "flac,aac,he-aac,mp3,flac-mp4,aac-mp4,he-aac-mp4"
 
-    // Backward-compatible aliases
-    const val CODECS = DEFAULT_CODECS
     const val TRANSPORT = "raw"
 
     data class ClientStrategy(
@@ -118,9 +116,6 @@ object LosslessSigner {
             transport = "raw"
         )
     )
-
-    // Backward-compatible alias
-    val STRATEGIES: List<ClientStrategy> get() = LOSSLESS_STRATEGIES
 
     data class FileInfoSign(
         val ts: Long,

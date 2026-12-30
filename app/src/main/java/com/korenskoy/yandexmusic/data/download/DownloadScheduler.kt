@@ -44,11 +44,6 @@ class DownloadScheduler @Inject constructor(
 ) {
     private val workManager get() = WorkManager.getInstance(context)
 
-    /** True while the "download all liked" job is queued or running. */
-    val isDownloadingAll: Flow<Boolean> = WorkManager.getInstance(context)
-        .getWorkInfosForUniqueWorkFlow(ALL_WORK)
-        .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED } }
-
     /**
      * Running vs merely waiting for a connection (or storage). Waiting stays visible and cancellable so a
      * job that cannot start yet (no network) can still be dismissed.
@@ -58,23 +53,22 @@ class DownloadScheduler @Inject constructor(
         network.isConnectedFlow
     ) { infos, connected -> queueStateOf(infos.map { it.state }, connected) }
 
-    /**
-     * Each finished «Скачать всю коллекцию» with tracks that could not be downloaded: said once, so the listener
-     * knows why the count stops short of the collection.
-     */
+    /** Each «Скачать всё» that finished short of the collection: said once, so the listener knows why. */
     val downloadAllOutcomes: Flow<DownloadOutcome> = WorkManager.getInstance(context)
         .getWorkInfosForUniqueWorkFlow(ALL_WORK)
-        .map { infos -> infos.firstOrNull { it.state == WorkInfo.State.SUCCEEDED } }
-        .filterNotNull()
-        .distinctUntilChangedBy { it.id }
+        .map { infos -> infos.firstOrNull { it.state == WorkInfo.State.SUCCEEDED || it.state == WorkInfo.State.FAILED } }
+        .distinctUntilChangedBy { it?.id }
+        // How it stood before: said already
         .drop(1)
-        .map { DownloadOutcome(it.outputData.getInt(LikedTracksDownloadWorker.KEY_DONE, 0), it.outputData.getInt(LikedTracksDownloadWorker.KEY_FAILED, 0)) }
-        .filter { it.failed > 0 }
-
-    /** True while saved tracks are being re-downloaded in a better quality. */
-    val isUpgradingQuality: Flow<Boolean> = WorkManager.getInstance(context)
-        .getWorkInfosForUniqueWorkFlow(UPGRADE_WORK)
-        .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED } }
+        .filterNotNull()
+        .map {
+            DownloadOutcome(
+                done = it.outputData.getInt(LikedTracksDownloadWorker.KEY_DONE, 0),
+                failed = it.outputData.getInt(LikedTracksDownloadWorker.KEY_FAILED, 0),
+                noRoom = it.outputData.getBoolean(LikedTracksDownloadWorker.KEY_NO_ROOM, false)
+            )
+        }
+        .filter { it.failed > 0 || it.noRoom }
 
     suspend fun downloadAllLiked() {
         val request = OneTimeWorkRequestBuilder<LikedTracksDownloadWorker>()
@@ -84,7 +78,10 @@ class DownloadScheduler @Inject constructor(
         workManager.enqueueUniqueWork(ALL_WORK, ExistingWorkPolicy.KEEP, request)
     }
 
-    /** Re-downloads saved liked tracks the server now offers in a better quality. */
+    fun stopDownloadingAll() {
+        workManager.cancelUniqueWork(ALL_WORK)
+    }
+
     /** "Скачивать избранное": the tracks liked after it was switched on, not yet on the device. */
     fun downloadNewLikes() {
         val request = OneTimeWorkRequestBuilder<LikedTracksDownloadWorker>()
@@ -95,6 +92,7 @@ class DownloadScheduler @Inject constructor(
         workManager.enqueueUniqueWork(NEW_LIKES_WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
+    /** Re-downloads saved liked tracks the server now offers in a better quality. */
     suspend fun upgradeDownloadedQuality() {
         val request = OneTimeWorkRequestBuilder<LikedTracksDownloadWorker>()
             .setConstraints(constraints())
@@ -109,11 +107,6 @@ class DownloadScheduler @Inject constructor(
             .setInputData(workDataOf(LikedTracksDownloadWorker.KEY_TRACK_ID to trackId))
             .build()
         workManager.enqueueUniqueWork("$TRACK_WORK_PREFIX$trackId", ExistingWorkPolicy.KEEP, request)
-    }
-
-    fun cancelAll() {
-        workManager.cancelUniqueWork(ALL_WORK)
-        workManager.cancelUniqueWork(UPGRADE_WORK)
     }
 
     // Free space is checked against the actual target drive (internal/SD/USB) inside the worker,

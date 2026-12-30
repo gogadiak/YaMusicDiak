@@ -1,8 +1,6 @@
 package com.korenskoy.yandexmusic.presentation.main
 
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.runtime.remember
-import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
 import com.korenskoy.yandexmusic.data.updater.UpdateCheckResult
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogViewModel
 import com.korenskoy.yandexmusic.presentation.crash.CrashLogDialog
@@ -22,64 +19,35 @@ import com.korenskoy.yandexmusic.presentation.update.UpdateViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 
-/** What the track menu was opened for; [pickPlaylist] goes straight to the playlist picker. */
-internal data class TrackMenuRequest(
-    val track: TrackDetailsDto,
-    val playlist: UserPlaylistDto?,
-    val pickPlaylist: Boolean
-)
-
-/** "⋮" on any track, or the player's "add to playlist". */
+/** "⋮" on any track. */
 @Composable
 internal fun TrackMenuHost(
-    request: TrackMenuRequest,
+    track: TrackDetailsDto,
     viewModel: MainViewModel,
-    playlistsVm: PlaylistsViewModel,
     catalogVm: CatalogViewModel,
     likedTrackIds: Set<String>,
     snackbar: SnackbarHostState,
     onDismiss: () -> Unit,
-    onLeavePlayer: () -> Unit,
-    onShare: ((TrackDetailsDto) -> Unit)? = null
+    onShare: (TrackDetailsDto) -> Unit
 ) {
-    val playlists by playlistsVm.playlists.collectAsStateWithLifecycle()
     val playNextDone = stringResource(R.string.track_menu_play_next_done)
     val scope = rememberCoroutineScope()
-    val track = request.track
-    val offline by remember(track.idString) { viewModel.trackOffline(track.idString) }.collectAsStateWithLifecycle(TrackOfflineState.NONE)
     TrackContextMenu(
         track = track,
-        inPlaylist = request.playlist,
-        playlists = playlists,
         isLiked = track.idString in likedTrackIds,
-        startWithPlaylists = request.pickPlaylist,
         onDismiss = onDismiss,
         onPlayNext = {
             viewModel.enqueueNext(track)
             scope.launch { snackbar.showSnackbar(playNextDone) }
         },
         onToggleLike = { viewModel.toggleLike(track) },
-        onAddTo = { playlistsVm.addTrack(it, track) },
-        onCreatePlaylist = { playlistsVm.create(it, thenAdd = track) },
-        onRemoveFromPlaylist = { request.playlist?.let { playlistsVm.removeTrack(it, track.idString) } },
         onTrackWave = { viewModel.startTrackWave(track) },
-        offline = offline.takeUnless { track.isRadio },
-        onDownload = { viewModel.downloadTrack(track) },
-        onRemoveDownload = { viewModel.removeTrackFromDevice(track) },
-        onShare = onShare?.let { share -> { share(track) } },
+        onShare = { onShare(track) },
         onOpenArtist = track.artists.firstNotNullOfOrNull { artist -> artist.idString?.let { id -> id to artist.name.orEmpty() } }
-            ?.let { (id, name) ->
-                {
-                    onLeavePlayer()
-                    catalogVm.openArtist(id, name)
-                }
-            },
+            ?.let { (id, name) -> { catalogVm.openArtist(id, name) } },
         onOpenAlbum = track.albums.firstOrNull()?.let { album ->
             val albumId = (album.id as? JsonPrimitive)?.content ?: return@let null
-            {
-                onLeavePlayer()
-                catalogVm.openAlbum(albumId, album.title.orEmpty())
-            }
+            { catalogVm.openAlbum(albumId, album.title.orEmpty()) }
         }
     )
 }
@@ -121,7 +89,7 @@ internal fun UpdateHost(updateVm: UpdateViewModel) {
     )
 }
 
-/** Account management (from Settings) and the profile picker shown at start when there are several accounts. */
+/** The crash reports, opened from the settings. */
 @Composable
 internal fun CrashLogHost(crashVm: CrashLogViewModel, onDismiss: () -> Unit) {
     val reports by crashVm.reports.collectAsStateWithLifecycle()

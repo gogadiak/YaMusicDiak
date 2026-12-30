@@ -2,8 +2,6 @@ package com.korenskoy.yandexmusic.presentation
 
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.data.player.LinkState
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.geometry.Offset
 import android.app.Application
 import android.os.Looper
 import androidx.compose.foundation.background
@@ -30,9 +28,6 @@ import com.korenskoy.yandexmusic.data.dto.AlbumDto
 import com.korenskoy.yandexmusic.data.dto.ArtistBriefDto
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.dto.UserPlaylistDto
-import com.korenskoy.yandexmusic.data.repository.RadioRepository
-import com.korenskoy.yandexmusic.domain.model.RadioCategory
 import com.korenskoy.yandexmusic.presentation.car.CarScreen
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogActions
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
@@ -45,8 +40,6 @@ import com.korenskoy.yandexmusic.presentation.main.components.LocalTrackMenu
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
 import com.korenskoy.yandexmusic.presentation.main.components.TrackItem
 import com.korenskoy.yandexmusic.presentation.main.components.TrackMenuLauncher
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
-import com.korenskoy.yandexmusic.presentation.radio.RadioScreen
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.serialization.json.JsonPrimitive
 import coil3.ImageLoader
@@ -104,11 +97,6 @@ class ScreenshotTest {
         track("3", "Третья песня")
     )
 
-    private val playlists = listOf(
-        UserPlaylistDto(kind = JsonPrimitive(1003), title = "В дорогу", trackCount = 42, revision = 7),
-        UserPlaylistDto(kind = JsonPrimitive(1004), title = "Спокойное", trackCount = 1, revision = 2)
-    )
-
     /** A fixed blue cover tint, so the living background is the same on every machine. */
     private val tint = ArtworkTint(Color(0xFF3F6FC4), Color(0xFF1B2A6B))
 
@@ -153,7 +141,7 @@ class ScreenshotTest {
                 TrackItem(track = tracks[0], isPlaying = false, onClick = {})
                 TrackItem(track = tracks[1], isPlaying = true, isLiked = true, isDownloaded = true, onClick = {})
                 // With a track menu, every row gets the "⋮" button
-                CompositionLocalProvider(LocalTrackMenu provides TrackMenuLauncher { _, _ -> }) {
+                CompositionLocalProvider(LocalTrackMenu provides TrackMenuLauncher { _ -> }) {
                     TrackItem(track = tracks[2], isPlaying = false, isLiked = true, onClick = {})
                 }
             }
@@ -165,24 +153,11 @@ class ScreenshotTest {
     fun trackMenu() {
         show {
             TrackContextMenu(
-                track = tracks[0], inPlaylist = playlists[0], playlists = playlists, isLiked = false,
-                startWithPlaylists = false, onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {},
-                onCreatePlaylist = {}, onRemoveFromPlaylist = {}
+                track = tracks[0], isLiked = false,
+                onDismiss = {}, onPlayNext = {}, onToggleLike = {}
             )
         }
         snapScreen("track_menu")
-    }
-
-    @Test
-    fun playlistPicker() {
-        show {
-            TrackContextMenu(
-                track = tracks[0], inPlaylist = null, playlists = playlists, isLiked = true,
-                startWithPlaylists = true, onDismiss = {}, onPlayNext = {}, onToggleLike = {}, onAddTo = {},
-                onCreatePlaylist = {}, onRemoveFromPlaylist = {}
-            )
-        }
-        snapScreen("playlist_picker")
     }
 
     @Test
@@ -199,16 +174,8 @@ class ScreenshotTest {
         snapScreen("dialog_update")
     }
 
-    @Test
-    fun deletePlaylistDialog() {
-        show {
-            com.korenskoy.yandexmusic.presentation.main.components.DeletePlaylistDialog(playlistTitle = "В дорогу", onConfirm = {}, onDismiss = {})
-        }
-        snapScreen("dialog_delete_playlist")
-    }
-
     private val settingsState = com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState(
-        accountName = "Тестовый Аккаунт", hasPlus = true, defaultAccountName = null, crashReports = 0,
+        accountName = "Тестовый Аккаунт", hasPlus = true, crashReports = 0,
         crossfadeSeconds = 3, reserveMb = 100, reserveUsedBytes = 64L * 1024 * 1024, autoDownload = true, cacheSizeBytes = 1_288_000_000L,
         equalizerAvailable = true
     )
@@ -263,106 +230,6 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = PHONE_ON_SIDE)
     fun settingsPhoneOnItsSide() = settings("phone_side_settings", com.korenskoy.yandexmusic.presentation.main.components.SettingsPage.PLAYBACK)
-
-    @Composable
-    private fun Player(
-        track: TrackDetailsDto = tracks[0],
-        isPlaying: Boolean = true,
-        quality: String? = "MP3 · 320 кбит/с",
-        queueOpen: Boolean = false,
-        fetchingMore: Boolean = false,
-        source: String = "Моя волна"
-    ) {
-        CompositionLocalProvider(com.korenskoy.yandexmusic.utils.LocalStreamQuality provides quality) {
-            FullScreenPlayer(
-                track = track, isPlaying = isPlaying, isLiked = true, progress = { 82_000L }, queue = tracks,
-                onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-                onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-                sourceLabel = source, isFetchingMoreQueue = fetchingMore, initialQueueOpen = queueOpen
-            )
-        }
-    }
-
-    @Test
-    fun fullPlayer() {
-        show { Player() }
-        snap("full_player")
-    }
-
-    @Test
-    fun fullPlayerPaused() {
-        show { Player(isPlaying = false, quality = null) }
-        snap("full_player_paused")
-    }
-
-    /** Radio: the station card with "В ЭФИРЕ", the live line instead of the timeline, no "Далее". */
-    @Test
-    fun fullPlayerRadio() {
-        show { Player(track = tracks[0].copy(id = JsonPrimitive("radio_europa"), title = "Европа Плюс", isRadio = true, artists = emptyList()), source = "Радио") }
-        snap("full_player_radio")
-    }
-
-    @Test
-    @Config(qualifiers = "+land")
-    fun fullPlayerLandscape() {
-        show { Player() }
-        snap("full_player_land")
-    }
-
-    @Test
-    fun playerQueue() {
-        show { Player(queueOpen = true, fetchingMore = true) }
-        snap("player_queue")
-    }
-
-    /** Bundled station logos on their cards: the 1.4.x "empty square" regression shows up here. */
-    @Test
-    fun radioStations() {
-        val stations = RadioRepository(ApplicationProvider.getApplicationContext()).getBuiltinStations()
-        show {
-            RadioScreen(
-                stations = stations, allStations = stations, selectedCategory = RadioCategory.ALL,
-                onCategorySelect = {}, currentStationId = stations.first().id, isPlaying = true,
-                favoriteStationIds = setOf(stations[1].id, stations[2].id), onStationClick = {}, onToggleFavorite = {}, onPlayPause = {}
-            )
-        }
-        snap("radio")
-    }
-
-    /** The list carried up under the header, as a finger does it. */
-    private fun scrollBy(px: Float) {
-        compose.onRoot().performTouchInput {
-            down(center)
-            repeat(12) { moveBy(Offset(0f, -px / 12), delayMillis = 16) }
-            advanceEventTime(200)
-            up()
-        }
-        repeat(10) {
-            compose.mainClock.advanceTimeBy(100)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
-    }
-
-    /** Down in the list: the station on air and its knob in the header, the genres pinned under it. */
-    @Test
-    fun radioScrolled() {
-        val stations = RadioRepository(ApplicationProvider.getApplicationContext()).getBuiltinStations()
-        show {
-            RadioScreen(
-                stations = stations, allStations = stations, selectedCategory = RadioCategory.ALL,
-                onCategorySelect = {}, currentStationId = stations.first().id, isPlaying = true,
-                favoriteStationIds = setOf(stations[1].id, stations[2].id), onStationClick = {}, onToggleFavorite = {}, onPlayPause = {}
-            )
-        }
-        scrollBy(1100f)
-        snap("radio_scrolled")
-    }
-
-    @Test
-    fun playerNoConnection() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.NONE) { Player() } }
-        snap("player_no_connection")
-    }
 
     @Test
     @Config(qualifiers = "+land")
@@ -442,8 +309,7 @@ class ScreenshotTest {
     @Composable
     private fun Car(isLandscape: Boolean, steeringWheelOnLeft: Boolean = true, track: TrackDetailsDto = tracks[0]) = CompositionLocalProvider(LocalCarClock provides { FIXED_TIME }) { CarScreen(
         currentTrack = track, isPlaying = true, likedTrackIds = setOf("1"), onPlayPauseClick = {}, onNextClick = {},
-        onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {},
-        onPlayDownloaded = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = steeringWheelOnLeft, progress = { 82_000L }, durationMs = 286_000,
+        onPrevClick = {}, onToggleLike = {}, onDislikeClick = {}, onPlayMyVibe = {}, onPlayFavorites = {}, onPlayHits = {}, onPlayRadio = {}, onExit = {}, isLandscape = isLandscape, steeringWheelOnLeft = steeringWheelOnLeft, progress = { 82_000L }, durationMs = 286_000,
         upcoming = listOf(tracks[2], tracks[1], tracks[0]), source = com.korenskoy.yandexmusic.data.player.PlaylistSource.VIBE
     ) }
 

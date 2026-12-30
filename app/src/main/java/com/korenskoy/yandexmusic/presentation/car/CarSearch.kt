@@ -87,7 +87,6 @@ class CarSearch(
     val albums: List<AlbumDto>,
     val likedTrackIds: Set<String>,
     val onQuery: (String) -> Unit,
-    val onSubmit: () -> Unit,
     val onPlayTrack: (TrackDetailsDto, List<TrackDetailsDto>) -> Unit,
     val onPlayArtist: (ArtistDto) -> Unit,
     val onPlayAlbum: (AlbumDto) -> Unit,
@@ -181,7 +180,7 @@ internal fun CarSearchPanel(u: Scale, search: CarSearch, modifier: Modifier, onC
                     textStyle = TextStyle(color = palette.textPrimary, fontSize = u.sp(20f)),
                     cursorBrush = SolidColor(palette.textPrimary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); search.onSubmit() }),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus)
                 )
             }

@@ -357,7 +357,6 @@ class PlayerRepositoryImpl(
     override fun getPlayer(): Player = activePlayer
 
     private suspend fun resolvePlayUri(trackId: String, url: String): String? {
-        if (com.korenskoy.yandexmusic.data.censor.CensorBypassRepository.isBypassUrl(url)) return url
         val local = withContext(Dispatchers.IO) { preloadManager.playableCopy(trackId)?.toUri()?.toString() }
         if (local != null) return local
         // A copy from the road reserve was chosen on purpose: a resolved stream must not replace it
@@ -797,17 +796,6 @@ class PlayerRepositoryImpl(
         /** Transient sink underruns right after playback starts/resumes are normal buffer fill, not CPU starvation. */
         internal fun shouldReportUnderrun(nowMs: Long, startedAtMs: Long, graceMs: Long = UNDERRUN_GRACE_MS): Boolean =
             startedAtMs > 0L && (nowMs - startedAtMs) >= graceMs
-
-        internal fun detectAudioFormat(
-            trackId: String,
-            mimeType: String?,
-            bitrateBps: Int,
-            averageBitrateBps: Int,
-            bytesLoaded: Long = -1L,
-            durationMs: Long = -1L
-        ): DetectedAudioFormat? = resolveDetectedAudioFormat(
-            trackId, mimeType, bitrateBps, averageBitrateBps, bytesLoaded, durationMs
-        )
     }
 }
 
