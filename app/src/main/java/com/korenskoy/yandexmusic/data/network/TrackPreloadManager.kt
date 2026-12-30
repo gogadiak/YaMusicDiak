@@ -1,7 +1,5 @@
 package com.korenskoy.yandexmusic.data.network
 
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
-import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,8 +22,7 @@ class TrackPreloadManager(
     private val okHttpClient: OkHttpClient,
     private val authRepository: com.korenskoy.yandexmusic.domain.repository.AuthRepository,
     private val soundMode: com.korenskoy.yandexmusic.data.player.SoundMode,
-    private val isOnline: () -> Boolean = { true },
-    private val censorBypass: CensorBypassRepository? = null
+    private val isOnline: () -> Boolean = { true }
 ) {
     @Inject
     constructor(
@@ -34,9 +31,8 @@ class TrackPreloadManager(
         okHttpClient: OkHttpClient,
         authRepository: com.korenskoy.yandexmusic.domain.repository.AuthRepository,
         soundMode: com.korenskoy.yandexmusic.data.player.SoundMode,
-        networkMonitor: NetworkMonitor,
-        censorBypass: CensorBypassRepository
-    ) : this(api, downloadManager, okHttpClient, authRepository, soundMode, networkMonitor::isCurrentlyConnected, censorBypass)
+        networkMonitor: NetworkMonitor
+    ) : this(api, downloadManager, okHttpClient, authRepository, soundMode, networkMonitor::isCurrentlyConnected)
     private data class CachedTrackUrl(val url: String, val fetchedAtMs: Long)
     private data class CachedMirrors(val urls: List<String>, val fetchedAtMs: Long)
 
@@ -74,7 +70,6 @@ class TrackPreloadManager(
 
     /** Every variant the server offered for a track ("AAC 192 · MP3 192 · …"), for the player's quality details. */
     private val offered = ConcurrentHashMap<String, String>()
-    fun offeredOf(trackId: String): String? = offered[trackId]
 
     /** Diagnostic failure reason for Lossless if fallback occurred. */
     private val lastLosslessError = ConcurrentHashMap<String, String>()
@@ -102,8 +97,7 @@ class TrackPreloadManager(
     }
 
     /** Resolves a track stream for Unified Read-Through / Reserve caching in user's chosen quality (incl. FLAC). */
-    suspend fun resolveForCache(trackId: String, track: TrackDetailsDto? = null): ResolvedStream? =
-        resolveForDownload(trackId, track)
+    suspend fun resolveForCache(trackId: String): ResolvedStream? = resolveForDownload(trackId)
 
     /** Quality degradation step: attempts HQ 320 kbps MP3 via get-file-info when FLAC stream fails or stalls. */
     suspend fun resolveHqFallback(trackId: String): ResolvedStream? = withContext(Dispatchers.IO) {
@@ -117,12 +111,10 @@ class TrackPreloadManager(
 
     /**
      * The best stream for keeping offline, ignoring any copy already downloaded.
-     * Prefers uncensored original versions when [censorBypass] is enabled and holds a match.
      * Null when the track has no playable stream or the network failed.
      */
-    suspend fun resolveForDownload(trackId: String, track: TrackDetailsDto? = null): ResolvedStream? = withContext(Dispatchers.IO) {
+    suspend fun resolveForDownload(trackId: String): ResolvedStream? = withContext(Dispatchers.IO) {
         try {
-            bypassStream(trackId, track)?.let { return@withContext it }
             if (soundMode.isCompatible()) resolveCompatible(trackId) else resolveBest(trackId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -136,9 +128,8 @@ class TrackPreloadManager(
      * The ordinary stream the service offers this app, for the road reserve: full tracks only (without a
      * subscription there are just previews, so null), and only what download-info lists.
      */
-    suspend fun resolveOrdinaryStream(trackId: String, track: TrackDetailsDto? = null): ResolvedStream? = withContext(Dispatchers.IO) {
+    suspend fun resolveOrdinaryStream(trackId: String): ResolvedStream? = withContext(Dispatchers.IO) {
         try {
-            bypassStream(trackId, track)?.let { return@withContext it }
             val offered = api.getTrackDownloadInfo(trackId).result.orEmpty()
             StreamVariants.ranked(offered).filter { !it.preview }.firstNotNullOfOrNull { variant ->
                 resolveXmlToStreamUrl(variant.downloadInfoUrl, variant.codec)?.let { url ->
@@ -151,17 +142,6 @@ class TrackPreloadManager(
             Log.w("TrackPreloadManager", "No ordinary stream for $trackId", e)
             null
         }
-    }
-
-    private fun bypassStream(trackId: String, track: TrackDetailsDto?): ResolvedStream? {
-        val repo = censorBypass ?: return null
-        val urls = if (track != null) repo.resolveUrls(track) else listOfNotNull(repo.audioUrlFor(trackId))
-        val primary = urls.firstOrNull() ?: return null
-        return ResolvedStream(
-            url = primary,
-            quality = StreamQuality("mp3", 320),
-            fallbackUrls = urls.drop(1)
-        )
     }
 
     /**
@@ -432,13 +412,6 @@ class TrackPreloadManager(
         return null
     }
 
-    /** For tests: a stream that needs no account. */
-    @androidx.annotation.VisibleForTesting
-    internal fun seedForTest(trackId: String, url: String, quality: StreamQuality) {
-        resolvedUrls[trackId] = CachedTrackUrl(url, System.currentTimeMillis())
-        qualities[trackId] = quality
-    }
-
     fun evictUrl(trackId: String) {
         resolvedUrls.remove(trackId)
         resolvedMirrors.remove(trackId)
@@ -453,10 +426,6 @@ class TrackPreloadManager(
                 }
             }.awaitAll()
         }
-    }
-
-    suspend fun preloadSingleTrackPriority(trackId: String): String? {
-        return fetchOrAwait(trackId)
     }
 
     suspend fun getOrFetchUrl(trackId: String): String? = fetchOrAwait(trackId)

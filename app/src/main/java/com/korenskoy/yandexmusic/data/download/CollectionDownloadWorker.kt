@@ -60,7 +60,7 @@ class CollectionDownloadWorker(
                 setProgress(workDataOf(KEY_DONE to done, KEY_TOTAL to total, KEY_CURRENT to track.idString))
                 runCatching { setForeground(foregroundInfo(collection.title, done, total)) }
                     .onFailure { android.util.Log.w("CollectionDownloadWorker", "setForeground skipped on OEM", it) }
-                val stream = deps.preloadManager().resolveOrdinaryStream(track.idString, track)
+                val stream = deps.preloadManager().resolveOrdinaryStream(track.idString)
                 val candidates = stream?.let { listOf(it.url) + it.fallbackUrls }.orEmpty()
                 if (stream != null && candidates.any { url -> downloads.downloadTrack(track.idString, url, stream.quality) }) saved++
             }

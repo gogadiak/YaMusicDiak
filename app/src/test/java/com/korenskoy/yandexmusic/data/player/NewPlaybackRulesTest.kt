@@ -11,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 import kotlin.math.log10
 
 /** Loudness, the explicit skip, the wave's settings and the mini-player's locked swipe. Pure rules. */
@@ -107,18 +106,6 @@ class NewPlaybackRulesTest {
         assertEquals("track:42", WaveQueue.trackStation("42"))
         assertEquals("radio-user-onyourwave", WaveQueue.feedbackFrom(WaveQueue.MY_WAVE))
         assertEquals("radio-track-42", WaveQueue.feedbackFrom("track:42"))
-    }
-
-    @Test
-    fun theWaveKnobOpensThePlayerOnlyWhenItSwitchesMusicOn() {
-        // Starting the wave from another source or from nothing
-        assertEquals(WaveKnob.Press(WaveKnob.Action.START_WAVE, true), WaveKnob.press(waveActive = false, isPlaying = false, hasPlayed = false))
-        assertEquals(WaveKnob.Press(WaveKnob.Action.START_WAVE, true), WaveKnob.press(waveActive = false, isPlaying = true, hasPlayed = true))
-        // The wave restored at launch, played for the first time
-        assertEquals(WaveKnob.Press(WaveKnob.Action.TOGGLE, true), WaveKnob.press(waveActive = true, isPlaying = false, hasPlayed = false))
-        // A pause, and a play after the user's own pause
-        assertEquals(WaveKnob.Press(WaveKnob.Action.TOGGLE, false), WaveKnob.press(waveActive = true, isPlaying = true, hasPlayed = true))
-        assertEquals(WaveKnob.Press(WaveKnob.Action.TOGGLE, false), WaveKnob.press(waveActive = true, isPlaying = false, hasPlayed = true))
     }
 
     private fun ids(list: List<TrackDetailsDto>) = list.map { it.idString }

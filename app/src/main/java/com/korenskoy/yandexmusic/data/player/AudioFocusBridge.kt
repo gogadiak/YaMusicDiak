@@ -45,12 +45,6 @@ class AudioFocusBridge @Inject constructor(
         return isCallAudioMode(am.mode)
     }
 
-    /** True if another media player currently produces sound. */
-    fun isExternalMusicActive(): Boolean {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
-        return am.isMusicActive
-    }
-
     /** Requests focus synchronously from the running service before audio starts, or blocks if a call is active. */
     fun ensureFocusBeforePlay(): Boolean {
         if (isCallActive()) return false

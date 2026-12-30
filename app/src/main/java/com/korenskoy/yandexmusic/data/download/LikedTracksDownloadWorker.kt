@@ -80,7 +80,7 @@ class LikedTracksDownloadWorker(
                     runCatching { setForeground(foregroundInfo(index, tracks.size, title, upgrade)) }
                         .onFailure { android.util.Log.w("LikedDownloadWorker", "setForeground skipped on OEM", it) }
                 }
-                val stream = deps.preloadManager().resolveForDownload(track.idString, track)
+                val stream = deps.preloadManager().resolveForDownload(track.idString)
                 val candidates = stream?.let { listOf(it.url) + it.fallbackUrls }.orEmpty()
                 val ok = when {
                     stream == null -> false

@@ -221,8 +221,6 @@ data class UserPlaylistDto(
     @SerialName("visibility") val visibility: String? = null,
     @SerialName("tracks") val tracks: List<PlaylistTrackDto> = emptyList()
 ) {
-    val isPublic: Boolean
-        get() = visibility == "public"
 
     val kindString: String
         get() = (kind as? JsonPrimitive)?.content.orEmpty()

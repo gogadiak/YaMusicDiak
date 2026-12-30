@@ -95,22 +95,6 @@ interface CacheDao {
         deleteOrphanTracks()
     }
 
-    @Query("DELETE FROM list_items")
-    suspend fun deleteAllItems()
-
-    @Query("DELETE FROM cache_values")
-    suspend fun deleteAllValues()
-
-    @Query("DELETE FROM tracks")
-    suspend fun deleteAllTracks()
-
-    @Transaction
-    suspend fun deleteAll() {
-        deleteAllItems()
-        deleteAllValues()
-        deleteAllTracks()
-    }
-
     /** Metadata no list refers to any more. */
     @Query("DELETE FROM tracks WHERE id NOT IN (SELECT trackId FROM list_items)")
     suspend fun deleteOrphanTracks()

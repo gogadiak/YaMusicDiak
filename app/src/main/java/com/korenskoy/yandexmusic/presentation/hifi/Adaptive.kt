@@ -1,7 +1,5 @@
 package com.korenskoy.yandexmusic.presentation.hifi
 
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /**
  * One rule for every screen size, instead of a number of its own on each page: the window's size decides how
@@ -18,8 +16,4 @@ object Adaptive {
      * so there they are laid out as on a screen [WINDOW_SHORT_SIDE_DP] high whatever its real size.
      */
     fun windowScale(shortSideDp: Float): Float = (shortSideDp / WINDOW_SHORT_SIDE_DP).coerceIn(1f, 1.5f)
-
-    /** The wave's knob: a share of the window's short side, from a small phone's size to a tablet's. */
-    fun waveKnob(shortSideDp: Float, landscape: Boolean): Dp =
-        (shortSideDp * if (landscape) 0.34f else 0.41f).dp.coerceIn(120.dp, 300.dp)
 }

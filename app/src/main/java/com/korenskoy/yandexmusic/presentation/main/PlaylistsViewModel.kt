@@ -3,7 +3,6 @@ package com.korenskoy.yandexmusic.presentation.main
 import kotlinx.coroutines.flow.update
 import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import com.korenskoy.yandexmusic.data.player.PlayRequests
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -47,7 +46,6 @@ class PlaylistsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: UserPlaylistsRepository,
     private val playbackController: PlaybackController,
-    private val playRequests: PlayRequests,
     private val offline: OfflineDownloads,
     networkMonitor: NetworkMonitor
 ) : ViewModel() {
@@ -120,14 +118,12 @@ class PlaylistsViewModel @Inject constructor(
     fun play(shuffle: Boolean) {
         val tracks = _opened.value?.tracks.orEmpty().let { if (shuffle) it.shuffled() else it }
         tracks.firstOrNull()?.let {
-            playRequests.userStarted()
             playbackController.playTrack(it.idString, tracks, PlaylistSource.LIBRARY)
         }
     }
 
     fun playTrack(trackId: String) {
         val tracks = _opened.value?.tracks ?: return
-        playRequests.userStarted()
         playbackController.playTrack(trackId, tracks, PlaylistSource.LIBRARY)
     }
 

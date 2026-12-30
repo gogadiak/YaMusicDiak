@@ -13,7 +13,6 @@ import com.korenskoy.yandexmusic.data.download.OfflineState
 import com.korenskoy.yandexmusic.presentation.catalog.CatalogPage
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.systemBars
 import kotlinx.coroutines.launch
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
@@ -28,31 +27,21 @@ import androidx.compose.foundation.layout.WindowInsets
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
 import com.korenskoy.yandexmusic.utils.CoverSize
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.korenskoy.yandexmusic.presentation.hifi.LocalAiMarks
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -97,8 +85,6 @@ import kotlinx.coroutines.flow.merge
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
-    onNavigateToAuth: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") openPlayerSignal: Int = 0,
     /** This opening of the app (MainActivity): the music on launch is started once for it. */
     launch: Long = 0L,
     accountVm: AccountViewModel = hiltViewModel(),
@@ -257,7 +243,6 @@ fun MainScreen(
                         onExit = { activity?.moveTaskToBack(true) },
                         accountVm = accountVm, updateVm = updateVm, crashVm = crashVm,
                         onOpenCrashLog = { showCrashLog = true },
-                        onAddAccount = onNavigateToAuth,
                         playlistsVm = playlistsVm,
                         searchVm = searchVm,
                         catalogVm = catalogVm,

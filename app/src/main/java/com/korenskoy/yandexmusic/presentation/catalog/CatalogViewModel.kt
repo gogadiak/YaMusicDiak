@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import com.korenskoy.yandexmusic.data.repository.LikedAlbumsRepository
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.download.OfflineDownloads
-import com.korenskoy.yandexmusic.data.player.PlayRequests
 import kotlinx.coroutines.flow.Flow
 import com.korenskoy.yandexmusic.data.download.OfflineState
 import com.korenskoy.yandexmusic.data.download.OfflineCollection
@@ -55,7 +54,6 @@ data class CatalogPageState(
 class CatalogViewModel @Inject constructor(
     private val repository: CatalogRepository,
     private val playbackController: PlaybackController,
-    private val playRequests: PlayRequests,
     private val offline: OfflineDownloads,
     private val likedAlbums: LikedAlbumsRepository
 ) : ViewModel() {
@@ -129,7 +127,6 @@ class CatalogViewModel @Inject constructor(
     fun play(tracks: List<TrackDetailsDto>, trackId: String? = null, shuffle: Boolean = false) {
         val queue = if (shuffle) tracks.shuffled() else tracks
         val start = trackId ?: queue.firstOrNull()?.idString ?: return
-        playRequests.userStarted()
         playbackController.playTrack(start, queue, PlaylistSource.SEARCH)
     }
 

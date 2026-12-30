@@ -32,7 +32,6 @@ class MediaLibraryTree @Inject constructor(
     private val libraryRepository: LibraryRepository,
     private val radioRepository: RadioRepository,
     private val playbackController: PlaybackController,
-    private val voiceSearch: VoiceSearch,
     private val playlistsRepository: UserPlaylistsRepository,
     private val offline: OfflineDownloads
 ) {
@@ -95,15 +94,13 @@ class MediaLibraryTree @Inject constructor(
     }
 
     /**
-     * Resolves a browse item, or a voice [searchQuery] when [mediaId] is empty, into the action that
-     * starts it. The caller runs the action on the following play command, after media3 has moved the
+     * Resolves a browse item into the action that starts it: an empty [mediaId] is My Wave. The caller runs the action on the following play command, after media3 has moved the
      * service to the foreground (Android 15 denies audio focus otherwise).
      * @return null for an id this tree does not know.
      */
-    suspend fun startAction(mediaId: String, searchQuery: String? = null): (() -> Unit)? {
+    suspend fun startAction(mediaId: String): (() -> Unit)? {
         libraryRepository.loadCached()
         return when {
-            mediaId.isEmpty() && !searchQuery.isNullOrBlank() -> searchAction(searchQuery.trim())
             mediaId.isEmpty() || mediaId == WAVE_ID -> ({ playbackController.playMyVibe() })
             mediaId.startsWith(LIKED_PREFIX) -> queueAction(mediaId.removePrefix(LIKED_PREFIX), libraryRepository.likedTracks.value, PlaylistSource.LIBRARY)
             mediaId.startsWith(DOWNLOADED_PREFIX) -> queueAction(mediaId.removePrefix(DOWNLOADED_PREFIX), offline.downloadedNow(), PlaylistSource.DOWNLOADED)
@@ -115,30 +112,6 @@ class MediaLibraryTree @Inject constructor(
                 .firstOrNull { it.id == mediaId.removePrefix(RADIO_PREFIX) }
                 ?.let { station -> { playbackController.playRadioStation(station) } }
             else -> null
-        }
-    }
-
-    /**
-     * "Play <station>" picks the station, anything else what the search thinks was meant (as the car's
-     * microphone does); My Wave when nothing matches or there is no connection: something always plays.
-     */
-    private suspend fun searchAction(query: String): () -> Unit {
-        val pick = try {
-            voiceSearch.pick(query)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("MediaLibraryTree", "Voice search failed", e)
-            null
-        }
-        return when (pick) {
-            is VoiceSearch.Pick.Station -> ({ playbackController.playRadioStation(pick.station) })
-            is VoiceSearch.Pick.Tracks -> ({ playbackController.playTrack(pick.tracks.first().idString, pick.tracks, PlaylistSource.SEARCH) })
-            is VoiceSearch.Pick.Downloaded -> {
-                val downloaded = offline.downloadedNow()
-                downloaded.firstOrNull()?.let { queueAction(it.idString, downloaded, PlaylistSource.DOWNLOADED) } ?: { playbackController.playMyVibe() }
-            }
-            is VoiceSearch.Pick.Nothing, null -> ({ playbackController.playMyVibe() })
         }
     }
 

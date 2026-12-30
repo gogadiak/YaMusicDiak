@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,7 +72,6 @@ fun NoPlusScreen(
     account: String,
     checking: Boolean,
     onCheck: () -> Unit,
-    onOtherAccount: () -> Unit,
     onSignOut: () -> Unit
 ) {
     // Back on the screen (bought on the phone meanwhile): asked again by itself
@@ -99,7 +97,7 @@ fun NoPlusScreen(
                     horizontalArrangement = Arrangement.spacedBy(56.dp)
                 ) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Body(account, checking, checkedOnce, onCheck, onOtherAccount, onSignOut, showBuy = false)
+                        Body(account, checking, checkedOnce, onCheck, onSignOut, showBuy = false)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         HiFiQrCode(PLUS_URL, 232.dp, stringResource(R.string.plus_qr_cd))
@@ -118,7 +116,7 @@ fun NoPlusScreen(
                         .widthIn(max = 560.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Body(account, checking, checkedOnce, onCheck, onOtherAccount, onSignOut, showBuy = true)
+                    Body(account, checking, checkedOnce, onCheck, onSignOut, showBuy = true)
                 }
             }
         }
@@ -131,7 +129,6 @@ private fun ColumnScope.Body(
     checking: Boolean,
     checkedOnce: Boolean,
     onCheck: () -> Unit,
-    onOtherAccount: () -> Unit,
     onSignOut: () -> Unit,
     showBuy: Boolean
 ) {
@@ -158,7 +155,7 @@ private fun ColumnScope.Body(
         stringResource(if (checking) R.string.plus_checking else R.string.plus_check), onClick = onCheck,
         icon = Icons.Rounded.Refresh, height = 48.dp, enabled = !checking, modifier = Modifier.fillMaxWidth()
     )
-    GlassPillButton(stringResource(R.string.plus_other_account), onClick = onOtherAccount, icon = Icons.Rounded.SwapHoriz, height = 48.dp, modifier = Modifier.fillMaxWidth())
+    GlassPillButton(stringResource(R.string.plus_other_account), onClick = onSignOut, icon = Icons.Rounded.SwapHoriz, height = 48.dp, modifier = Modifier.fillMaxWidth())
     Row(Modifier.heightIn(min = 24.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
         if (checking) {
             HiFiActivityIndicator(size = 18.dp)
@@ -169,9 +166,6 @@ private fun ColumnScope.Body(
         }
     }
     Text(stringResource(R.string.plus_hint), color = palette.textTertiary, fontSize = 13.sp, lineHeight = 19.sp)
-    TextButton(onClick = onSignOut) {
-        Text(stringResource(R.string.plus_sign_out), color = palette.textSecondary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-    }
     Text(stringResource(R.string.plus_disclaimer), color = palette.textTertiary, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp))
 }
 

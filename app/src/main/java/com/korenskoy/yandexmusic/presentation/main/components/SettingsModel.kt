@@ -2,14 +2,12 @@ package com.korenskoy.yandexmusic.presentation.main.components
 
 import com.korenskoy.yandexmusic.data.player.AppEqualizer
 import com.korenskoy.yandexmusic.domain.model.CarLayout
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.data.player.PlaybackJournal
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import androidx.compose.runtime.Immutable
 import com.korenskoy.yandexmusic.domain.model.AnimationMode
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
 import com.korenskoy.yandexmusic.domain.model.StartMusic
-import com.korenskoy.yandexmusic.domain.model.StartPage
 import com.korenskoy.yandexmusic.domain.model.ThemePolicy
 import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
 
@@ -34,7 +32,6 @@ data class SettingsUiState(
     val accountName: String = "",
     val avatarUrl: String? = null,
     val hasPlus: Boolean = false,
-    val defaultAccountName: String? = null,
     val updateStatus: String? = null,
     val crashReports: Int = 0,
     /** "Не прерывать музыку". */
@@ -59,16 +56,10 @@ data class SettingsUiState(
     val reserveUsedBytes: Long = 0L,
     val autoDownload: Boolean = false,
     val cacheSizeBytes: Long = 0L,
-    val startPage: StartPage = StartPage.WAVE,
-    val expandPlayerOnPlay: Boolean = false,
-    val swipeToCloseMiniPlayer: Boolean = true,
     val steeringWheelOnLeft: Boolean = true,
     val carClock: Boolean = true,
     val carUnderCover: CarUnderCover = CarUnderCover.QUEUE,
-    val miniOnWave: MiniOnWave = MiniOnWave.LANDSCAPE,
     val carLayout: CarLayout = CarLayout.AUTO,
-    val uiScaleAuto: Boolean = true,
-    val uiScaleManual: Float = 1f,
     val animationMode: AnimationMode = AnimationMode.AUTO,
     val autoCheckUpdates: Boolean = com.korenskoy.yandexmusic.domain.repository.SettingsRepository.DEFAULT_AUTO_CHECK_UPDATES,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
@@ -77,9 +68,6 @@ data class SettingsUiState(
     val themeDarkMinutes: Int = ThemePolicy.DEFAULT_DARK_MINUTES,
     val fullscreenMode: Boolean = false,
     val pauseOnHeadUnitSleep: Boolean = true,
-    val censorBypassEnabled: Boolean = false,
-    val censorBypassTrackCount: Int = 0,
-    val censorBypassRefreshing: Boolean = false,
     val safeInsetLeftDp: Int = 0,
     val safeInsetRightDp: Int = 0,
     val safeInsetTopDp: Int = 0,
@@ -88,8 +76,6 @@ data class SettingsUiState(
 
 /** What the settings can do. Every action has a harmless default, so previews and tests pass only what they need. */
 data class SettingsActions(
-    val onAccountManagement: () -> Unit = {},
-    val onAddAccount: () -> Unit = {},
     val onLogout: () -> Unit = {},
     val onCheckForUpdates: () -> Unit = {},
     val onOpenCrashLog: () -> Unit = {},
@@ -115,16 +101,10 @@ data class SettingsActions(
     val onDownloadAll: () -> Unit = {},
     val onUpgradeDownloads: () -> Unit = {},
     val onClearDownloads: () -> Unit = {},
-    val onStartPageChange: (StartPage) -> Unit = {},
-    val onExpandPlayerChange: (Boolean) -> Unit = {},
-    val onSwipeToCloseChange: (Boolean) -> Unit = {},
     val onSteeringWheelChange: (Boolean) -> Unit = {},
     val onCarClockChange: (Boolean) -> Unit = {},
     val onCarUnderCoverChange: (CarUnderCover) -> Unit = {},
-    val onMiniOnWaveChange: (MiniOnWave) -> Unit = {},
     val onCarLayoutChange: (CarLayout) -> Unit = {},
-    val onUiScaleAutoChange: (Boolean) -> Unit = {},
-    val onUiScaleManualChange: (Float) -> Unit = {},
     val onAnimationModeChange: (AnimationMode) -> Unit = {},
     val onAutoCheckUpdatesChange: (Boolean) -> Unit = {},
     val onThemeModeChange: (AppThemeMode) -> Unit = {},
@@ -133,7 +113,5 @@ data class SettingsActions(
     val onThemeDarkMinutesChange: (Int) -> Unit = {},
     val onFullscreenModeChange: (Boolean) -> Unit = {},
     val onPauseOnHeadUnitSleepChange: (Boolean) -> Unit = {},
-    val onCensorBypassChange: (Boolean) -> Unit = {},
-    val onRefreshCensorBypass: () -> Unit = {},
     val onSafeInsetsChange: (left: Int, right: Int, top: Int, bottom: Int) -> Unit = { _, _, _, _ -> }
 )

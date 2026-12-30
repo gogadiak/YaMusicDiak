@@ -4,27 +4,21 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.repository.LibraryRepository
-import com.korenskoy.yandexmusic.data.repository.SearchHistoryRepository
 import com.korenskoy.yandexmusic.data.repository.SearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The search tab: search as you type, recent searches, and the charts shown before a query. */
+/** «Поиск» in the car: search as you type. */
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    private val searchRepository: SearchRepository,
-    private val historyRepository: SearchHistoryRepository,
-    private val libraryRepository: LibraryRepository
+    private val searchRepository: SearchRepository
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -39,17 +33,6 @@ class SearchViewModel @Inject constructor(
 
     private val _isSearching = MutableStateFlow(false)
     val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
-
-    val history: StateFlow<List<String>> = historyRepository.history
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    val weeklyHits: StateFlow<List<TrackDetailsDto>> = libraryRepository.weeklyHits
-    val topChart: StateFlow<List<TrackDetailsDto>> = libraryRepository.topChart
-    val trendTracks: StateFlow<List<TrackDetailsDto>> = libraryRepository.trendTracks
-
-    fun loadMoreHits() = libraryRepository.loadMoreHits()
-
-    fun loadMoreTrends() = libraryRepository.loadMoreTrends()
 
     private var searchJob: Job? = null
 
@@ -78,18 +61,5 @@ class SearchViewModel @Inject constructor(
             _results.value = emptyList()
             _isSearching.value = false
         }
-    }
-
-    /**
-     * Keeps the query in the recent searches. Called when the user commits to it (the keyboard's search
-     * key, or opening a result), not on every keystroke — "ра", "рад" are not searches.
-     */
-    fun rememberQuery() {
-        val text = _query.value
-        viewModelScope.launch { historyRepository.add(text) }
-    }
-
-    fun clearHistory() {
-        viewModelScope.launch { historyRepository.clear() }
     }
 }

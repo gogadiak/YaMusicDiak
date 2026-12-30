@@ -177,7 +177,7 @@ fun SettingsSheet(
     val page = pageName?.let { SettingsPage.valueOf(it) }
     // On a side there is always an open section; in portrait Back first returns to the root list
 
-    val pageActions = actions.copyWith(onLogout = { confirmLogout = true }, onClearDownloads = { confirmClear = true }, close = close)
+    val pageActions = actions.copy(onLogout = { confirmLogout = true }, onClearDownloads = { confirmClear = true })
 
     AppDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // Inside the dialog's window: Back there first steps out of a page to the root list, then closes
@@ -383,13 +383,6 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.EQUALIZER -> Icons.Rounded.Equalizer
     }
 
-/** The actions a page uses, with the ones that need the sheet (confirmations, closing) wired to it. */
-private fun SettingsActions.copyWith(onLogout: () -> Unit, onClearDownloads: () -> Unit, close: () -> Unit) = copy(
-    onAddAccount = { onAddAccount(); close() },
-    onLogout = onLogout,
-    onClearDownloads = onClearDownloads
-)
-
 // region Summaries: one line under each section
 
 @Composable
@@ -436,7 +429,7 @@ private fun ColumnScope.RootPage(state: SettingsUiState, actions: SettingsAction
     val palette = HiFi.palette
     Spacer(Modifier.heightIn(min = 14.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.cardFill)) {
-        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = null, onClick = { onOpen(SettingsPage.ACCOUNT) })
+        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onClick = { onOpen(SettingsPage.ACCOUNT) })
     }
     Spacer(Modifier.heightIn(min = 14.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.cardFill).selectableGroup()) {
@@ -556,7 +549,7 @@ private fun SubPageHeader(page: SettingsPage, onBack: () -> Unit) {
 private fun ColumnScope.AccountPage(state: SettingsUiState, actions: SettingsActions) {
     SettingsGroup(stringResource(R.string.settings_g_profile)) {
         // DiakMusic: one account — no switching, no second profile
-        AccountCard(state.accountName, state.avatarUrl, state.hasPlus, onSwitch = null)
+        AccountCard(state.accountName, state.avatarUrl, state.hasPlus)
     }
     SettingsGroup(null) {
         SettingsRow(icon = Icons.AutoMirrored.Rounded.Logout, title = stringResource(R.string.settings_logout), danger = true, chevron = false, onClick = actions.onLogout)

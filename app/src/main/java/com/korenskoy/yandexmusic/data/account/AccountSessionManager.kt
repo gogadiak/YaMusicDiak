@@ -31,7 +31,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The signed-in session: syncing the user's data, and switching or leaving accounts. Everything that
+ * The signed-in session: syncing the user's data, and signing out. Everything that
  * is per user (likes, playlists, wave queue, history, caches) is reset here, in one place, so the
  * screens only ask for an action.
  */
@@ -177,57 +177,21 @@ class AccountSessionManager @Inject constructor(
         refreshAccountStatus()
     }
 
-    suspend fun switchAccount(uid: String) {
-        playbackController.stopAndClear()
-        if (!authRepository.switchAccount(uid)) return
-        // Wave queue, listening history, likes and playlists are per user
-        playbackController.resetForAccount(authRepository.getActiveAccount()?.folderName ?: "default")
-        resetUserData()
-        libraryRepository.loadCached()
-        syncAll()
-    }
-
-    /** Signs out of the active account (its cache goes too) and moves to the next saved one, if any. */
+    /** Signs out: the account's caches go too. */
     suspend fun logoutCurrent() {
-        val current = authRepository.getActiveAccount()
-        playbackController.resetForAccount(null)
-        withContext(Dispatchers.IO) { cacheManager.clearUserCache(current?.folderName ?: "default") }
-        current?.uid?.let { authRepository.removeAccount(it) }
-
-        val next = authRepository.getActiveAccount()
-        if (next != null) switchAccount(next.uid) else resetUserData()
-    }
-
-    suspend fun logoutAll() {
-        playbackController.resetForAccount(null)
-        withContext(Dispatchers.IO) { cacheManager.clearAllUserCaches() }
-        authRepository.clearAllAccounts()
+        playbackController.resetForSignOut()
+        withContext(Dispatchers.IO) { cacheManager.clearUserCache(activeFolder) }
+        authRepository.clearToken()
         resetUserData()
     }
 
-    suspend fun removeAccount(uid: String) {
-        val target = authRepository.getAllAccounts().firstOrNull { it.uid == uid }
-        if (target != null) withContext(Dispatchers.IO) { cacheManager.clearUserCache(target.folderName) }
-        if (authRepository.getActiveAccount()?.uid == uid) logoutCurrent() else authRepository.removeAccount(uid)
-    }
-
-    /**
-     * Drops the active user's cached lists and downloaded tracks (kept playlists included) no other saved
-     * account has liked, then reloads.
-     */
+    /** Drops the cached lists and every downloaded track, then reloads. */
     suspend fun clearMusicCache() {
         withContext(Dispatchers.IO) {
-            val activeUid = authRepository.getActiveAccount()?.uid
             cacheManager.clearUserCache(activeFolder)
-            val protectedTrackIds = authRepository.getAllAccounts()
-                .filter { it.uid != activeUid }
-                .flatMapTo(mutableSetOf()) { other -> cacheManager.loadLikedTracks(other.folderName).map { it.idString } }
             val kept = offline.keptTrackIds()
             offline.forgetAll()
-            (libraryRepository.likedTracks.value.map { it.idString } + kept)
-                .distinct()
-                .filterNot { it in protectedTrackIds }
-                .forEach { downloadManager.removeTrack(it) }
+            (libraryRepository.likedTracks.value.map { it.idString } + kept).distinct().forEach { downloadManager.removeTrack(it) }
         }
         reloadAfterCacheClear()
     }

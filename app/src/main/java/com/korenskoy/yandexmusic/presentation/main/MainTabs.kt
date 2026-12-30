@@ -63,7 +63,6 @@ internal fun CarTab(
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
     onOpenCrashLog: () -> Unit,
-    onAddAccount: () -> Unit,
     playlistsVm: PlaylistsViewModel,
     searchVm: SearchViewModel,
     catalogVm: CatalogViewModel,
@@ -72,7 +71,7 @@ internal fun CarTab(
 ) {
     // The settings; closing them returns here, the music goes on
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenCrashLog, onAddAccount, settingsVm)
+    val (settings, settingsActions) = settingsHost(viewModel, accountVm, updateVm, crashVm, onOpenCrashLog, settingsVm)
     if (showSettings) {
         SettingsSheet(
             state = settings,
@@ -118,17 +117,13 @@ internal fun CarTab(
             albums = found.albums,
             likedTrackIds = now.likedTrackIds,
             onQuery = searchVm::onQueryChange,
-            onSubmit = searchVm::rememberQuery,
             onPlayTrack = { track, list ->
-                searchVm.rememberQuery()
                 viewModel.playTrack(track.idString, list, PlaylistSource.SEARCH)
             },
             onPlayArtist = { artist ->
-                searchVm.rememberQuery()
                 artist.idString?.let(catalogVm::playArtist)
             },
             onPlayAlbum = { album ->
-                searchVm.rememberQuery()
                 album.idString?.let(catalogVm::playAlbum)
             },
             onToggleLike = { viewModel.toggleLike(it) }
@@ -166,7 +161,7 @@ internal fun CarTab(
         upcoming = upcoming,
         // The wave with nothing fetched yet ahead: placeholders keep the row's place
         upcomingLoading = now.source == PlaylistSource.VIBE && track != null && !track.isRadio && upcoming.isEmpty(),
-        onUpcomingClick = { viewModel.playTrack(it.idString, queue, source = null, byUser = false) },
+        onUpcomingClick = { viewModel.playTrack(it.idString, queue, source = null) },
         // «Список»: the whole queue as it plays (the car hides it for the wave and a station)
         fullList = if (track == null || track.isRadio) emptyList() else queue,
         source = now.source,
@@ -205,29 +200,24 @@ internal fun settingsHost(
     updateVm: UpdateViewModel,
     crashVm: CrashLogViewModel,
     onOpenCrashLog: () -> Unit,
-    onAddAccount: () -> Unit,
     settingsVm: SettingsViewModel
 ): Pair<SettingsUiState, SettingsActions> {
     val settingsState by settingsVm.state.collectAsStateWithLifecycle()
     val activeAccount by accountVm.activeAccount.collectAsStateWithLifecycle()
     val accountName by accountVm.accountName.collectAsStateWithLifecycle()
     val accountAvatarUrl by accountVm.accountAvatarUrl.collectAsStateWithLifecycle()
-    val defaultAccountName by accountVm.defaultAccountName.collectAsStateWithLifecycle()
     val updateStatusMessage by updateVm.statusMessage.collectAsStateWithLifecycle()
     val crashReports by crashVm.reports.collectAsStateWithLifecycle()
     val settings = settingsState.copy(
         accountName = accountName,
         avatarUrl = accountAvatarUrl,
         hasPlus = activeAccount?.hasPlus == true,
-        defaultAccountName = defaultAccountName,
         updateStatus = updateStatusMessage,
         crashReports = crashReports.size
     )
     val activity = LocalActivity.current
     val settingsActions = remember(settingsVm, accountVm, updateVm, viewModel, activity) {
         SettingsActions(
-            onAccountManagement = { },
-            onAddAccount = onAddAccount,
             onLogout = { accountVm.logoutCurrentAccount() },
             onCheckForUpdates = { updateVm.checkForUpdates(silent = false) },
             onOpenCrashLog = onOpenCrashLog,
@@ -251,16 +241,10 @@ internal fun settingsHost(
             onDownloadAll = { viewModel.downloadAllLikedTracks() },
             onUpgradeDownloads = settingsVm::upgradeDownloads,
             onClearDownloads = { viewModel.clearMusicCache() },
-            onStartPageChange = settingsVm::setStartPage,
-            onExpandPlayerChange = settingsVm::setExpandPlayer,
-            onSwipeToCloseChange = settingsVm::setSwipeToClose,
             onSteeringWheelChange = settingsVm::setSteeringWheelOnLeft,
             onCarClockChange = settingsVm::setCarClock,
             onCarUnderCoverChange = settingsVm::setCarUnderCover,
-            onMiniOnWaveChange = settingsVm::setMiniOnWave,
             onCarLayoutChange = settingsVm::setCarLayout,
-            onUiScaleAutoChange = settingsVm::setUiScaleAuto,
-            onUiScaleManualChange = settingsVm::setUiScaleManual,
             onAnimationModeChange = settingsVm::setAnimationMode,
             onAutoCheckUpdatesChange = settingsVm::setAutoCheckUpdates,
             onThemeModeChange = settingsVm::setThemeMode,
@@ -269,8 +253,6 @@ internal fun settingsHost(
             onThemeDarkMinutesChange = settingsVm::setThemeDarkMinutes,
             onFullscreenModeChange = settingsVm::setFullscreenMode,
             onPauseOnHeadUnitSleepChange = settingsVm::setPauseOnHeadUnitSleep,
-            onCensorBypassChange = settingsVm::setCensorBypassEnabled,
-            onRefreshCensorBypass = settingsVm::refreshCensorBypass,
             onSafeInsetsChange = settingsVm::setSafeInsets
         )
     }

@@ -71,11 +71,6 @@ class DownloadScheduler @Inject constructor(
         .map { DownloadOutcome(it.outputData.getInt(LikedTracksDownloadWorker.KEY_DONE, 0), it.outputData.getInt(LikedTracksDownloadWorker.KEY_FAILED, 0)) }
         .filter { it.failed > 0 }
 
-    /** True while saved tracks are being re-downloaded in a better quality. */
-    val isUpgradingQuality: Flow<Boolean> = WorkManager.getInstance(context)
-        .getWorkInfosForUniqueWorkFlow(UPGRADE_WORK)
-        .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED } }
-
     suspend fun downloadAllLiked() {
         val request = OneTimeWorkRequestBuilder<LikedTracksDownloadWorker>()
             .setConstraints(constraints())
@@ -109,11 +104,6 @@ class DownloadScheduler @Inject constructor(
             .setInputData(workDataOf(LikedTracksDownloadWorker.KEY_TRACK_ID to trackId))
             .build()
         workManager.enqueueUniqueWork("$TRACK_WORK_PREFIX$trackId", ExistingWorkPolicy.KEEP, request)
-    }
-
-    fun cancelAll() {
-        workManager.cancelUniqueWork(ALL_WORK)
-        workManager.cancelUniqueWork(UPGRADE_WORK)
     }
 
     // Free space is checked against the actual target drive (internal/SD/USB) inside the worker,

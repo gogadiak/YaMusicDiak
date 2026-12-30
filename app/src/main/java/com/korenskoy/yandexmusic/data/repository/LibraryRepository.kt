@@ -1,7 +1,6 @@
 package com.korenskoy.yandexmusic.data.repository
 
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -54,7 +53,6 @@ class LibraryRepository @Inject constructor(
     val likedIds: StateFlow<Set<String>> = _likedIds.asStateFlow()
 
     private val _isSyncingLikes = MutableStateFlow(false)
-    val isSyncingLikes: StateFlow<Boolean> = _isSyncingLikes.asStateFlow()
     private val _likesSyncFailed = MutableStateFlow(false)
     /** The last sync of the likes failed (no network, server error); cleared by the next successful one. */
     val likesSyncFailed: StateFlow<Boolean> = _likesSyncFailed.asStateFlow()
@@ -63,10 +61,8 @@ class LibraryRepository @Inject constructor(
     val weeklyHits: StateFlow<List<TrackDetailsDto>> = _weeklyHits.asStateFlow()
 
     private val _topChart = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
-    val topChart: StateFlow<List<TrackDetailsDto>> = _topChart.asStateFlow()
 
     private val _trendTracks = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
-    val trendTracks: StateFlow<List<TrackDetailsDto>> = _trendTracks.asStateFlow()
 
     private val _popularTracks = MutableStateFlow<List<TrackDetailsDto>>(emptyList())
     val popularTracks: StateFlow<List<TrackDetailsDto>> = _popularTracks.asStateFlow()
@@ -80,8 +76,6 @@ class LibraryRepository @Inject constructor(
     private var loadedFolder: String? = null
     private var hitsPage = 1
     private var trendsPage = 1
-    private val loadingMoreHits = AtomicBoolean(false)
-    private val loadingMoreTrends = AtomicBoolean(false)
 
     private val activeFolder: String
         get() = authRepository.getActiveAccount()?.folderName ?: "default"
@@ -350,35 +344,6 @@ class LibraryRepository @Inject constructor(
     private suspend fun searchTracks(query: String, page: Int): List<TrackDetailsDto> =
         runCatching { api.search(query, page = page).result?.tracks?.results.orEmpty() }.getOrDefault(emptyList())
 
-    fun loadMoreHits() = loadMore(loadingMoreHits, HITS_QUERIES, { ++hitsPage }) { more ->
-        _weeklyHits.value = (_weeklyHits.value + more).distinctBy { it.idString }
-    }
-
-    fun loadMoreTrends() = loadMore(loadingMoreTrends, TRENDS_QUERIES, { ++trendsPage }) { more ->
-        val combined = (_trendTracks.value + more).distinctBy { it.idString }
-        _trendTracks.value = combined
-        _popularTracks.value = combined
-    }
-
-    private fun loadMore(
-        gate: AtomicBoolean,
-        queries: List<String>,
-        nextPage: () -> Int,
-        append: (List<TrackDetailsDto>) -> Unit
-    ) {
-        // Hits and trends have their own gate, so one paging does not block the other.
-        if (!gate.compareAndSet(false, true)) return
-        val page = nextPage()
-        scope.launch {
-            try {
-                val more = searchTracks(queries[page % queries.size], page / queries.size)
-                if (more.isNotEmpty()) append(more)
-            } finally {
-                gate.set(false)
-            }
-        }
-    }
-
     /** Account switch, logout or "clear cache": forget in-memory state of the previous account. */
     fun resetForAccountChange() {
         likesSync?.cancel()
@@ -418,7 +383,5 @@ class LibraryRepository @Inject constructor(
     private companion object {
         const val TAG = "LibraryRepository"
         const val METADATA_CHUNK = 100
-        val HITS_QUERIES = listOf("чарт", "топ 100", "главные хиты", "суперхиты")
-        val TRENDS_QUERIES = listOf("новинки", "в тренде", "горячие новинки", "премьеры")
     }
 }

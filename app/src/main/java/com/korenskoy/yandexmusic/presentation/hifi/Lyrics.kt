@@ -65,8 +65,7 @@ import kotlin.math.abs
 @Immutable
 class LyricsUi(
     val known: (String) -> LyricsAnswer? = { null },
-    val load: suspend (String) -> LyricsAnswer = { LyricsAnswer.None },
-    val hasOverride: (String) -> Boolean = { false }
+    val load: suspend (String) -> LyricsAnswer = { LyricsAnswer.None }
 )
 
 val LocalLyrics = compositionLocalOf { LyricsUi() }
@@ -88,7 +87,7 @@ class TrackLyrics(
 @Composable
 fun rememberLyrics(track: TrackDetailsDto?): TrackLyrics? {
     val ui = LocalLyrics.current
-    val id = track?.takeIf { LyricsRules.canHave(it) || (!it.isRadio && ui.hasOverride(it.idString)) }?.idString ?: return null
+    val id = track?.takeIf(LyricsRules::canHave)?.idString ?: return null
     var attempt by remember(id) { mutableIntStateOf(0) }
     // One state per track: a new track starts from what is known about it in the same frame, never from the last one's words
     val state = remember(id) { mutableStateOf(ui.known(id)) }

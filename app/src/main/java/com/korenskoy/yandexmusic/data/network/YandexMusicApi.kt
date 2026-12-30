@@ -34,21 +34,10 @@ interface YandexMusicApi {
         @retrofit2.http.Query("rich-tracks") richTracks: Boolean = true
     ): ResponseWrapper<TracksResponseDto>
 
-    @GET("users/{userId}/likes/tracks")
-    suspend fun getLikedTracksRaw(
-        @Path("userId") userId: String,
-        @retrofit2.http.Query("rich-tracks") richTracks: Boolean = false
-    ): ResponseWrapper<kotlinx.serialization.json.JsonElement>
-
     @GET("users/{userId}/playlists/{kind}")
     suspend fun getPlaylistRaw(
         @Path("userId") userId: String,
         @Path("kind") kind: String = "3"
-    ): ResponseWrapper<kotlinx.serialization.json.JsonElement>
-
-    @GET("users/{userId}/playlists/list")
-    suspend fun getPlaylistsListRaw(
-        @Path("userId") userId: String
     ): ResponseWrapper<kotlinx.serialization.json.JsonElement>
 
     @GET("users/{userId}/playlists/list")
@@ -167,9 +156,6 @@ interface YandexMusicApi {
         @retrofit2.http.Query("sign") sign: String
     ): com.korenskoy.yandexmusic.data.dto.FileInfoResponseDto
 
-    @GET
-    suspend fun getRawUrl(@retrofit2.http.Url url: String): ResponseWrapper<kotlinx.serialization.json.JsonElement>
-
     @GET("artists/{artistId}/brief-info")
     suspend fun getArtistBriefInfo(
         @Path("artistId") artistId: String
@@ -207,13 +193,6 @@ interface YandexMusicApi {
     @retrofit2.http.POST("users/{userId}/dislikes/tracks/add-multiple")
     @retrofit2.http.FormUrlEncoded
     suspend fun dislikeTrack(
-        @Path("userId") userId: String,
-        @retrofit2.http.Field("track-ids") trackIds: String
-    ): ResponseWrapper<kotlinx.serialization.json.JsonElement>
-
-    @retrofit2.http.POST("users/{userId}/dislikes/tracks/remove")
-    @retrofit2.http.FormUrlEncoded
-    suspend fun removeDislikeTrack(
         @Path("userId") userId: String,
         @retrofit2.http.Field("track-ids") trackIds: String
     ): ResponseWrapper<kotlinx.serialization.json.JsonElement>

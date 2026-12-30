@@ -226,12 +226,6 @@ object PlaybackQueue {
         else -> null
     }
 
-    /** [list] with the item at [from] moved to [to]; out-of-range positions leave it unchanged. */
-    fun <T> moved(list: List<T>, from: Int, to: Int): List<T> {
-        if (from !in list.indices || to !in list.indices || from == to) return list
-        return list.toMutableList().apply { add(to, removeAt(from)) }
-    }
-
     /** The wave page wants at least this many tracks in its "next up" shelf. */
     const val WAVE_SHELF_MIN = 3
 

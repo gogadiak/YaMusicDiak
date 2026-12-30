@@ -11,7 +11,6 @@ import com.korenskoy.yandexmusic.data.ai.AiMarks
 import com.korenskoy.yandexmusic.data.cache.PlaybackSnapshot
 import com.korenskoy.yandexmusic.data.cache.PlaybackStateStore
 import com.korenskoy.yandexmusic.data.cache.PlaylistCacheManager
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.data.download.AutoDownloadBaseline
 import com.korenskoy.yandexmusic.data.download.DownloadScheduler
 import com.korenskoy.yandexmusic.data.download.OfflineCollections
@@ -170,7 +169,6 @@ internal class PlaybackWorld {
             reserve = RoadReserve(context, client, json),
             journal = PlaybackJournal(now = { 10_000L }),
             aiMarks = AiMarks({ AiMarks.Answer.None }, null),
-            censorBypass = CensorBypassRepository(),
             audioFocusBridge = AudioFocusBridge(context),
             waveTuningStore = WaveTuningStore(context),
             waveHistoryStore = WaveHistoryStore(context),
@@ -287,19 +285,11 @@ internal class PlaybackWorld {
 
     private class FakeAuth(account: UserAccount) : AuthRepository {
         override val activeAccount = MutableStateFlow<UserAccount?>(account)
-        override val allAccounts = MutableStateFlow(listOf(account))
-        override val defaultAccountUid = MutableStateFlow<String?>(account.uid)
         override fun getToken(): String? = activeAccount.value?.token
         override fun saveToken(token: String) = Unit
         override fun isAuthorized(): Flow<Boolean> = flowOf(true)
         override fun clearToken() = Unit
         override fun getActiveAccount(): UserAccount? = activeAccount.value
-        override fun getAllAccounts(): List<UserAccount> = allAccounts.value
         override fun saveOrUpdateAccount(account: UserAccount) = Unit
-        override fun switchAccount(uid: String): Boolean = false
-        override fun removeAccount(uid: String): UserAccount? = null
-        override fun clearAllAccounts() = Unit
-        override fun getDefaultAccountUid(): String? = defaultAccountUid.value
-        override fun setDefaultAccountUid(uid: String?) = Unit
     }
 }

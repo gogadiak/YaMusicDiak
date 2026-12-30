@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import com.korenskoy.yandexmusic.utils.prefetchCovers
 import com.korenskoy.yandexmusic.utils.CoverSize
 import com.korenskoy.yandexmusic.data.ai.AiMarks
-import com.korenskoy.yandexmusic.data.censor.CensorBypassRepository
 import com.korenskoy.yandexmusic.data.reserve.RoadReserve
 import com.korenskoy.yandexmusic.data.reserve.ProtectedCacheWindow
 import com.korenskoy.yandexmusic.data.reserve.ReservePolicy
@@ -98,7 +97,6 @@ class PlaybackController @Inject constructor(
     private val reserve: RoadReserve,
     private val journal: PlaybackJournal,
     private val aiMarks: AiMarks,
-    private val censorBypass: CensorBypassRepository,
     private val audioFocusBridge: AudioFocusBridge,
     private val waveTuningStore: WaveTuningStore,
     private val waveHistoryStore: WaveHistoryStore,
@@ -130,15 +128,9 @@ class PlaybackController @Inject constructor(
     @Volatile
     private var shufflePinned = false
 
-    private val _isOriginalVersion = MutableStateFlow(false)
-    val isOriginalVersion: StateFlow<Boolean> = _isOriginalVersion.asStateFlow()
-    private val failedBypassTrackIds = mutableSetOf<String>()
-    private val failedBypassUrls = mutableMapOf<String, MutableSet<String>>()
     private val failedStreamUrls = mutableMapOf<String, MutableSet<String>>()
     private val degradedToHqIds = mutableSetOf<String>()
     private val degradedToLightIds = mutableSetOf<String>()
-    private var activeBypassTrackId: String? = null
-    private var activeBypassUrl: String? = null
 
     private val _repeatMode = MutableStateFlow(RepeatMode.OFF)
     val repeatMode: StateFlow<RepeatMode> = _repeatMode.asStateFlow()
@@ -155,7 +147,6 @@ class PlaybackController @Inject constructor(
         fadeOutAndPause = { playerRepository.fadeOutAndPause(it) },
         onFinished = { persistSession() }
     )
-    val sleepTimer: StateFlow<SleepTimerState?> get() = sleep.state
 
     /** Real stream quality of the current track ("MP3 · 320 кбит/с"), null for radio or while unknown. */
     private val _streamQuality = MutableStateFlow<String?>(null)
@@ -318,7 +309,6 @@ class PlaybackController @Inject constructor(
             }
         }
     )
-    val isFetchingMoreQueue: StateFlow<Boolean> get() = wave.isFetching
 
     /** The wave's feedback, sent one after another in the order it happened ("started" before "finished"). */
     private val rotorFeedback = Channel<RotorFeedback>(Channel.UNLIMITED)
@@ -371,7 +361,6 @@ class PlaybackController @Inject constructor(
         isDownloaded = preloadManager::hasPlayableCopy,
         fetchMore = { wave.fetchMoreAwait() },
         onStored = { prefetchCovers(context, listOf(it), listOf(CoverSize.Small, CoverSize.Medium, CoverSize.Large)) },
-        resolveTrack = { track -> preloadManager.resolveForCache(track.idString, track) },
         protectedWindow = { protectedWindow.hardKeepIds to protectedWindow.softKeepIds },
         isCompatibleSound = { soundMode.compatible.value }
     )
@@ -415,24 +404,6 @@ class PlaybackController @Inject constructor(
             .launchIn(scope)
         combine(_currentPlaylist, _currentTrack) { queue, current -> queue to current }
             .onEach { (queue, current) -> protectedWindow.updateWindow(queue, current, recentPlayedTrackIds.snapshot()) }
-            .launchIn(scope)
-        censorBypass.trackCount
-            .onEach {
-                failedBypassTrackIds.clear()
-                failedBypassUrls.clear()
-            }
-            .launchIn(scope)
-        playerRepository.detectedAudioFormat
-            .onEach { fmt ->
-                val current = _currentTrack.value ?: return@onEach
-                if (fmt != null && fmt.trackId == current.idString && _isOriginalVersion.value) {
-                    _streamQuality.value = if (fmt.codec.equals("FLAC", ignoreCase = true)) {
-                        "FLAC · LOSSLESS"
-                    } else {
-                        context.getString(R.string.quality_stream, fmt.codec.uppercase(), fmt.bitrateKbps)
-                    }
-                }
-            }
             .launchIn(scope)
 
         // Another track in the player: not heard yet, whichever way it started (a crossfade, a source of its own)
@@ -525,7 +496,7 @@ class PlaybackController @Inject constructor(
 
         scope.launch {
             try {
-                loadUserState(activeUserFolder, restoreSession = true)
+                loadUserState(activeUserFolder)
             } finally {
                 _isSessionRestored.value = true
             }
@@ -622,18 +593,6 @@ class PlaybackController @Inject constructor(
 
         resolveAndPlay(track, crossfade, startPositionMs)
         scope.launch { persistSession() }
-    }
-
-    /** Starts the wave from a track of its preview (the wave page's "next up" shelf). */
-    fun playWaveFrom(trackId: String) {
-        if (blocked()) return
-        val waveList = wave.tracks.value
-        if (waveList.none { it.idString == trackId }) {
-            playMyVibe()
-            return
-        }
-        _currentSource.value = PlaylistSource.VIBE
-        playTrack(trackId, waveList, PlaylistSource.VIBE)
     }
 
     /** Returns once the saved session (track, queue, position) is back, so "continue" has something to continue. */
@@ -917,17 +876,6 @@ class PlaybackController @Inject constructor(
         if (prevIndex == null) seekTo(0) else playTrack(playlist[prevIndex].idString, playlist)
     }
 
-    fun loadMoreQueue() {
-        if (_currentSource.value == PlaylistSource.VIBE) wave.fetchMore()
-    }
-
-    fun reorderQueue(from: Int, to: Int) {
-        val list = _currentPlaylist.value.toMutableList()
-        if (from !in list.indices || to !in list.indices) return
-        list.add(to, list.removeAt(from))
-        _currentPlaylist.value = list
-    }
-
     /** Puts [track] right after the current one; with nothing (or radio) playing it just starts. */
     fun enqueueNext(track: TrackDetailsDto) {
         val current = _currentTrack.value
@@ -943,15 +891,6 @@ class PlaybackController @Inject constructor(
 
     fun removeFromQueue(trackId: String) {
         updateQueueKeepingStandby { queue -> queue.filterNot { it.idString == trackId } }
-    }
-
-    /** Drag in the queue: [trackId] takes the place of [targetId]. The current track never moves. */
-    fun moveInQueue(trackId: String, targetId: String) {
-        val currentId = _currentTrack.value?.idString
-        if (trackId == currentId || targetId == currentId) return
-        updateQueueKeepingStandby { queue ->
-            PlaybackQueue.moved(queue, queue.indexOfFirst { it.idString == trackId }, queue.indexOfFirst { it.idString == targetId })
-        }
     }
 
     /** Changes the queue; when what follows the current track changed, that track is prepared instead. */
@@ -990,17 +929,15 @@ class PlaybackController @Inject constructor(
         scope.launch { stateStore.clear() }
     }
 
-    /** Account switch/logout: drop the session and load the other user's wave and history. */
-    fun resetForAccount(userFolder: String?) {
+    /** Signed out: the session, the wave and what was heard are gone. */
+    fun resetForSignOut() {
         stopAndClear()
         // The reserve was saved under this account's subscription
         scope.launch { reserve.clear() }
         recentPlayedTrackIds.clear()
         wave.switchTo(WaveQueue.MY_WAVE)
         _waveSeed.value = null
-        val savedTuning = if (userFolder != null) waveTuningStore.load(waveAccountKey) else null
-        _waveTuning.value = savedTuning ?: WaveTuning()
-        if (userFolder != null) scope.launch { loadUserState(userFolder, restoreSession = false) }
+        _waveTuning.value = WaveTuning()
     }
 
     /**
@@ -1177,13 +1114,7 @@ class PlaybackController @Inject constructor(
         }
     }
 
-    // endregion
-
-    fun setSleepTimer(minutes: Int) = sleep.start(minutes)
-
-    fun setSleepAtEndOfTrack() = sleep.atEndOfTrack()
-
-    fun cancelSleepTimer() = sleep.cancel()
+ 
 
     /** "Without explicit lyrics": such tracks are passed over on the way; a track the user picks still plays. */
     private fun skippedOnTheWay(track: TrackDetailsDto): Boolean =
@@ -1258,7 +1189,6 @@ class PlaybackController @Inject constructor(
         val coverUrl = coverUrlFor(track)
         _isStarting.value = true
         _streamQuality.value = null
-        _isOriginalVersion.value = false
 
         if (track.isRadio) {
             val station = stationFor(trackId)
@@ -1273,25 +1203,6 @@ class PlaybackController @Inject constructor(
             playerRepository.playTrack(trackId, station.streamUrl, title, artist, coverUrl, crossfade, 0L, track.albums.firstOrNull()?.title)
             return
         }
-        if (!isOffline() && trackId !in failedBypassTrackIds) {
-            censorBypass.nextPreferredFallbackUrl(track, failedBypassUrls[trackId].orEmpty())?.let { bypassUrl ->
-                activeBypassTrackId = trackId
-                activeBypassUrl = bypassUrl
-                _isOriginalVersion.value = true
-                _streamQuality.value = null
-                streamingTrackId = trackId
-                playingCopyId = null
-                if (!audioFocusBridge.ensureFocusBeforePlay()) {
-                    _isStarting.value = false
-                    return
-                }
-                playerRepository.playTrack(trackId, bypassUrl, title, artist, coverUrl, crossfade, startPositionMs, track.albums.firstOrNull()?.title)
-                return
-            }
-        }
-        activeBypassTrackId = null
-        activeBypassUrl = null
-
         val downloaded = preloadManager.hasPlayableCopy(trackId)
         if (downloaded) {
             publishQuality(trackId)
@@ -1847,24 +1758,6 @@ class PlaybackController @Inject constructor(
     private fun onPlaybackFailure(failure: PlaybackFailure) {
         val current = _currentTrack.value ?: return
         if (failure.trackId != current.idString) return // stale event from a track we already left
-        if (_isOriginalVersion.value && (activeBypassTrackId == null || activeBypassTrackId == failure.trackId)) {
-            val tried = failedBypassUrls.getOrPut(failure.trackId) { mutableSetOf() }
-            activeBypassUrl?.let { tried += it }
-            val nextMirror = censorBypass.nextPreferredFallbackUrl(current, tried)
-            if (nextMirror != null) {
-                Log.w(TAG, "Original mirror failed for ${failure.trackId}, switching to fallback CDN/source")
-                resolveAndPlay(current, crossfade = false, startPositionMs = failure.positionMs)
-                return
-            }
-            failedBypassTrackIds += failure.trackId
-            activeBypassTrackId = null
-            activeBypassUrl = null
-            _isOriginalVersion.value = false
-            Log.w(TAG, "Original version failed for ${failure.trackId}, falling back to default stream")
-            resolveAndPlay(current, crossfade = false, startPositionMs = failure.positionMs)
-            return
-        }
-
         // Progressive online retry ladder (CDN mirror -> HQ MP3 320 -> Light <= 192 kbps) before entering offline mix (#5, #14, #16, #18)
         if (canAttemptOnlineRetry(current, failure) && tryOnlineRetryLadder(current, failure)) {
             return
@@ -1960,24 +1853,6 @@ class PlaybackController @Inject constructor(
                 playNext()
             }
         }
-    }
-
-    /** What plays now and what the server offered, for the player's quality details. */
-    data class QualityDetails(
-        val playing: String?,
-        val offered: String?,
-        val hasPlus: Boolean? = null
-    )
-
-    fun qualityDetails(): QualityDetails? {
-        val track = _currentTrack.value?.takeIf { !it.isRadio } ?: return null
-        val id = track.idString
-        val hasPlus = authRepository.getActiveAccount()?.hasPlus
-        return QualityDetails(
-            _streamQuality.value,
-            preloadManager.offeredOf(id),
-            hasPlus
-        )
     }
 
     private fun publishQuality(trackId: String) {
@@ -2142,20 +2017,16 @@ class PlaybackController @Inject constructor(
         scope.launch {
             val nextId = track.idString
             val url = when {
-                currentLink() != LinkState.NONE && nextId !in failedBypassTrackIds ->
-                    censorBypass.nextPreferredFallbackUrl(track, failedBypassUrls[nextId].orEmpty()) ?: when {
-                        preloadManager.hasPlayableCopy(nextId) -> ""
-                        RoadPlan.originFor(currentLink(), link.mayTryStream(), reserve.has(nextId)) == TrackOrigin.COPY -> copyUri(nextId) ?: return@launch
-                        smoothOrigin(nextId) == SmoothOrigin.COPY -> copyUri(nextId) ?: return@launch
-                        smoothOrigin(nextId) == SmoothOrigin.LIGHT_STREAM -> lightStream(nextId)?.url ?: return@launch
-                        else -> preloadManager.getOrFetchUrl(nextId)?.let { stream ->
-                            val copy = reserve.qualityOf(nextId)
-                            if (copy != null && RoadPlan.copyIsEnough(preloadManager.qualityOf(nextId), copy)) copyUri(nextId) ?: stream else stream
-                        } ?: return@launch
-                    }
                 preloadManager.hasPlayableCopy(nextId) -> ""
                 RoadPlan.originFor(currentLink(), link.mayTryStream(), reserve.has(nextId)) == TrackOrigin.COPY -> copyUri(nextId) ?: return@launch
-                else -> return@launch
+                currentLink() == LinkState.NONE -> return@launch
+                smoothOrigin(nextId) == SmoothOrigin.COPY -> copyUri(nextId) ?: return@launch
+                smoothOrigin(nextId) == SmoothOrigin.LIGHT_STREAM -> lightStream(nextId)?.url ?: return@launch
+                else -> {
+                    val stream = preloadManager.getOrFetchUrl(nextId) ?: return@launch
+                    val copy = reserve.qualityOf(nextId)
+                    if (copy != null && RoadPlan.copyIsEnough(preloadManager.qualityOf(nextId), copy)) copyUri(nextId) ?: stream else stream
+                }
             }
             playerRepository.prepareNextTrack(nextId, url, track.title, track.artists.firstOrNull()?.name, coverUrlFor(track), track.albums.firstOrNull()?.title)
         }
@@ -2282,7 +2153,7 @@ class PlaybackController @Inject constructor(
         )
     }
 
-    private suspend fun loadUserState(userFolder: String, restoreSession: Boolean) {
+    private suspend fun loadUserState(userFolder: String) {
         val account = authRepository.getActiveAccount()
         if (account != null && account.hasRealUid) {
             waveTuningStore.migrateIfNeeded(account.folderName, account.uid)
@@ -2299,7 +2170,7 @@ class PlaybackController @Inject constructor(
         // Without what was just heard, so the wave starts with something fresh
         wave.restore(cachedWave)
 
-        if (!restoreSession || _currentTrack.value != null || playerRepository.currentTrackId.value != null) return
+        if (_currentTrack.value != null || playerRepository.currentTrackId.value != null) return
         val snapshot = stateStore.load() ?: return
         if (snapshot.userFolder != userFolder || _currentTrack.value != null) return
 

@@ -178,11 +178,6 @@ class PlaylistCacheManager @Inject constructor(
         } ?: false
     }
 
-    suspend fun clearAllUserCaches(): Boolean = io {
-        dao().deleteAll()
-        legacyRoot.deleteRecursively()
-    } ?: false
-
     // --- Lists shared by all accounts (Weekly Hits, Trends, Popular) ---
 
     suspend fun saveWeeklyHits(tracks: List<TrackDetailsDto>) = saveList(CacheDatabase.SHARED, WEEKLY_HITS, tracks)

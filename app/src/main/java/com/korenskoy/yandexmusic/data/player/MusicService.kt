@@ -300,10 +300,9 @@ class MusicService : MediaLibraryService() {
     }
 
     private fun setupMediaSession(forwardingPlayer: ForwardingPlayer = createForwardingPlayer(playerRepository.getPlayer())) {
-        // Tapping the notification opens the full-screen player, like Apple Music
+        // Tapping the notification opens the app
         val intent = Intent(this, com.korenskoy.yandexmusic.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(com.korenskoy.yandexmusic.MainActivity.EXTRA_OPEN_PLAYER, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,
@@ -409,7 +408,7 @@ class MusicService : MediaLibraryService() {
                 val index = if (startIndex in mediaItems.indices) startIndex else 0
                 serviceScope.launch {
                     val picked = mediaItems.getOrNull(index)
-                    val start = libraryTree.startAction(picked?.mediaId.orEmpty(), picked?.requestMetadata?.searchQuery)
+                    val start = libraryTree.startAction(picked?.mediaId.orEmpty())
                     if (start != null) {
                         pendingStart = start
                         future.set(MediaSession.MediaItemsWithStartPosition(mediaItems, index, startPositionMs))

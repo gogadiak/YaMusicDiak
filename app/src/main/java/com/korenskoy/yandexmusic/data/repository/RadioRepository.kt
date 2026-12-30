@@ -117,15 +117,6 @@ class RadioRepository @Inject constructor(
         )
     }
 
-    suspend fun addFavorite(stationId: String) {
-        context.radioDataStore.edit { prefs ->
-            val currentFavorites = prefs[FAVORITES_KEY] ?: emptySet()
-            val newFavorites = currentFavorites.toMutableSet()
-            newFavorites.add(stationId)
-            prefs[FAVORITES_KEY] = newFavorites
-        }
-    }
-
     suspend fun removeFavorite(stationId: String) {
         context.radioDataStore.edit { prefs ->
             val currentFavorites = prefs[FAVORITES_KEY] ?: emptySet()

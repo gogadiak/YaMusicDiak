@@ -22,17 +22,7 @@ class InteractionLogicTest {
 
  
 
-    // --- Mini-player drag -----------------------------------------------------------------------------
-
-    @Test
-    fun movingInTheQueue() {
-        val q = listOf("a", "b", "c", "d")
-        assertEquals(listOf("a", "c", "d", "b"), PlaybackQueue.moved(q, 1, 3))
-        assertEquals(listOf("c", "a", "b", "d"), PlaybackQueue.moved(q, 2, 0))
-        assertTrue("out of range: unchanged", PlaybackQueue.moved(q, 1, 9) === q)
-        assertTrue("same place: unchanged", PlaybackQueue.moved(q, 2, 2) === q)
-    }
-
+ 
     @Test
     fun upcomingIsWhatFollowsTheCurrentTrack() {
         val q = (1..5).map { track("$it") }
