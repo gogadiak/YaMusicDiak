@@ -17,7 +17,7 @@
     <string name="cd_sleduyuschiy_trek">Следующий трек</string>
     <string name="cd_ne_nravitsya">Не нравится</string>
     <string name="cd_logotip_prilozheniya">Логотип приложения</string>
-    <string name="splash_yandex_music_lite">YAMUSIKDIAK</string>
+    <string name="splash_yandex_music_lite">DIAKMUSIC</string>
     <string name="splash_lossless_audio">LOSSLESS AUDIO</string>
     <string name="update_dostupno_obnovlenie">Доступно обновление</string>
     <string name="update_chto_novogo_v_etoy">Что нового в этой версии:</string>
@@ -149,12 +149,6 @@
     <string name="settings_auto_check_updates_hint">Искать новые версии в фоне и предлагать при запуске; вручную можно проверить выше</string>
     <string name="settings_cancel">Отмена</string>
     <string name="player_unknown_artist">Неизвестный исполнитель</string>
-    <plurals name="player_queue_tracks">
-        <item quantity="one">%1$d трек</item>
-        <item quantity="few">%1$d трека</item>
-        <item quantity="many">%1$d треков</item>
-        <item quantity="other">%1$d трека</item>
-    </plurals>
     <string name="state_error_title">Не удалось загрузить</string>
     <string name="state_error_message">Проверьте подключение. Как только сеть появится, приложение повторит само.</string>
     <string name="state_retry">Повторить</string>
@@ -277,7 +271,7 @@
     <string name="wave_by_track_started">Волна по треку «%1$s»: этот трек доиграет, дальше — похожие</string>
     <string name="wave_by_track_car">Волна по треку «%1$s»</string>
     <string name="action_undo">Отменить</string>
-    <string name="auth_phone_kicker">YAMUSIKDIAK</string>
+    <string name="auth_phone_kicker">DIAKMUSIC</string>
     <string name="auth_phone_title">Вход с телефона</string>
     <string name="auth_phone_why">На этом устройстве нет компонента Android System WebView, поэтому окно входа Яндекса здесь не открывается. Подтвердите вход на телефоне — это займёт минуту.</string>
     <string name="auth_phone_step1">Откройте на телефоне %1$s</string>

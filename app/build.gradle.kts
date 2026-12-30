@@ -60,8 +60,8 @@ android {
         applicationId = "io.github.gogadiak.yamusikdiak"
         minSdk = 25
         targetSdk = 36
-        versionCode = 73
-        versionName = "1.0.4"
+        versionCode = 74
+        versionName = "1.0.5"
 
         buildConfigField("String", "YANDEX_SALT", yandexSalt)
         buildConfigField("String", "YANDEX_DEVICE_SECRET", "\"$deviceSecret\"")
