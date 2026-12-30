@@ -21,30 +21,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -60,63 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.data.player.LinkState
-import kotlin.math.min
-
-// The page header of the Hi-Fi language: it stays in place, the title shrinks as the page scrolls and the
-// list dissolves under it, so nothing is ever cut by a hard line.
-
-/** The scroll over which the title shrinks. */
-private val CollapseRange = 70.dp
-/** The title at the end of it: 30 → 20. */
-private const val CollapsedTitleScale = 0.66f
-
-/** 0 with the list at the top, 1 once it has moved by [CollapseRange]. */
-@Composable
-fun rememberHeaderCollapse(list: LazyListState): State<Float> {
-    val range = with(LocalDensity.current) { CollapseRange.toPx() }
-    return remember(list, range) {
-        derivedStateOf {
-            if (list.firstVisibleItemIndex > 0) 1f else min(list.firstVisibleItemScrollOffset / range, 1f)
-        }
-    }
-}
-
-/** What is drawn above [topPx] is gone, then it fades in over [fadePx]. Read in the draw phase, so scrolling costs no recomposition. */
-fun Modifier.fadeUnderHeader(topPx: () -> Float, fadePx: Float): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val height = size.height
-        if (height <= 0f) return@drawWithContent
-        val start = (topPx() / height).coerceIn(0f, 1f)
-        val end = ((topPx() + fadePx) / height).coerceIn(start, 1f)
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                start to Color.Transparent,
-                end to Color.Black,
-                1f to Color.Black
-            ),
-            blendMode = BlendMode.DstIn
-        )
-    }
-
-/** The page title; it shrinks towards its start as [collapse] goes from 0 to 1. */
-@Composable
-fun HiFiCollapsingTitle(text: String, collapse: () -> Float, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = HiFiType.LargeTitle.copy(color = HiFi.palette.textPrimary),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.graphicsLayer {
-            val scale = 1f - (1f - CollapsedTitleScale) * collapse()
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0.5f)
-        }
-    )
-}
 
 /**
  * A well cut into the panel with a steel rim: the search field and the small buttons next to the title.

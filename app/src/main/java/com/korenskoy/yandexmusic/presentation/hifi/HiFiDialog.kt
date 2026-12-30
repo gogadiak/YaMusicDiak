@@ -47,11 +47,7 @@ import androidx.compose.ui.unit.sp
 
 /** The Hi-Fi dialog surface: the same dark sheet as Settings, a thin light rim, no tonal tint. */
 object HiFiDialogDefaults {
-    @Deprecated("Use containerColor() for theme support")
-    val Container = Color(0xFF15171F)
     val Shape = RoundedCornerShape(28.dp)
-    @Deprecated("Use rimColor() for theme support")
-    val Rim = Color.White.copy(alpha = 0.10f)
 
     /** Text fields inside dialogs: recessed well matching current theme, steel focus rim. */
     @Composable

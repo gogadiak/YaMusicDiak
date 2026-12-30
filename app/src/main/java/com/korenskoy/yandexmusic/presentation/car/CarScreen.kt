@@ -1128,9 +1128,6 @@ private const val STANDING_DESIGN_HEIGHT = 1040f
 /** Below this a cover is a smudge, not a picture: it is left out and the room goes to the controls. */
 private const val STANDING_MIN_COVER = 110f
 
-/** A panel standing keeps at least this height: two of its rows and its caption. */
-private const val STANDING_MIN_PANEL = 260f
-
 /** How many design units a standing screen lacks at the scale it got (0 when the design fits). */
 internal fun carStandingShortfall(usableHeight: Dp, factor: Float): Float =
     (STANDING_DESIGN_HEIGHT - usableHeight.value / factor).coerceAtLeast(0f)
@@ -1138,9 +1135,6 @@ internal fun carStandingShortfall(usableHeight: Dp, factor: Float): Float =
 /** The standing cover of [target] units, smaller by what the screen lacks; 0 — no room for a cover at all. */
 internal fun carStandingCover(target: Float, shortfall: Float): Float =
     (target - shortfall).let { if (it < STANDING_MIN_COVER) 0f else it }
-
-/** A standing panel of [target] units in the cover's place, smaller by what the screen lacks, never under two rows. */
-internal fun carStandingPanel(target: Float, shortfall: Float): Float = (target - shortfall).coerceAtLeast(STANDING_MIN_PANEL)
 
 /** dp sizes of the 1280×720 design, scaled to the screen. */
 internal class Scale(val factor: Float) {

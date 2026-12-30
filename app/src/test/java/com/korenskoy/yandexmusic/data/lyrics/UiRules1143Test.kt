@@ -6,7 +6,6 @@ import com.korenskoy.yandexmusic.data.dto.SupplementLyricsDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.dto.TrackSupplementDto
 import com.korenskoy.yandexmusic.data.player.PlaybackQueue
-import com.korenskoy.yandexmusic.domain.model.MiniOnWave
 import com.korenskoy.yandexmusic.presentation.main.components.sidePanelWidth
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -105,23 +104,7 @@ class UiRules1143Test {
         assertEquals(listOf("a", "b", "c", "e", "x"), PlaybackQueue.restored(listOf("c", "x", "e", "a", "b"), original) { it })
     }
 
-    // --- Mini-player on the wave ---
-
-    @Test
-    fun theMiniPlayerShowsWhereChosen() {
-        assertTrue(MiniOnWave.ALWAYS.shows(true) && MiniOnWave.ALWAYS.shows(false))
-        assertTrue(MiniOnWave.PORTRAIT.shows(false) && !MiniOnWave.PORTRAIT.shows(true))
-        assertTrue(MiniOnWave.LANDSCAPE.shows(true) && !MiniOnWave.LANDSCAPE.shows(false))
-    }
-
-    @Test
-    fun theWavePageLeavesRoomForTheMiniPlayerWhenItShows() {
-        val all = 168.dp
-        assertEquals("standing, the wave alone: only the tab bar", 100.dp, com.korenskoy.yandexmusic.presentation.main.waveContentBottom(true, false, false, all))
-        assertEquals("standing with the mini-player («Всегда», «Вертикально»)", all, com.korenskoy.yandexmusic.presentation.main.waveContentBottom(true, false, true, all))
-        assertEquals("lying: the dock's room", all, com.korenskoy.yandexmusic.presentation.main.waveContentBottom(true, true, false, all))
-        assertEquals("another source plays: as every page", all, com.korenskoy.yandexmusic.presentation.main.waveContentBottom(false, false, true, all))
-    }
+ 
 
     // --- Side panels ---
 

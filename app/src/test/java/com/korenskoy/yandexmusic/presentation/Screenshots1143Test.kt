@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,8 +34,6 @@ import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
-import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneSheet
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import coil3.request.crossfade
 import kotlinx.serialization.json.JsonPrimitive
@@ -140,16 +137,6 @@ class Screenshots1143Test {
     @OptIn(ExperimentalRoborazziApi::class)
     private fun snap(name: String) = captureScreenRoboImage("src/test/screenshots/$name.png", options)
 
-    private fun player(lyricsOpen: Boolean, coverOnRight: Boolean = true) = show {
-        FullScreenPlayer(
-            track = tracks[0], isPlaying = true, isLiked = true, progress = { 61_000L }, queue = tracks,
-            onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-            onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-            sourceLabel = "Моя волна", onTrackWave = {}, offline = TrackOfflineState.NONE,
-            initialLyricsOpen = lyricsOpen, coverOnRight = coverOnRight
-        )
-    }
-
     private fun car(source: PlaylistSource = PlaylistSource.VIBE, lyricsOpen: Boolean = false, shuffled: Boolean = false) = show {
         CarScreen(
             currentTrack = tracks[0], isPlaying = true, likedTrackIds = setOf("201"), onPlayPauseClick = {}, onNextClick = {},
@@ -158,13 +145,6 @@ class Screenshots1143Test {
             upcoming = tracks.drop(1), source = source, initialLyricsOpen = lyricsOpen, shuffled = shuffled,
             onOpenSettings = {}, waveTuning = WaveTuning()
         )
-    }
-
-    @Test
-    @Config(qualifiers = FLAT)
-    fun theWaveTuningAtTheSideOfAFlatScreen() {
-        show { WaveTuneSheet(WaveTuning(), onChange = {}, onDismiss = {}) }
-        snap("v1143_wave_tune_flat")
     }
 
     @Test
@@ -179,26 +159,6 @@ class Screenshots1143Test {
             )
         }
         snap("v1143_track_menu_flat")
-    }
-
-    @Test
-    @Config(qualifiers = FLAT)
-    fun theWordsInThePlayerOnAFlatScreen() {
-        player(lyricsOpen = true)
-        snap("v1143_player_lyrics_flat")
-    }
-
-    @Test
-    fun theWordsInThePlayerOnAPhone() {
-        player(lyricsOpen = true)
-        snap("v1143_player_lyrics_phone")
-    }
-
-    @Test
-    @Config(qualifiers = FLAT)
-    fun theCoverOnThePassengersSide() {
-        player(lyricsOpen = false, coverOnRight = false)
-        snap("v1143_player_right_wheel_flat")
     }
 
     @Test

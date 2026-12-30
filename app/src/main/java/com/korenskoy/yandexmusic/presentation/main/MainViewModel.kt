@@ -13,9 +13,6 @@ import com.korenskoy.yandexmusic.data.ai.AiMarks
 import com.korenskoy.yandexmusic.R
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.korenskoy.yandexmusic.data.download.RemoveOutcome
 import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import com.korenskoy.yandexmusic.data.download.OfflineCollection
@@ -24,9 +21,7 @@ import com.korenskoy.yandexmusic.data.network.NetworkMonitor
 import com.korenskoy.yandexmusic.data.player.TrackReactions
 import com.korenskoy.yandexmusic.domain.model.CarUnderCover
 import com.korenskoy.yandexmusic.domain.model.WaveTuning
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import com.korenskoy.yandexmusic.presentation.main.components.MainTab
 import com.korenskoy.yandexmusic.domain.model.StartPage
@@ -99,8 +94,6 @@ class MainViewModel @Inject constructor(
     val likedAlbums: StateFlow<List<AlbumDto>> = albums.albums
     val popularTracks: StateFlow<List<TrackDetailsDto>> = libraryRepository.popularTracks
     val isLoading: StateFlow<Boolean> = libraryRepository.isSyncingLikes
-    /** The likes could not be loaded; they are retried by themselves as soon as the network is back. */
-    val libraryLoadFailed: StateFlow<Boolean> = libraryRepository.likesSyncFailed
 
     init {
         networkMonitor.isConnectedFlow
@@ -138,12 +131,6 @@ class MainViewModel @Inject constructor(
     val currentPlaylist: StateFlow<List<TrackDetailsDto>> = playbackController.currentPlaylist
     val currentTrack: StateFlow<TrackDetailsDto?> = playbackController.currentTrack
     val isOriginalVersion: StateFlow<Boolean> = playbackController.isOriginalVersion
-
-    /** The playing track on the device: the player's download button. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val currentTrackOffline: StateFlow<TrackOfflineState> = playbackController.currentTrack
-        .flatMapLatest { track -> if (track == null || track.isRadio) flowOf(TrackOfflineState.NONE) else offline.trackState(track.idString) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackOfflineState.NONE)
 
     /** A track's place on the device, for its menu. */
     fun trackOffline(trackId: String): Flow<TrackOfflineState> = offline.trackState(trackId)
@@ -223,9 +210,6 @@ class MainViewModel @Inject constructor(
         session.syncLibraryNow()
     }
 
-    /** The library or one of its pages opened: refreshed unless it just was. */
-    fun onLibraryShown() = session.syncLibraryIfStale(LibrarySyncPolicy.ON_SHOW_MS)
-
     private var whileShown: Job? = null
 
     /**
@@ -288,11 +272,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun cancelDownloadAll() {
-        downloadScheduler.cancelAll()
-        downloadManager.setDownloadProgress(null)
-    }
-
     /** What plays now and what the server offered, for the quality details in the player. */
     fun qualityDetails() = playbackController.qualityDetails()
 
@@ -323,16 +302,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    /**
-     * The big play button on the radio page: as the wave's knob, a station restored at launch counts as switching
-     * music on (the full player may open); a play after the user's own pause only resumes.
-     */
-    fun radioKnob() {
-        val press = WaveKnob.press(waveActive = true, isPlaying = playbackController.isPlaying.value, hasPlayed = playRequests.hasPlayed)
-        if (press.opensPlayer) playRequests.userStarted()
-        playbackController.togglePlayPause()
-    }
-
     fun loadMoreQueue() = playbackController.loadMoreQueue()
 
     fun playAllLikedTracks() {
@@ -347,11 +316,6 @@ class MainViewModel @Inject constructor(
             playRequests.userStarted()
             playbackController.playTrack(it.idString, downloaded, PlaylistSource.DOWNLOADED)
         }
-    }
-
-    fun shuffleLikedTracks() {
-        playRequests.userStarted()
-        playbackController.playAllLikedTracks(shuffle = true)
     }
 
     fun playHits(shuffle: Boolean = true) {
@@ -381,13 +345,7 @@ class MainViewModel @Inject constructor(
 
     // endregion
 
-    // region Launch and the look of things
-
-    /** The user's latest start of music: the screen opens the full player for it, if [expandsOnPlay]. */
-    val musicStarts: StateFlow<PlayRequests.Start?> = playRequests.starts
-
-    /** «Разворачивать плеер», read when a start comes. */
-    suspend fun expandsOnPlay(): Boolean = settingsRepository.expandPlayerOnPlay.first()
+ 
 
     /** Tracks Yandex marks as made with AI: id → its words. Shown always; passed over when [skipAi] is on. */
     val aiMarks: StateFlow<Map<String, String>> = ai.marks
@@ -415,19 +373,6 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val miniOnWave: StateFlow<MiniOnWave> = settingsRepository.miniOnWave
         .stateIn(viewModelScope, SharingStarted.Eagerly, MiniOnWave.LANDSCAPE)
-
-    /** The tab the app opens on; null until the setting has been read, so no other tab flashes first. */
-    val startTab: StateFlow<MainTab?> = combine(settingsRepository.startPage, settingsRepository.lastTab) { page, last ->
-        when (page) {
-            StartPage.WAVE -> MainTab.HOME
-            StartPage.CAR -> MainTab.CAR
-            StartPage.LAST -> MainTab.entries.firstOrNull { it.route == last } ?: MainTab.HOME
-        }
-    }.take(1).stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    fun rememberTab(tab: MainTab) {
-        viewModelScope.launch { settingsRepository.setLastTab(tab.route) }
-    }
 
     /**
      * "Music on launch": once per opening of the app ([launch], see MainActivity), never over music that already
@@ -486,8 +431,6 @@ class MainViewModel @Inject constructor(
     fun moveInQueue(trackId: String, targetId: String) = playbackController.moveInQueue(trackId, targetId)
 
     fun enqueueNext(track: TrackDetailsDto) = playbackController.enqueueNext(track)
-
-    fun stopAndClearPlayer() = playbackController.stopAndClear()
 
     fun setSleepTimer(minutes: Int) = playbackController.setSleepTimer(minutes)
 

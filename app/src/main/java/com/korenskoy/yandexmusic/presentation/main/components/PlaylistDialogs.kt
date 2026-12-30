@@ -17,12 +17,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.sp
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiDialogDefaults
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiDialogActionKind
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiDialogAction
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiAlertDialog
-import com.korenskoy.yandexmusic.presentation.hifi.HiFi
 import com.korenskoy.yandexmusic.R
 
 /** Name input for a new or renamed playlist; the confirm button needs a non-blank name. */
@@ -56,23 +54,6 @@ fun PlaylistNameDialog(
             )
         },
         confirm = { HiFiDialogAction(confirmLabel, { onConfirm(name.text.trim()) }, enabled = valid) },
-        dismiss = { HiFiDialogAction(stringResource(R.string.account_management_otmena), onDismiss, HiFiDialogActionKind.Quiet) }
-    )
-}
-
-@Composable
-fun DeletePlaylistDialog(
-    playlistTitle: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    HiFiAlertDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.playlist_delete),
-        content = {
-            Text(stringResource(R.string.playlist_delete_confirm, playlistTitle), color = HiFi.palette.textSecondary, fontSize = 15.sp)
-        },
-        confirm = { HiFiDialogAction(stringResource(R.string.playlist_delete_button), onConfirm, HiFiDialogActionKind.Danger) },
         dismiss = { HiFiDialogAction(stringResource(R.string.account_management_otmena), onDismiss, HiFiDialogActionKind.Quiet) }
     )
 }

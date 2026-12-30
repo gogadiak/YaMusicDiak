@@ -39,18 +39,12 @@ class AccountViewModel @Inject constructor(
         accounts.firstOrNull { it.uid == defUid }?.displayLabel
     }.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
-    fun setDefaultAccount(uid: String?) = authRepository.setDefaultAccountUid(uid)
-
     fun switchAccount(uid: String) {
         session.launch { switchAccount(uid) }
     }
 
     fun logoutCurrentAccount() {
         session.launch { logoutCurrent() }
-    }
-
-    fun logoutAllAccounts() {
-        session.launch { logoutAll() }
     }
 
     fun removeAccount(uid: String) {

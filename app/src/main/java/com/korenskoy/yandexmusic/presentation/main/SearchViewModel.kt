@@ -89,10 +89,6 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch { historyRepository.add(text) }
     }
 
-    fun removeFromHistory(query: String) {
-        viewModelScope.launch { historyRepository.remove(query) }
-    }
-
     fun clearHistory() {
         viewModelScope.launch { historyRepository.clear() }
     }

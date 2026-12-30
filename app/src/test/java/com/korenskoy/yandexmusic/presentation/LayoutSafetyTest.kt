@@ -210,13 +210,6 @@ class LayoutSafetyTest {
     }
 
     @Test
-    fun testQueuePrefetchThreshold() {
-        val player = File(sourceDir, "presentation/player/PlayerQueueSheet.kt").readText()
-        assertTrue("The queue sheet must prefetch when lastVisible >= total - 12",
-            player.contains("lastVisible >= total - 12"))
-    }
-
-    @Test
     fun testUserAccountFolderNameSanitization() {
         val accountWithLogin = com.korenskoy.yandexmusic.domain.model.UserAccount(
             uid = "1001",

@@ -110,20 +110,6 @@ class PlaylistsViewModel @Inject constructor(
     /** The opened playlist's download button. */
     fun offlineState(playlist: UserPlaylistDto): Flow<OfflineState> = offline.state(OfflineCollection.keyOf(playlist))
 
-    /** Keeps the opened playlist on the device: its tracks are downloaded, and new ones follow. */
-    fun downloadOpened() {
-        val opened = _opened.value?.takeIf { !it.isLoading && !it.failed && it.tracks.isNotEmpty() } ?: return
-        viewModelScope.launch {
-            offline.download(OfflineCollection(OfflineCollection.keyOf(opened.playlist), opened.playlist.title.orEmpty(), opened.playlist.coverUri, opened.tracks))
-        }
-    }
-
-    /** Stops the download, or takes the playlist off the device (it stays in the library). */
-    fun removeOpenedFromDevice() {
-        val playlist = _opened.value?.playlist ?: return
-        viewModelScope.launch { offline.remove(OfflineCollection.keyOf(playlist)) }
-    }
-
     // endregion
 
     fun close() {

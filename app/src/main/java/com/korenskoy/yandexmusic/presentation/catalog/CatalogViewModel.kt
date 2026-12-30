@@ -125,10 +125,6 @@ class CatalogViewModel @Inject constructor(
         viewModelScope.launch { offline.remove(OfflineCollection.albumKey(albumId)) }
     }
 
-    fun closeAll() {
-        _stack.value = emptyList()
-    }
-
     /** Plays [tracks] from [trackId] (or the first one, shuffled if asked). */
     fun play(tracks: List<TrackDetailsDto>, trackId: String? = null, shuffle: Boolean = false) {
         val queue = if (shuffle) tracks.shuffled() else tracks

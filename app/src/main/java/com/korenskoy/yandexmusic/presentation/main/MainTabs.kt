@@ -18,8 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
@@ -43,7 +41,6 @@ data class NowPlaying(
     val likedTrackIds: Set<String>
 ) {
     val trackId: String? get() = track?.idString
-    val hasTrack: Boolean get() = track != null
     /** The wave is what plays (or is paused) right now. */
     val waveActive: Boolean get() = source == PlaylistSource.VIBE && track != null
 }
@@ -53,15 +50,6 @@ fun upcomingOf(queue: List<TrackDetailsDto>, currentId: String?, limit: Int = 10
     val index = queue.indexOfFirst { it.idString == currentId }
     return if (index < 0) emptyList() else queue.drop(index + 1).filterNot(passOver).take(limit)
 }
-
-/**
- * The room the wave page leaves at the bottom. Standing, the playing wave without the mini-player needs only the
- * tab bar's; with the mini-player (the setting) it needs the room every page leaves for both. Pure; unit-tested.
- */
-fun waveContentBottom(waveActive: Boolean, isLandscape: Boolean, miniShown: Boolean, contentBottom: Dp): Dp =
-    if (waveActive && !isLandscape && !miniShown) WAVE_ALONE_BOTTOM else contentBottom
-
-private val WAVE_ALONE_BOTTOM = 100.dp
 
 @Composable
 internal fun CarTab(

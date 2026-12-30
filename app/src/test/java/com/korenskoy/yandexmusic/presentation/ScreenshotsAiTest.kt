@@ -30,7 +30,6 @@ import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Before
@@ -105,19 +104,6 @@ class ScreenshotsAiTest {
         track("107", "Кукушка", "Кино")
     )
     private val aiTrack = liked[1]
-
-    @Test
-    fun theMarkInThePlayer() {
-        show {
-            FullScreenPlayer(
-                track = aiTrack, isPlaying = true, isLiked = false, progress = { 61_000L }, queue = liked,
-                onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-                onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-                sourceLabel = "Моя волна", onTrackWave = {}
-            )
-        }
-        snapScreen("v1142_ai_player")
-    }
 
     @Test
     fun theMenuSaysWhatYandexSays() {

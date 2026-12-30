@@ -20,13 +20,11 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.korenskoy.yandexmusic.data.dto.ArtistDto
 import com.korenskoy.yandexmusic.data.dto.TrackDetailsDto
-import com.korenskoy.yandexmusic.data.download.TrackOfflineState
 import com.korenskoy.yandexmusic.data.lyrics.LyricsAnswer
 import com.korenskoy.yandexmusic.data.player.LinkState
 import com.korenskoy.yandexmusic.data.player.PlaylistSource
 import com.korenskoy.yandexmusic.data.repository.RadioRepository
 import com.korenskoy.yandexmusic.domain.model.AppThemeMode
-import com.korenskoy.yandexmusic.domain.model.RadioCategory
 import com.korenskoy.yandexmusic.domain.model.RepeatMode
 import com.korenskoy.yandexmusic.domain.model.ThemeScheduleType
 import com.korenskoy.yandexmusic.presentation.car.CarPlaylists
@@ -44,8 +42,6 @@ import com.korenskoy.yandexmusic.presentation.main.components.SettingsActions
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsPage
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsSheet
 import com.korenskoy.yandexmusic.presentation.main.components.SettingsUiState
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
-import com.korenskoy.yandexmusic.presentation.radio.RadioScreen
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
@@ -122,29 +118,6 @@ class Screenshots1162Test {
 
     private fun snap(name: String) = compose.onRoot().captureRoboImage("src/test/screenshots/v1162_$name.png", options)
 
-    private fun renderRadio(darkTheme: Boolean) {
-        val stations = RadioRepository(ApplicationProvider.getApplicationContext()).getBuiltinStations()
-        show(darkTheme = darkTheme) {
-            RadioScreen(
-                stations = stations, allStations = stations, selectedCategory = RadioCategory.ALL,
-                onCategorySelect = {}, currentStationId = stations.first().id, isPlaying = true,
-                favoriteStationIds = setOf(stations[1].id), onStationClick = {}, onToggleFavorite = {}, onPlayPause = {}
-            )
-        }
-    }
-
-    private fun renderPlayer(darkTheme: Boolean, repeatMode: RepeatMode, shuffled: Boolean) {
-        show(darkTheme = darkTheme) {
-            FullScreenPlayer(
-                track = tracks[0], isPlaying = true, isLiked = true, progress = { 70_000L }, queue = tracks,
-                onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-                onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-                sourceLabel = "Мне нравится", onTrackWave = {}, offline = TrackOfflineState.NONE,
-                repeatMode = repeatMode, shuffled = shuffled, showRepeatAndShuffle = true
-            )
-        }
-    }
-
     private fun renderSettings(darkTheme: Boolean) {
         val state = SettingsUiState(
             themeMode = AppThemeMode.SCHEDULE,
@@ -171,15 +144,8 @@ class Screenshots1162Test {
         }
     }
 
-    @Test fun radioNight() { renderRadio(darkTheme = true); snap("radio_night") }
-    @Test fun radioDay() { renderRadio(darkTheme = false); snap("radio_day") }
-
-    @Test fun playerRepeatNight() { renderPlayer(darkTheme = true, repeatMode = RepeatMode.ONE, shuffled = true); snap("player_repeat_night") }
-    @Test fun playerRepeatDay() { renderPlayer(darkTheme = false, repeatMode = RepeatMode.ALL, shuffled = false); snap("player_repeat_day") }
-
     @Test fun settingsScheduleNight() { renderSettings(darkTheme = true); snap("settings_schedule_night") }
     @Test fun settingsScheduleDay() { renderSettings(darkTheme = false); snap("settings_schedule_day") }
-
 
     @Test
     @Config(sdk = [35], qualifiers = "w1280dp-h720dp-land-mdpi", application = Application::class)

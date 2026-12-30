@@ -21,18 +21,10 @@ enum class CoverSize(val px: Int) {
     /** The full-screen player and the car's big cover. */
     Large(1000);
 
-    internal val spec: String get() = "${px}x$px"
-
     /** The memory-cache key of [url] at this size: the same for every screen that shows it. */
     fun memoryKey(url: String): String = "$url|$px"
 
     companion object {
-        /** The size tier for an image shown about [px] pixels wide. Pure; unit-tested. */
-        fun forPixels(px: Int): CoverSize = when {
-            px <= Small.px -> Small
-            px <= Medium.px -> Medium
-            else -> Large
-        }
     }
 }
 

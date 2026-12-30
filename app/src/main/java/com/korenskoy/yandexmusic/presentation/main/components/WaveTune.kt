@@ -2,64 +2,36 @@ package com.korenskoy.yandexmusic.presentation.main.components
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
-import com.korenskoy.yandexmusic.utils.currentWindowSizeDp
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,17 +48,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.korenskoy.yandexmusic.presentation.hifi.AppDialog
-import androidx.compose.ui.window.DialogProperties
 import com.korenskoy.yandexmusic.R
 import com.korenskoy.yandexmusic.domain.model.WaveDiversity
 import com.korenskoy.yandexmusic.domain.model.WaveLanguage
 import com.korenskoy.yandexmusic.domain.model.WaveMood
 import com.korenskoy.yandexmusic.domain.model.WaveStyle
 import com.korenskoy.yandexmusic.domain.model.WaveTuning
-import com.korenskoy.yandexmusic.presentation.hifi.GlassCircleButton
 import com.korenskoy.yandexmusic.presentation.hifi.HiFi
-import com.korenskoy.yandexmusic.presentation.hifi.HiFiMotion
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiType
 
 // My Wave's character, mood and language: chips under the wave's title, a sheet on a phone, a panel
@@ -151,44 +119,6 @@ fun waveTuningSummary(tuning: WaveTuning): String? {
         if (tuning.style != WaveStyle.ANY) add(tuning.style.label())
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
-}
-
-/**
- * The line under the wave's title. My Wave: one chip with the current choice (or "Настроить волну").
- * A wave by a track: "К моей волне" and "Настроить".
- */
-@Composable
-fun WaveTuneChips(
-    tuning: WaveTuning,
-    trackWave: Boolean,
-    onTune: () -> Unit,
-    onBackToMyWave: () -> Unit,
-    modifier: Modifier = Modifier,
-    height: Dp = 36.dp,
-    fontSize: TextUnit = 14.sp
-) {
-    BoxWithConstraints(modifier) {
-        val compact = maxWidth < 170.dp
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (trackWave) {
-                WavePill(Icons.Rounded.Waves, stringResource(R.string.wave_back_to_mine), active = false, height = height, fontSize = fontSize, onClick = onBackToMyWave)
-                WavePill(Icons.Rounded.Tune, stringResource(R.string.wave_tune_short), active = !tuning.isDefault, height = height, fontSize = fontSize, onClick = onTune,
-                    description = stringResource(R.string.wave_tune_title))
-            } else {
-                val summary = waveTuningSummary(tuning)
-                WavePill(
-                    icon = Icons.Rounded.Tune,
-                    text = summary ?: stringResource(if (compact) R.string.wave_tune_short else R.string.wave_tune_title),
-                    active = summary != null,
-                    height = height,
-                    fontSize = fontSize,
-                    onClick = onTune,
-                    description = summary?.let { stringResource(R.string.wave_tune_cd, it) } ?: stringResource(R.string.wave_tune_title),
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -420,91 +350,3 @@ private val TUNE_OPTION_PADDING = 8.dp
 /** The side panel's width on a screen [screenWidth] wide: 45% of it, at least 360 and at most 520 dp. Pure; unit-tested. */
 fun sidePanelWidth(screenWidth: Dp): Dp = (screenWidth * 0.45f).coerceIn(360.dp, 520.dp).coerceAtMost(screenWidth)
 
-/**
- * "Настроить волну": a sheet from the bottom on a phone; on a side (head unit, phone on its side) a panel
- * on the right, so the wave stays in view.
- */
-@Composable
-fun WaveTuneSheet(tuning: WaveTuning, onChange: (WaveTuning) -> Unit, onDismiss: () -> Unit) {
-    val isLandscape = com.korenskoy.yandexmusic.utils.isLandscapeWindow()
-    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
-    LaunchedEffect(visible.currentState, visible.targetState) {
-        if (!visible.targetState && visible.isIdle) onDismiss()
-    }
-    val close = { visible.targetState = false }
-    AppDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(visibleState = visible, enter = fadeIn(HiFiMotion.standard()), exit = fadeOut(HiFiMotion.standard())) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = if (isLandscape) 0.35f else 0.55f))
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close)
-                )
-            }
-            AnimatedVisibility(
-                visibleState = visible,
-                enter = if (isLandscape) slideInHorizontally(HiFiMotion.large()) { it } else slideInVertically(HiFiMotion.large()) { it },
-                exit = if (isLandscape) slideOutHorizontally(HiFiMotion.standard()) { it } else slideOutVertically(HiFiMotion.standard()) { it },
-                modifier = Modifier.align(if (isLandscape) Alignment.CenterEnd else Alignment.BottomCenter)
-            ) {
-                val palette = HiFi.palette
-                val shape = if (isLandscape) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
-                // On a side the panel follows the screen: wide enough for the words, never more than half of it
-                val sideWidth = sidePanelWidth(currentWindowSizeDp().widthDp.dp)
-                Column(
-                    Modifier
-                        // Clear of every system bar on any side and of a camera cutout
-                        .then(
-                            if (isLandscape) Modifier.windowInsetsPadding(WindowInsets.safeDrawing).width(sideWidth).fillMaxHeight().padding(12.dp)
-                            else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).widthIn(max = 640.dp).fillMaxWidth()
-                        )
-                        .clip(shape)
-                        .background(palette.sheetFill)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                        .verticalScroll(rememberScrollState())
-                        .then(if (isLandscape) Modifier else Modifier.navigationBarsPadding())
-                        .padding(start = 20.dp, end = 16.dp, top = if (isLandscape) 18.dp else 10.dp, bottom = 22.dp)
-                ) {
-                    if (!isLandscape) {
-                        Box(
-                            Modifier
-                                .size(width = 40.dp, height = 5.dp)
-                                .clip(CircleShape)
-                                .background(palette.textPrimary.copy(alpha = 0.25f))
-                                .align(Alignment.CenterHorizontally)
-                        )
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.wave_tune_title), style = HiFiType.LargeTitle.copy(fontSize = 24.sp, lineHeight = 30.sp),
-                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                        )
-                        // On a side the reset is a round button: the title keeps its one line beside it
-                        if (isLandscape) {
-                            GlassCircleButton(onClick = { onChange(WaveTuning()) }, contentDescription = stringResource(R.string.wave_tune_reset)) {
-                                Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(18.dp))
-                            }
-                        } else {
-                            WavePill(Icons.Rounded.RestartAlt, stringResource(R.string.wave_tune_reset), active = false, height = 36.dp, fontSize = 14.sp, onClick = { onChange(WaveTuning()) })
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        GlassCircleButton(onClick = close, contentDescription = stringResource(R.string.cd_zakryt)) {
-                            Icon(Icons.Rounded.Close, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    // Options wrap onto the next line wherever the panel is: a strip of five cuts the words short
-                    WaveTuneChoices(tuning, onChange, segments = false, optionHeight = 44.dp, fontSize = 15.sp, gap = if (isLandscape) 14.dp else 18.dp)
-                    Text(
-                        stringResource(R.string.wave_tune_note),
-                        color = palette.textTertiary,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(top = 18.dp)
-                    )
-                }
-            }
-        }
-    }
-}

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -47,13 +46,7 @@ import com.korenskoy.yandexmusic.presentation.hifi.HiFiBackdrop
 import com.korenskoy.yandexmusic.presentation.hifi.HiFiSnackbar
 import com.korenskoy.yandexmusic.presentation.hifi.LocalArtworkTint
 import com.korenskoy.yandexmusic.presentation.hifi.LocalLinkState
-import com.korenskoy.yandexmusic.presentation.main.components.DockClearance
-import com.korenskoy.yandexmusic.presentation.main.components.DockBottomGap
-import com.korenskoy.yandexmusic.presentation.main.components.DockScrim
-import com.korenskoy.yandexmusic.presentation.main.components.FloatingGlassDock
 import com.korenskoy.yandexmusic.presentation.main.components.TrackContextMenu
-import com.korenskoy.yandexmusic.presentation.main.components.WaveTuneSheet
-import com.korenskoy.yandexmusic.presentation.player.FullScreenPlayer
 import com.korenskoy.yandexmusic.ui.theme.YandexMusicTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
@@ -137,88 +130,9 @@ class Screenshots112Test {
     @OptIn(ExperimentalRoborazziApi::class)
     private fun snapScreen(name: String) = captureScreenRoboImage("src/test/screenshots/$name.png", options)
 
-    // --- The wave page ---
+ 
 
-    @Composable
-    private fun Docked(page: @Composable () -> Unit) {
-        Box(Modifier.fillMaxSize()) {
-            page()
-            DockScrim(Modifier.align(Alignment.BottomCenter))
-            FloatingGlassDock(
-                currentRoute = "home", onNavigate = {},
-                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = DockBottomGap),
-                player = {}
-            )
-        }
-    }
-
-    @Test
-    fun waveTuneSheet() {
-        show { WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
-        snapScreen("v112_wave_tune_sheet")
-    }
-
-    @Test
-    @Config(qualifiers = SMALL_PHONE)
-    fun waveTuneSheetSmallPhone() {
-        show { WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
-        snapScreen("v112_small_wave_tune_sheet")
-    }
-
-    @Test
-    @Config(qualifiers = PHONE_ON_SIDE)
-    fun waveTuneSheetPhoneOnItsSide() {
-        show { WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
-        snapScreen("v112_phone_side_wave_tune_sheet")
-    }
-
-    @Test
-    @Config(qualifiers = GEELY)
-    fun waveTuneSheetGeely() {
-        show { WaveTuneSheet(tuned, onChange = {}, onDismiss = {}) }
-        snapScreen("v112_geely_wave_tune_sheet")
-    }
-
-    // --- Player, track menu, snackbar ---
-
-    @Composable
-    private fun Player() {
-        CompositionLocalProvider(com.korenskoy.yandexmusic.utils.LocalStreamQuality provides "MP3 · 320 кбит/с") {
-            FullScreenPlayer(
-                track = tracks[1], isPlaying = true, isLiked = true, progress = { 82_000L }, queue = tracks,
-                onPlayPauseClick = {}, onToggleLike = {}, onNextClick = {}, onPrevClick = {}, onSeekTo = {},
-                onTrackSelect = {}, onRemoveFromQueue = {}, onCollapse = {}, onCloseAndClear = {}, onDislikeClick = {},
-                sourceLabel = "Моя волна", onTrackWave = {}
-            )
-        }
-    }
-
-    @Test
-    fun playerWithTrackWave() {
-        show { CompositionLocalProvider(LocalLinkState provides LinkState.WEAK) { Player() } }
-        snap("v112_player_track_wave")
-    }
-
-    @Test
-    @Config(qualifiers = SMALL_PHONE)
-    fun playerWithTrackWaveSmallPhone() {
-        show { Player() }
-        snap("v112_small_player_track_wave")
-    }
-
-    @Test
-    @Config(qualifiers = "+land")
-    fun playerWithTrackWaveLandscape() {
-        show { Player() }
-        snap("v112_player_track_wave_land")
-    }
-
-    @Test
-    @Config(qualifiers = HEAD_UNIT)
-    fun playerWithTrackWaveHeadUnit() {
-        show { Player() }
-        snap("v112_head_player_track_wave")
-    }
+ 
 
     @Test
     fun trackMenuWithTrackWave() {

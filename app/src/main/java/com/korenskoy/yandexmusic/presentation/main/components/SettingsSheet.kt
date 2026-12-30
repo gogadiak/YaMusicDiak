@@ -997,40 +997,6 @@ private fun SwitchRow(icon: ImageVector, title: String, hint: String, checked: B
     )
 }
 
-/** A choice of a few options with a line of explanation each: segments would cut the longer names. */
-@Composable
-private fun RadioListRow(icon: ImageVector, title: String, options: List<Pair<String, String?>>, selectedIndex: Int, onSelect: (Int) -> Unit) {
-    val palette = HiFi.palette
-    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconPlaque(icon, size = 32.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(title, color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        }
-        Column(Modifier.padding(start = 44.dp, top = 6.dp).selectableGroup()) {
-            options.forEachIndexed { index, (label, hint) ->
-                val selected = index == selectedIndex
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = selected, role = Role.RadioButton) { onSelect(index) }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioMark(selected)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(label, color = palette.textPrimary, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-                        if (hint != null) Text(hint, color = palette.textTertiary, fontSize = 13.sp, lineHeight = 17.sp)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun RadioMark(selected: Boolean) {
     val palette = HiFi.palette
