@@ -5,6 +5,7 @@ import com.korenskoy.yandexmusic.data.player.PlaybackWorld.Companion.awaitState
 import com.korenskoy.yandexmusic.data.player.PlaybackWorld.Companion.onMain
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,6 +18,10 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 class HitsTest {
     private val world = PlaybackWorld()
+
+    /** The app's database outlives a test in the same class. */
+    @Before
+    fun noChartSeenYet() = runBlocking { world.cache.saveTopChart(emptyList()) }
 
     private fun titles(app: PlaybackController) = app.currentPlaylist.value.map { it.idString }
 

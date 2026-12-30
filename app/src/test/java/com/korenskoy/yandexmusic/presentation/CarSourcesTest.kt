@@ -57,7 +57,7 @@ class CarSourcesTest {
     @Test
     fun fourSourcesAndNoTileForWhatIsDownloaded() {
         open(PlaylistSource.VIBE)
-        listOf("Моя волна", "Любимое", "Радио", "Хиты").forEach { compose.onNodeWithContentDescription(it).assertExists(it) }
+        listOf("Моя волна", "Любимое", "Радио", "Хиты").forEach { compose.onNodeWithText(it).assertExists(it) }
         compose.onNodeWithText("Скачанные").assertDoesNotExist()
     }
 
