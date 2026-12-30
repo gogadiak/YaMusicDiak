@@ -153,8 +153,6 @@ class HiFiLogicTest {
         assertTrue("starts at the top", SpectrumMath.isPlayed(0, 72, 0.01f))
     }
 
- 
-
     // --- Car -------------------------------------------------------------------------------------
 
     @Test

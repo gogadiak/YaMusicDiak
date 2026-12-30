@@ -104,8 +104,6 @@ class UiRules1143Test {
         assertEquals(listOf("a", "b", "c", "e", "x"), PlaybackQueue.restored(listOf("c", "x", "e", "a", "b"), original) { it })
     }
 
- 
-
     // --- Side panels ---
 
     @Test

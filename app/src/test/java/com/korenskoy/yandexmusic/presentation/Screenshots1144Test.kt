@@ -199,7 +199,4 @@ class Screenshots1144Test {
         show { SettingsSheet(state = SettingsUiState(), actions = SettingsActions(), onDismiss = {}, initialPage = SettingsPage.ABOUT) }
         snap("v1145_about")
     }
-
-
-
 }

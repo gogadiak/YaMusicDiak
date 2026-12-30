@@ -170,14 +170,12 @@ class AccountSessionManager @Inject constructor(
         resetUserData()
     }
 
-    /** Drops the cached lists and every downloaded track, then reloads. */
+    /** «Очистить»: the cached lists and every file downloaded go, then the likes are read again. */
     suspend fun clearMusicCache() {
-        withContext(Dispatchers.IO) {
-            cacheManager.clearUserCache(activeFolder)
-            val kept = offline.keptTrackIds()
-            offline.forgetAll()
-            (libraryRepository.likedTracks.value.map { it.idString } + kept).distinct().forEach { downloadManager.removeTrack(it) }
-        }
+        downloadScheduler.stopDownloadingAll()
+        cacheManager.clearUserCache(activeFolder)
+        offline.forgetAll()
+        downloadManager.clearMusicCache()
         reloadAfterCacheClear()
     }
 

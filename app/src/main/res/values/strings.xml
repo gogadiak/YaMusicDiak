@@ -322,7 +322,7 @@
     <string name="ai_menu_source">По данным Яндекс Музыки</string>
     <string name="settings_skip_ai">Пропускать музыку, созданную ИИ</string>
     <string name="settings_skip_ai_hint">Пропуск треков, которые Яндекс отметил как созданные с использованием ИИ</string>
-    <string name="settings_skip_ai_note">Такие треки пропускаются в «Моей волне» и плейлистах. Трек, который вы выбрали сами, играет. Метка «ИИ» видна всегда.</string>
+    <string name="settings_skip_ai_note">Такие треки пропускаются в «Моей волне» и в списках. Трек, который вы выбрали сами, играет. Метка «ИИ» видна всегда.</string>
     <string name="lyrics_show">Текст песни</string>
     <string name="lyrics_hide">Скрыть текст</string>
     <string name="lyrics_short">Текст</string>
@@ -424,7 +424,7 @@
     <string name="equalizer_cancel">Отмена</string>
     <string name="equalizer_compare_hint">Держите — звучит без него, отпустите — с ним</string>
     <string name="equalizer_comparing">Сейчас без эквалайзера</string>
-    <string name="equalizer_on_hint">Работает на всём: волна, плейлисты, радио, свои файлы</string>
+    <string name="equalizer_on_hint">Работает на всём: волна, любимое, радио, хиты</string>
     <string name="equalizer_off_hint">Выключен — музыка звучит как есть</string>
     <string name="equalizer_bands">Полосы</string>
     <string name="equalizer_bands_hint">Тяните полосу вверх или вниз; двойное касание — в ноль</string>

@@ -9,7 +9,7 @@ import com.korenskoy.yandexmusic.data.network.YandexMusicApi
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Track search, shared by the search screen and voice search in Android Auto. */
+/** Search over the catalogue: tracks, artists, albums. */
 @Singleton
 class SearchRepository @Inject constructor(
     private val api: YandexMusicApi,

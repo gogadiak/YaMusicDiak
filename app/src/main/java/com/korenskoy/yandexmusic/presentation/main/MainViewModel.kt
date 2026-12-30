@@ -70,7 +70,7 @@ class MainViewModel @Inject constructor(
     val isAuthorized = authRepository.isAuthorized()
         .stateIn(viewModelScope, SharingStarted.Eagerly, authRepository.getToken() != null)
 
-     val likedTrackIds: StateFlow<Set<String>> = libraryRepository.likedIds
+    val likedTrackIds: StateFlow<Set<String>> = libraryRepository.likedIds
 
     init {
         networkMonitor.isConnectedFlow
@@ -143,7 +143,7 @@ class MainViewModel @Inject constructor(
 
     // region Library actions
 
-    /** Pull-to-refresh: the whole library now — likes, playlists, albums (joins a sync already running). */
+    /** The whole library now — likes and albums (joins a sync already running). */
     fun loadLikedTracks() {
         session.syncLibraryNow()
     }
@@ -212,7 +212,7 @@ class MainViewModel @Inject constructor(
 
     fun stopDownloadingAll() = downloadScheduler.stopDownloadingAll()
 
-    /** Deletes the active user's downloads (except tracks other saved accounts liked) and reloads the lists. */
+    /** Deletes every download and reloads the lists. */
     fun clearMusicCache() = session.launch { clearMusicCache() }
 
     // endregion
@@ -245,8 +245,6 @@ class MainViewModel @Inject constructor(
     fun undoTrackWave() = playbackController.undoTrackWave()
 
     // endregion
-
- 
 
     /** Tracks Yandex marks as made with AI: id → its words. Shown always; passed over when [skipAi] is on. */
     val aiMarks: StateFlow<Map<String, String>> = ai.marks

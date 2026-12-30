@@ -54,5 +54,4 @@ class TopChartTest {
         assertEquals("Лидер чарта", chart?.tracks?.get(0)?.track?.title)
         assertEquals("Второй трек", chart?.tracks?.get(1)?.track?.title)
     }
-
 }
